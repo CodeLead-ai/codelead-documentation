@@ -191,7 +191,7 @@ These are not `CODELEAD_MODEL_REPAIR` and `CODELEAD_PROVIDER_REPAIR`. Those set 
 
 ### Switches for comparison runs
 
-These switches exist to compare two ways of building a new app. Leave them unset for normal work.
+These switches exist to compare two ways of building a new app. Leave them unset for normal work. A yes to `Use the CodeLead default template?` turns on `CODELEAD_SKELETON` and `CODELEAD_DESIGN_DIRECTION` for that one build, without a change to the environment. A value that you set wins. See [`/create-app`](../chat-commands/create-app.md#the-codelead-default-template).
 
 | Variable | Values | What it does |
 |---|---|---|

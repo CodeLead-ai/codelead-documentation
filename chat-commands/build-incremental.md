@@ -38,6 +38,16 @@ The restore touches only what the failed increment touched:
 
 An increment that applied nothing says `Increment inc-3 had applied nothing; nothing to restore.` When the skeleton fails, the run stops, and nothing is put back.
 
+An increment is never verified without a change to the app's files. CodeLead's own files do not count: `.codelead/`, `.codeleadsessions/` and `docs/codelead/`. An attempt that changed none of the app's files is not built and not checked. For example, the patch check refused the patch, so nothing was applied:
+
+<!-- described, not captured -->
+```output
+Increment inc-3 attempt 1/3 changed nothing in the app's files; the build and the probes are skipped (no patch: blocked by the patch check).
+Increment inc-3 produced no code change. Retrying (attempt 2/3).
+```
+
+The next attempt is told why: here, that its patch was refused and never applied. After 3 such attempts, the increment fails: `Increment inc-3 (Mark a task done) FAILED (not built): produced no code change on any attempt.`
+
 CodeLead writes a run report while it builds: `.codelead/run-report.html`. The page refreshes at every checkpoint. Warnings and failures in it carry the gate's account and the ways out.
 
 > [!NOTE]

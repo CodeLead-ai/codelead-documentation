@@ -96,7 +96,17 @@ A [session](../concepts/sessions.md) is a conversation with CodeLead about one f
 
    With `--auto`, CodeLead plans the app, approves the plan and builds every step, without stopping. It answers its own questions. The checks still run at every step.
 
-2. Watch the plan. A model reads the request and writes a project specification (what the app does) and an execution plan (the steps that build it):
+2. Answer the one question that CodeLead asks you first. Press **Enter** for no, which this quickstart uses:
+
+   ```output
+   The CodeLead default template: the app is built in verified increments, on a fixed app shell, with one design direction for every screen.
+   It suits an app with several pages. A small game or a single screen often starts better without it.
+   Use the CodeLead default template? [y/N]
+   ```
+
+   With no, CodeLead builds by steps, as the next steps show. With `y`, it builds by increments. See [The CodeLead default template](../chat-commands/create-app.md#the-codelead-default-template).
+
+3. Watch the plan. A model reads the request and writes a project specification (what the app does) and an execution plan (the steps that build it):
 
    <!-- described, not captured -->
    ```output
@@ -112,7 +122,7 @@ A [session](../concepts/sessions.md) is a conversation with CodeLead about one f
    …
    ```
 
-3. Watch the steps. The first step usually runs a scaffold command, such as `npm create vite`, and installs the dependencies. Each later step writes a patch, checks it, applies it and runs its validation:
+4. Watch the steps. The first step usually runs a scaffold command, such as `npm create vite`, and installs the dependencies. Each later step writes a patch, checks it, applies it and runs its validation:
 
    <!-- described, not captured -->
    ```output
@@ -121,7 +131,7 @@ A [session](../concepts/sessions.md) is a conversation with CodeLead about one f
    …
    ```
 
-4. Read the end. When every step is done, the session says so:
+5. Read the end. When every step is done, the session says so:
 
    <!-- described, not captured -->
    ```output

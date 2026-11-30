@@ -68,7 +68,9 @@ Each row acts on its own project, with no question about which project.
 2. In the box **CodeLead: Create an app**, type what the app must do. For example: `a task manager app with a list of tasks and a done checkbox`.
 3. Press Enter.
 
-The chat opens and runs `/create-app --auto a task manager app with a list of tasks and a done checkbox`. CodeLead plans the app and builds it step by step. When the folder has no `.codelead/config.json` yet, the extension first offers **Initialize CodeLead**.
+The chat opens and runs `/create-app --auto a task manager app with a list of tasks and a done checkbox`. When the folder has no `.codelead/config.json` yet, the extension first offers **Initialize CodeLead**.
+
+The chat then shows one question as a card: `Use the CodeLead default template?`. **No** is recommended. With no, CodeLead plans the app and builds it step by step. With yes, it builds the app in verified increments, on a fixed app shell, with one design direction. The template suits an app with several pages. See [The CodeLead default template](../chat-commands/create-app.md#the-codelead-default-template).
 
 > [!NOTE]
 > **New to this?** Open an empty folder for a new app. CodeLead builds the app in the folder of the project, and it asks before it plans in a folder that already holds a project.

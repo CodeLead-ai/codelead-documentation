@@ -22,6 +22,8 @@ date: 2026-11-20
 /create-app --auto-after-plan <REQUEST>
 /create-app --from-clipboard --plan
 /create-app --template <TEMPLATE> --auto <REQUEST>
+/create-app --default-template --auto <REQUEST>
+/create-app --no-default-template --auto <REQUEST>
 /create-app --start-over --plan <REQUEST>
 ```
 
@@ -40,6 +42,26 @@ What happens next depends on the option:
 Each step is a patch that passes the patch check and the step's validation before the next step starts. When every step is done, the session says `Automated build completed: all plan steps are done.`
 
 A folder that already holds a build in progress is continued, not planned again. Use `--start-over` to plan anew.
+
+### The CodeLead default template
+
+With `--auto` or `--auto-after-plan`, and no `--template`, CodeLead asks one more question before the plan:
+
+```output
+The CodeLead default template: the app is built in verified increments, on a fixed app shell, with one design direction for every screen.
+It suits an app with several pages. A small game or a single screen often starts better without it.
+Use the CodeLead default template? [y/N]
+```
+
+- **No** is the recommended answer, and Enter gives it. CodeLead plans and builds in steps, as described above.
+- **Yes** builds the app in increments, on a fixed app shell. The request runs as an increment build, as with [`/build-incremental`](build-incremental.md). The first increment is a fixed app shell, which CodeLead writes without a model call. The planner also writes a design direction: one paragraph that names the app's visual system. Every increment then builds to it.
+
+An increment is a slice of the app that works on its own. CodeLead verifies each one and commits it. See [New apps](../concepts/new-apps.md).
+
+`--default-template` answers yes ahead, and `--no-default-template` answers no ahead. Then CodeLead does not ask. CodeLead also does not ask when nobody is there to answer, for example with commands piped into the session. Then it builds in steps, as before.
+
+> [!TIP]
+> **For experienced users:** the template turns on two switches for this one build: `CODELEAD_SKELETON=deterministic` and `CODELEAD_DESIGN_DIRECTION=1`. CodeLead does not change your environment. When your environment already sets one of them, its value is kept, and CodeLead says so.
 
 > [!NOTE]
 > **New to this?** Open an empty folder first. CodeLead asks before it plans in a folder that already holds a project, and it recommends no. For a request, say what the app is for and what a person does in it: `a task manager app with a list of tasks and a done checkbox`.
@@ -75,6 +97,14 @@ A folder that already holds a build in progress is continued, not planned again.
 
   Starts from a template: the template comes into the folder first, then the plan builds on it. A template is an npm `create` package such as `vite`, a folder such as `./my-shell`, a git address, or a name from `greenfield.templates` in the configuration. It goes before the request. See [Start a new app from a template](../tutorials/start-from-a-template.md).
 
+- **`--default-template`**
+
+  Answers yes ahead to `Use the CodeLead default template?`: the app is built in increments, on the fixed app shell, with the design direction. See [The CodeLead default template](#the-codelead-default-template). It goes before the request. With `--plan`, you approve the increments, as `/build-incremental` asks. It cannot go with `--template`.
+
+- **`--no-default-template`**
+
+  Answers no ahead: CodeLead plans and builds in steps, and does not ask.
+
 - **`--start-over`**
 
   Plans anew, even when a build of this folder is in progress. Without it, CodeLead continues the build in progress.
@@ -91,6 +121,7 @@ A folder that already holds a build in progress is continued, not planned again.
 |---|---|---|
 | `Continue planning for this folder? [y/N]` (the folder holds a project) | No: "the folder holds an existing project". | No. |
 | `Continue planning here? [y/N]` (a workspace or a root folder) | No: "the folder looks like a workspace or root folder". | No. |
+| `Use the CodeLead default template? [y/N]` (`--auto` and `--auto-after-plan`, with no `--template`) | No: "a small game or a single screen often starts better without it". | No. |
 | The planner's clarifying questions, each with a default | The default. | The default. |
 | `Start the automated build from this plan? [Y/n]` (`--auto-after-plan`) | Yes. | Yes. |
 | ``Run `npm create <package> .` from the registry? It is not on CodeLead's trusted list.`` (`--template`) | No: "it is not on CodeLead's trusted list". | No. |
@@ -102,7 +133,7 @@ With `--auto`, CodeLead answers these questions by itself:
 - A clarifying question gets its default.
 - A step that is hard to undo is not answered. The build stops at once, with the outcome `stopped`, the reason and the way out. For example: `The automated build stopped: this deletes 4 entries of the target folder, and nobody is here to answer.`
 - A yes-or-no question or a choice with no recommended answer also stops the build. CodeLead does not guess.
-- The template question is the exception. CodeLead always asks you.
+- The template questions are the exception. CodeLead always asks you: the question about a package that is not on the trusted list, and `Use the CodeLead default template?`.
 
 So in a folder that holds a project, or in a workspace or root folder, `--auto` takes the recommended no. The command stops with the outcome `stopped`, and nothing is planned.
 
@@ -136,6 +167,7 @@ A consent that still comes up during the build stops it, with the setting that a
 | `done` | `Automated build completed: all plan steps are done. Run npm run dev in the target folder to open the app.` | Open the app. |
 | `stopped` | `Planning stopped: the folder holds an existing project` (a no to the folder question, yours or the recommended no of `--auto`). A workspace or root folder gives `Planning stopped: the folder looks like a workspace or root folder`. | `Open or create a dedicated folder for the app, then send the request again`, `Or send the request again and answer y to plan in this folder`. With `--auto`, the second line is `Or plan in this folder on your own word: /create-app --plan <request>, and answer y`. |
 | `stopped` | `You did not confirm the package, so nothing was run (npm create <package>)` (`--template`) | `Name the template again (/create-app --template <template> <request>) and answer y to run the package`, `Or give a template on the trusted list (vite, next-app), a folder or a git address`, `Or build without a template: /create-app <request>` |
+| `stopped` | `This folder already has a build with the CodeLead default template: 2 of 4 increments verified` (the same request sent again, after a yes) | `Build what is still missing with /implement <what the app still needs>; the verified increments are committed`, `Or plan anew: /create-app --start-over --auto <request> (CodeLead asks about the template again)` |
 | `stopped` | `The automated build did not start: <provider> was not allowed (the answer was no), and <role> uses it` (`--auto`, `--auto-after-plan`) | `Pick a local model for <role> (Settings → Model roles, or modelRoles in .codelead/config.json), then send the command again`, the settings that allow remote models, `Or send the command again and answer y` |
 | `stopped` | `The automated build stopped: <what the step does>, and nobody is here to answer` (a step that is hard to undo) | The setting that allows the step, where one exists, then `Or run it where a person answers: the same command at the terminal or in the chat asks this question` |
 | `failed` | `Failed to create greenfield plan` | `Send the request again (Retry): the planner is asked again`, `Or a larger model for the planner: Settings → Model roles` |
@@ -168,6 +200,49 @@ A consent that still comes up during the build stops it, with the setting that a
   - Review with /plan --show
   - Approve with /plan --approve
   - Revise with /plan --revise <instruction>
+  ```
+
+- Build without stopping, and press Enter at the template question. Enter gives no, so CodeLead plans and builds in steps:
+
+  ```console
+  /create-app --auto a task manager app with a list of tasks and a done checkbox
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  The CodeLead default template: the app is built in verified increments, on a fixed app shell, with one design direction for every screen.
+  It suits an app with several pages. A small game or a single screen often starts better without it.
+  Use the CodeLead default template? [y/N]
+  > 
+  Create App Plan
+  Request: a task manager app with a list of tasks and a done checkbox
+
+  Step 1/4: Analyzing request...
+  …
+  ```
+
+- The same request, answered `y`. The request runs as an increment build:
+
+  <!-- described, not captured -->
+  ```output
+  Use the CodeLead default template? [y/N]
+  > y
+  Using the CodeLead default template: the request runs as the increment build (/build-incremental), with the fixed app shell and the design direction.
+  Build incremental
+  Request: a task manager app with a list of tasks and a done checkbox
+  Increment plan (4 increments):
+  1. [skeleton] …
+  …
+  Building the skeleton deterministically (no model call).
+  …
+  ```
+
+  With `--auto`, CodeLead approves the increments and goes on to the next one by itself. With `--auto-after-plan`, you approve the list of increments first.
+
+- Answer the question ahead, in a script or a saved command:
+
+  ```console
+  /create-app --no-default-template --auto a simple snake game
   ```
 
 - Plan in a folder that already holds a project. Enter gives the recommended no:
@@ -243,6 +318,7 @@ A consent that still comes up during the build stops it, with the setting that a
 ## Files
 
 - Writes the plan and the build state to the session folder: `.codeleadsessions/<session>/greenfield/` (`state.json`, `spec.json`, `plan.json`, `build.json` and others). A later session continues from them.
+- After a yes to the CodeLead default template, writes `.codelead/default-template.json` with the request. When you send the same request again, CodeLead does not ask again. When the increment build has verified an increment, it does not build over it. It stops with the way out. A no removes the file.
 - The build steps write the app's files in the folder, each through the patch check.
 - When the build finishes in an initialized folder, CodeLead writes the [repository map](../concepts/repository-map.md) of the new app.
 

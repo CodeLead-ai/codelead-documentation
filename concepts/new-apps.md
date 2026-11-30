@@ -11,7 +11,7 @@ date: 2026-11-20
 CodeLead builds a new app in one of two ways. **Steps**: [`/create-app`](../chat-commands/create-app.md) plans the app as a list of steps, and [`/build-step`](../chat-commands/build-step.md) builds them one at a time. **Increments**: [`/build-incremental`](../chat-commands/build-incremental.md) plans the app as a few slices that each work on their own, verifies each slice, and commits it. An incremental build also writes a **run journal** and a live **run report**. The report is one page that says how each increment went. It gives the gate's own account of each problem, and what you can do about it.
 
 **In short**
-- A step is a small part of the plan. It passes [the patch check](the-patch-check.md) and its validation before the next step starts. The chat's **Create an app** uses this way, with `/create-app --auto`.
+- A step is a small part of the plan. It passes [the patch check](the-patch-check.md) and its validation before the next step starts. The chat's **Create an app** uses this way, with `/create-app --auto`, unless you answer yes to the CodeLead default template.
 - An increment is a slice of the app that works on its own. CodeLead builds it in up to 3 attempts, runs its gates, and makes a checkpoint commit when it is verified.
 - `/build-incremental` writes `.codelead/run-journal.json`, one event at a time, and builds `.codelead/run-report.html` from it.
 - A warning or a failure in the report carries the gate's account and a list of options. Heuristic findings warn: they never undo code that builds and passes its tests.
@@ -34,7 +34,7 @@ The two ways answer two needs. Steps are small and simple, and you can look at t
 | The check of a part | The step's validation commands. | Up to 3 attempts, each through the increment's gates. |
 | A commit | None by itself. | A checkpoint commit for each verified increment. |
 | The record | The plan and the build's state in the session folder. | The increment ledger, the run journal and the run report. |
-| In VS Code | **Create an app** sends `/create-app --auto <your words>`. | Type `/build-incremental <your words>` in the chat. |
+| In VS Code | **Create an app** sends `/create-app --auto <your words>`. | Answer `y` to `Use the CodeLead default template?`, or type `/build-incremental <your words>` in the chat. |
 
 ### Steps
 
@@ -62,6 +62,15 @@ Run /build-step again to continue.
 ```
 
 The plan and the build's state live in the session folder: `.codeleadsessions/<session>/greenfield/`, with `state.json`, `spec.json`, `plan.json` and `build.json`. A later session in the same folder continues the build. See [Tutorial: build a new app, step by step](../tutorials/build-a-new-app.md).
+
+### The CodeLead default template
+
+`/create-app --auto` and `--auto-after-plan` ask one question before the plan, when you name no template: `Use the CodeLead default template? [y/N]`. Enter gives no, and the app is built in steps. A yes builds the app in increments, as `/build-incremental` does, with two more things:
+
+- **A fixed app shell.** The first increment is a shell that CodeLead writes without a model call. Each later increment gets its own small file in it.
+- **A design direction.** The planner writes one paragraph that names the app's visual system. Every increment builds to it.
+
+The template suits an app with several pages. A small game or a single screen often starts better without it. See [`/create-app`](../chat-commands/create-app.md#the-codelead-default-template).
 
 ### Increments
 
@@ -107,7 +116,7 @@ Each attempt records the result of each gate that ran. A gate's result is `passe
 | **Acceptance probe** | CodeLead opens the running app in a browser and looks for what the increment's criteria describe. |
 | **Regression probe** | The criteria of earlier increments can still be seen on the running app. |
 | **Spec walk** | The increment's spec, drafted into a journey, is walked on the running app. |
-| **Checkpoint** | The commit of the verified increment. |
+| **Checkpoint** | The commit of the verified increment. It needs a change to the app's files: CodeLead's own files (`.codelead/`, `.codeleadsessions/`, `docs/codelead/`) do not count. |
 | **Inner loop** | Only when the inner loop is on: the model's own build and test turns inside the increment. |
 
 The build and the tests decide. The probes are heuristics: they can be wrong. When the acceptance probe rejects code that builds and passes its tests, the increment gets one more attempt. After a second rejection, CodeLead keeps the code with a warning. A finding of the regression probe is a warning at once. A failed spec walk is also a warning, never a revert. One finding is not a heuristic: a page of an earlier verified increment that renders nothing now. That is a hard regression: CodeLead retries with the reason, and refuses the increment on the third attempt.
@@ -191,7 +200,7 @@ Where it helps to build the increment again, an option names how to do it in the
 
 ### In VS Code
 
-- The chat runs both ways. **Create an app** in the [Projects view](../extension/projects-view.md) sends `/create-app --auto <your words>`. For increments, type `/build-incremental <your words>` in the [chat](../extension/chat.md).
+- The chat runs both ways. **Create an app** in the [Projects view](../extension/projects-view.md) sends `/create-app --auto <your words>`, and the chat shows the template question as a card. For increments, select **Yes** on that card, or type `/build-incremental <your words>` in the [chat](../extension/chat.md).
 - **Run journal** appears under the project in the Projects view when `.codelead/run-journal.json` exists. It opens a page with the increments, their attempts and their gates, and links the run report.
 - **Open the run report**, in the Projects view's **…** menu, opens `.codelead/run-report.html` in your browser.
 

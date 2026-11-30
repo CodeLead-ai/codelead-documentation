@@ -51,6 +51,7 @@ The first chat session adds `.codeleadsessions/` and its line in `.gitignore`. I
 | `.codelead/CONVENTIONS.md` | you, from the starter that the extension or `rebuild init` writes | | Yes | Your team's rules, in plain words. See [Conventions](../concepts/conventions.md). |
 | `.codelead/conventions.json` | [`codelead conventions`](../cli/codelead-conventions.md) | `codelead.conventions/1` | Yes | The rules that CodeLead read from the code. |
 | `.codelead/template.json` | `/create-app --template` | | Yes | The template that the new app was built from. |
+| `.codelead/default-template.json` | `/create-app`, after a yes to the CodeLead default template | `codelead.default-template/1` | Yes | The request that the yes was given for. The same request sent again is not asked again. |
 | `.codelead/sessions/<time>-preflight/` | [`codelead preflight`](../cli/codelead-preflight.md) | `codelead.preflight-*/1` | No | A saved preflight: `repo-context.json`, `strategy-classification.json`, `clarification-answers.json`, `implementation-spec.json`, `preflight-result.json`. |
 | `.codelead/run-journal.json` | every increment build | `codelead.run-journal/1` | No, ignored in a rebuild | What happened to each increment. |
 | `.codelead/run-report.html` | every increment build, and `codelead rebuild run` | | No, ignored in a rebuild | The live run report. It reloads itself while a build runs. |
