@@ -51,6 +51,14 @@ The modernization program is in CodeLead's Pro plan; this folder's licence is mi
 
 The exit code is 2. Nothing ran, and nothing was written.
 
+**Typed in a subfolder?** The licence file belongs to the repository's top folder. A command typed in a subfolder finds no file beside it. When the top folder has a Pro licence, CodeLead says so and names the folder:
+
+```output
+The modernization program is in CodeLead's Pro plan; this folder has no licence file. It is a subfolder of the repository at C:\projects\my-app, whose licence includes it: run the command there.
+```
+
+Go to that folder and run the command again.
+
 On the free plan, the extension still lists the pro views. Each one shows a single row, for example "Explorer is in CodeLead's Pro plan", and its buttons are hidden. That is a convenience. The check in CodeLead's commands is what counts.
 
 ### Reading the licence
