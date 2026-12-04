@@ -139,7 +139,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   ```
 
   ```output
-  There is no modernization program here (.codelead/modernization.json): start it with codelead modernize start [--base <url>] [--unattended].
+  No modernization program has been started in this folder yet (.codelead/modernization.json is not here). Steps typed by hand with /modernize do not start it. Start it with codelead modernize start [--base <url>] [--unattended]: it reads the application again, and the recordings and pins already in the folder stay and are used.
   ```
 
 ## Exit codes
