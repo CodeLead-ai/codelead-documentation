@@ -34,6 +34,13 @@ Run `stop` from a second terminal, while `start`, `next`, `run` or `continue` ru
 
 Nothing else is stopped. `stop` never kills a process that CodeLead did not start.
 
+Sometimes the state file says a stage is running, but its process has ended. The machine restarted, the power went out, or the process was killed. [`codelead modernize status`](codelead-modernize-status.md) shows such a stage as `left running by a process that ended`. There is nothing to stop then. `stop` marks the stage **failed**, writes no stop file, and says the way on:
+
+```text
+Nothing is running: Transform in place was left running by a process that ended (no run holds its run lock: .codelead/run.lock is not there). It is marked failed; no stop file is written.
+  The way on: codelead modernize run in-place runs it again (what it finished before is kept), or codelead modernize skip in-place --reason <why> goes past it.
+```
+
 > [!NOTE]
 > **New to this?** A stopped stage is marked failed so that the program does not run it again by itself. Run it again with [`codelead modernize run`](codelead-modernize-run.md) when you are ready.
 

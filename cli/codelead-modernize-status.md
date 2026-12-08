@@ -27,7 +27,7 @@ codelead modernize status -h|--help
 
 The program keeps its state in `.codelead/modernization.json`. `status` reads it and prints it for people:
 
-- one line for each stage, with its status and its times;
+- one line for each stage, with its status and its times. A stage whose run waits on your answer reads `waiting for you`, with the question. See [A run that waits for you](#a-run-that-waits-for-you);
 - the arrow `← the program is here` on the current stage;
 - under a stage that waits or failed, its problem: what happened, the way out, and the line to run after;
 - under the Model stage, an `Older reading:` line when the stored System Model is older than this CodeLead's reading. The line says to run the stage again, then [`codelead rebuild journeys --refresh`](codelead-rebuild-journeys.md) in the rebuild. See [The System Model](../modernization/system-model.md#when-codelead-reads-more-than-the-stored-model);
@@ -36,11 +36,30 @@ The program keeps its state in `.codelead/modernization.json`. `status` reads it
 
 A stage has one of six statuses: `pending`, `running`, `waiting`, `done`, `failed` or `skipped`.
 
+`status` also checks that a `running` stage really runs. A power loss or a killed process can stop a stage without a word. Then no live run holds the run lock, `.codelead/run.lock`. The file is not there, or it cannot be read. Or its process on this machine has ended, or it has had no heartbeat for 10 minutes. `status` then says:
+
+- `left running by a process that ended` in place of `running`;
+- the reason under the stage, and the way out: `codelead modernize run <stage>` runs it again. What it finished before is kept;
+- that same line as `Next:`.
+
+`status` changes nothing. The next run of the program marks the stage `failed`, with that reason. A stage that a live run holds is `running`, as before.
+
+### A run that waits for you
+
+A running stage can stop and wait for an answer, for example on `Apply this patch? [Y/n]`. The question is then in `.codelead/question.json`. `status` says:
+
+- `waiting for you` in place of `running`;
+- under the stage, the question, what it is about, its answers with the recommended one, and the time it was asked;
+- the line that answers it: `codelead modernize answer --question <ID> <VALUE>`. When the run reads a terminal, a line typed there answers it too;
+- that same line as `Next:`.
+
+A question whose process on this machine has ended is not shown. Nobody waits for its answer, and the stage reads `left running by a process that ended`. See [The open question](../reference/modernization-state-file.md#the-open-question).
+
 > [!NOTE]
 > **New to this?** Run `status` whenever you come back to a modernization. The `Next:` line says what to do.
 
 > [!TIP]
-> **For experienced users:** `--json` prints the state file as it is: `schema`, `application`, `mode`, `answers`, `current`, and `stages`. Each stage has `id`, `title`, `status`, `command`, `chat`, `startedAt`, `finishedAt`, `outputs`, `evidence` and `problem`. The [Modernize wizard](../extension/modernize-wizard.md) reads the same file. See [Modernization state file](../reference/modernization-state-file.md).
+> **For experienced users:** `--json` prints the state file as it is: `schema`, `application`, `mode`, `answers`, `current`, and `stages`. Each stage has `id`, `title`, `status`, `command`, `chat`, `startedAt`, `finishedAt`, `outputs`, `evidence` and `problem`. A `running` stage that no process runs also has `"abandoned": true`, after its other fields; its `command` runs it again. While a live run waits on a question, the JSON ends with `openQuestion`. It is the whole question, as `.codelead/question.json` holds it: its `id`, `stage`, `question`, `about`, `answers`, `recommended` and more. Nothing else differs from the file. The [Modernize wizard](../extension/modernize-wizard.md) reads the same file. See [Modernization state file](../reference/modernization-state-file.md).
 
 The command is part of the modernization program, which is in CodeLead's Pro plan. In a folder without the Pro plan, it is refused before anything runs, with exit code 2. See [Licence and plans](../concepts/licence-and-plans.md).
 
@@ -98,6 +117,56 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
   The `model` stage is done here because it was run by hand with [`codelead modernize run model`](codelead-modernize-run.md).
 
+- See a stage that a power loss stopped. The run lock was left full of zero bytes:
+
+  ```console
+  codelead modernize status
+  ```
+
+  ```output
+  The modernization program of webapp (aspnet-mvc), approve mode; updated 2026-12-05T18:00:00.000Z.
+    1. Read the application: done (18:00Z–18:00Z)
+    2. Record the journeys: done (18:00Z–18:00Z)
+    3. Pin the contracts: done (18:00Z–18:00Z)
+    4. Transform in place: left running by a process that ended (18:00Z)  ← the program is here
+         Transform in place: did not finish: the process that ran it ended before the stage finished (its run lock .codelead/run.lock could not be read: 289 bytes, every one zero).
+         The way out: Run the stage again; what it finished before is kept. Then: codelead modernize run in-place
+    5. Extract the model: pending
+    6. Initialize the rebuild: pending
+    7. Build and verify: pending
+    8. Write the audit pack: pending
+  Answers: rebuildFolder=../store-modernize-rebuild, template=dotnet-next-shadcn, framework=(none), identity=(none), database=(none).
+  Next: codelead modernize run in-place
+  ```
+
+  The run takes over the lock that cannot be read, and says so: `Note: The clone's run lock (.codelead/run.lock) could not be read (289 bytes, every one zero; it was left by a process that ended) and is taken over.`
+
+- See a stage that waits for your answer before a landing:
+
+  ```console
+  codelead modernize status
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  The modernization program of webapp (aspnet-mvc), approve mode; updated 2026-12-07T00:39:41.000Z.
+    1. Read the application: done (00:20Z–00:21Z)
+    2. Record the journeys: done (00:21Z–00:30Z)
+    3. Pin the contracts: done (00:30Z–00:35Z)
+    4. Transform in place: waiting for you (00:36Z)  ← the program is here
+         The run asks: Apply this patch?
+           Files: webapp/Web.config (modified), webapp/Global.asax.cs (modified)
+           The patch check passed with 1 note. CodeLead recommends applying.
+         Answers: y (Yes, recommended), n (No) (the patch check passed; 1 note to read). Asked at 00:39Z.
+         To answer: codelead modernize answer --question q-20261207T003941Z-4f2a9c y|n (or type it in the run's terminal)
+    5. Extract the model: pending
+    6. Initialize the rebuild: pending
+    7. Build and verify: pending
+    8. Write the audit pack: pending
+  Answers: rebuildFolder=../store-modernize-rebuild, template=dotnet-next-shadcn, framework=(none), identity=keep, database=sample-seed.
+  Next: codelead modernize answer --question q-20261207T003941Z-4f2a9c y|n
+  ```
+
 - Read the state file as JSON:
 
   ```console
@@ -152,7 +221,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 ## Files
 
-`status` reads `.codelead/modernization.json`, and writes nothing.
+`status` reads `.codelead/modernization.json` and, when a stage is `running`, `.codelead/run.lock`. It reads `.codelead/question.json` when a run waits on a question. It writes nothing.
 
 ## See also
 

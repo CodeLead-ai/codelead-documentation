@@ -157,6 +157,19 @@ On the Basic Store sample, `/modernize --transform T10` without `--dependency` i
 
 S fixes the findings of the dossier's security exposure report (D15): `all`, a class of findings, or ids such as `S-004`. The request names each finding, its place and its fix, with no other change. CodeLead adds an entry to the gate that runs the security scan again and expects the findings gone. So the increment cannot land with a finding left. A finding that changes behaviour on purpose, such as a new refusal, gets its own test.
 
+The request also says where each fix is made: in the file of its finding, because the security scan reads that file again. Some fixes name a way outside that file, such as a second file or a store outside the repository. For those, the request asks only for the part in the finding's own file. So the preflight does not have to choose between the fix and the files it may edit. A fix made only in another file would leave the finding where the scan reads it, and the gate would fail.
+
+Before any model call, S sorts the findings. The patch check never allows a patch to change some files, such as a `.env` file or a key file. A finding in such a file is set aside with the check's reason, and S goes on with the rest. The request and the gate entry name only the findings that S takes on. The session names the ones set aside in a note, and the evidence record keeps them. In CodeLead's tests, with one finding in `Web.config` and four in a `.env` file:
+
+<!-- described, not captured -->
+```output
+Note: Set aside, not in this request: S-003, S-004, S-005 and S-006 in .env (Unsafe path ".env": sensitive files are not allowed). The patch check never allows a patch to change that file, so no model is asked to. Fix each by hand, or waive each with its reason: /modernize --waive S-003 --reason "<why>".
+```
+
+When every finding is set aside, S composes nothing and calls no model. Its words start `--security <SELECTOR> takes no finding a patch can fix`, and say the same two ways on: fix the file by hand, or waive the finding.
+
+When S does not land, CodeLead takes its gate entry out of `.codelead/validation.json` again. Otherwise every later validation of the repository would fail on findings that are still there. CodeLead removes only the entry that this run added, and keeps every other entry, even one that you added during the run. When the patch stays applied, the entry stays too, because the gate is the proof for the files in the tree.
+
 To decide not to fix a finding, record why: [`/modernize --waive <FINDING> --reason <WHY>`](../chat-commands/modernize.md#--waive). The audit pack lists every waiver.
 
 `all` means all the open findings, and a class name means the open findings of that class. A waived finding is never taken by them. An id names one finding on purpose, and S fixes it even when it was waived. A selector that takes only waived findings composes nothing, and says how to fix one after all. In CodeLead's tests, with four findings that are all waived:
@@ -199,6 +212,13 @@ S-002 end-of-life-runtime: closed by the platform upgrade (T1) or the rebuild; n
 So the stage runs no T10 on this sample. Its last line keeps the reason, after the transforms that landed: `; T10 not on EntityFramework: an ORM the code is written in (its query types are used directly)`.
 
 A transform that landed in an earlier run of the stage is not run again. An earlier CodeLead could land T10 on such an ORM. The stage treats that T10 the same way. It says `<the line>: landed in an earlier run (<record>); not run again`, and does not compose it. When a transform is refused or does not land, the stage fails with its words, and the transforms after it wait. When the report indicates no transform, the stage is `skipped`.
+
+When the patch check refused the transform's patch, the stage's problem gives the check's line: which file it refused, and why. For S, it also names the findings that need that file. A path that the check never allows ends the same way on every run. So the problem then says to fix those findings by hand, or to waive them. In CodeLead's tests, the reason reads:
+
+<!-- described, not captured -->
+```output
+/modernize --transform S --security debug-configuration,secret-in-configuration did not land: the patch check refused its patch: Web/.env: Unsafe path "Web/.env": sensitive files are not allowed. The findings that need Web/.env: S-003, S-004, S-005 and S-006. (its record <id> says stopped (patch check failed))
+```
 
 ### The security findings that wait for a person
 

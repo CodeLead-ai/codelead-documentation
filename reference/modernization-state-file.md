@@ -1,6 +1,6 @@
 ---
 title: Modernization state file
-description: The format of .codelead/modernization.json, codelead.modernization/1 - the application, the mode, the answers, the eight stages with their statuses, problems and coverage, and the fields of a skipped stage.
+description: The format of .codelead/modernization.json, codelead.modernization/1 - the application, the mode, the answers, the eight stages with their statuses, problems and coverage, the fields of a skipped stage, and the open question a run waits on.
 kind: reference
 area: reference
 date: 2026-11-20
@@ -126,7 +126,7 @@ Next: codelead modernize next (Transform in place)
 
 The optional answers, here `security`, follow the five that the file always holds.
 
-`codelead modernize status --json` prints the file as it is.
+`codelead modernize status --json` prints the file as it is. One field is added: `"abandoned": true` on a `running` stage that no process runs (no live run lock is behind it, for example after a power loss). See [Statuses](#statuses).
 
 ## Top-level keys
 
@@ -193,7 +193,7 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `status` | Meaning | What follows |
 |---|---|---|
 | `pending` | The stage has not run. | `codelead modernize next` runs it when its turn comes. |
-| `running` | The stage runs now. | Wait, or stop it with `codelead modernize stop`. |
+| `running` | The stage runs now. | Wait, or stop it with `codelead modernize stop`. When no process runs it (a power loss, a killed process), `status` says `left running by a process that ended`, and `--json` adds `"abandoned": true`: run its `command` to run it again. |
 | `waiting` | The stage waits for you: the recordings, an answer, a reason for the extraction gate, a security decision, the parts of a rebuild that the run cannot take on by itself. Your turn is not a failure. | Do what `problem.fix` says, then run `problem.retry`, or skip the stage. |
 | `done` | The stage did its job. | The program goes on. |
 | `failed` | The stage could not do its job. | Fix what `problem.reason` names, then run `problem.retry`, or skip the stage. |
@@ -355,9 +355,96 @@ Refused: .codelead/modernization.json: the stage pins has the status "paused", n
 
 The wizard says: "The modernization state could not be read. Check .codelead/modernization.json, then refresh this page." Fix the file, or remove it to start the program again with `codelead modernize start`. The stages' evidence records stay in `.codelead/evidence/`.
 
+## The open question
+
+A stage can stop and wait for a person in the middle of its run. For example, Transform in place asks `Apply this patch? [Y/n]` before each landing. While the run waits, CodeLead writes the question to `.codelead/question.json`. Another process can read it there and answer it.
+
+| Fact | Value |
+|---|---|
+| Path | `.codelead/question.json` in the old application's folder. |
+| Schema | `codelead.question/1`. |
+| Written by | A run of `codelead modernize start`, `next`, `run` or `continue`, while one of its questions waits. One question at a time. |
+| Removed | When the question is answered, when the run is stopped, and when the run's process ends. The next run removes a question that a run left behind. |
+| Read by | [`codelead modernize status`](../cli/codelead-modernize-status.md), [`codelead modernize answer --question`](../cli/codelead-modernize-answer.md#answer-a-question-that-a-run-asks), and any other process that answers it. |
+| In git | No, ignored. CodeLead adds it to `.codelead/.gitignore` before it writes it. |
+
+The question is written when the run can be answered from outside:
+
+- the run reads a terminal, so a person can type the answer there; or
+- the run was started with `--answers channel`, for example by a page that answers its questions.
+
+A run with no terminal and without `--answers channel` writes no question. It declines its questions, as before.
+
+An example, while Transform in place waits:
+
+<!-- described, not captured -->
+```json
+{
+  "schema": "codelead.question/1",
+  "id": "q-20261207T003941Z-4f2a9c",
+  "run": "codelead modernize next",
+  "stage": "in-place",
+  "step": "/modernize --transform T3 --next",
+  "question": "Apply this patch?",
+  "about": [
+    "Files: webapp/Web.config (modified), webapp/Global.asax.cs (modified)",
+    "Patch check: can_apply",
+    "Note: the patch adds a binding redirect for Newtonsoft.Json",
+    "The patch check passed with 1 note. CodeLead recommends applying."
+  ],
+  "kind": "yes-no",
+  "answers": [
+    { "value": "y", "label": "Yes", "recommended": true },
+    { "value": "n", "label": "No" }
+  ],
+  "recommended": "y",
+  "why": "the patch check passed; 1 note to read",
+  "hardToUndo": false,
+  "consequence": null,
+  "terminal": true,
+  "askedAt": "2026-12-07T00:39:41.000Z",
+  "host": "build-machine",
+  "pid": 48213
+}
+```
+
+| Field | What it holds |
+|---|---|
+| `id` | The id of this one question. An answer must name it. A new question always has a new id. |
+| `run` | The command that asks. |
+| `stage` | The stage that asks, or `null` before any stage. |
+| `step` | The line that the stage runs, when it is known, such as `/modernize --transform T3 --next`. Otherwise `null`. |
+| `question` | The question, without the `[Y/n]` part. |
+| `about` | Up to 12 lines on what the question is about: the patch's files and the check's notes, a validation's commands, or the gate's failing line. |
+| `kind` | `yes-no`, `choice`, or `text` (any words). |
+| `answers` | Each answer, with its `value` and a short `label`. The recommended one has `"recommended": true`. Empty for `text`. |
+| `recommended` | The value that CodeLead recommends, or `null`. |
+| `why` | Why it is recommended, or `null`. |
+| `hardToUndo` | `true` for a step that is hard to undo. Then nothing is recommended. |
+| `consequence` | What that step does, or `null`. |
+| `terminal` | `true` when a line typed in the run's terminal answers it too. |
+| `askedAt`, `host`, `pid` | When it was asked, and the machine and process that wait for the answer. |
+
+The file holds no secret. The question's words and its `about` lines go through the same secret rules as the audit pack. A remote model's consent names the provider and the model, never a key.
+
+### The answer
+
+`codelead modernize answer --question <ID> <VALUE>` writes the answer to `.codelead/question-answer.json` (`codelead.question-answer/1`). The file holds the question's `id`, the `value`, `answeredAt` and `by`. The waiting run looks for it about three times a second. It takes the first answer that comes: a line typed in its terminal, or this file. Then it removes both files and goes on.
+
+The command refuses an answer, and writes nothing, in these cases:
+
+- the id is not the open question's, because that question was answered already or never asked;
+- the run that asked it has ended;
+- the value is not one of the question's answers;
+- there is no value. No answer is ever chosen for you, and a step that is hard to undo always needs your explicit answer.
+
+### A question whose run ended
+
+A power loss or a killed process can leave `.codelead/question.json` behind. When its process on this machine has ended, nobody waits for the answer. `codelead modernize status` then does not say `waiting for you`. The stage reads `left running by a process that ended`, as for any stage that no process runs. The next run of the program removes the file and says so in a note.
+
 ## The stop file
 
-`codelead modernize stop` writes `.codelead/modernization.stop`, with one line: `Stopped by the person at <time> (codelead modernize stop).` The running stage ends `failed` with the problem `<title>: stopped`, and no further stage runs. While the rebuild runs, `stop` also writes the rebuild run's own `.codelead/STOP` in the rebuild. Nothing is killed.
+`codelead modernize stop` writes `.codelead/modernization.stop`, with one line: `Stopped by the person at <time> (codelead modernize stop).` The running stage ends `failed` with the problem `<title>: stopped`, and no further stage runs. While the rebuild runs, `stop` also writes the rebuild run's own `.codelead/STOP` in the rebuild. A question that the run waits on is declined within a second, and its file is removed. Nothing is killed.
 
 ## See also
 

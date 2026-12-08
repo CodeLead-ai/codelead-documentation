@@ -41,6 +41,15 @@ For each file, the scan prints its role (source, test, project), its language, i
 
 With `--expect-absent`, the scan is a gate: it fails when a finding with that key is still present. A security transform declares this gate in its [validation](../concepts/validation-and-the-gate.md) commands, to prove that a weakness is gone.
 
+The scan does not read a configuration file that git ignores and does not track. Such a file never enters the repository. An example is the `.env` file with your own keys, which CodeLead asks for at the repository's root. A key kept there is where a key belongs, so it is no finding. The scan asks git itself, and prints one line about the files it left out:
+
+<!-- described, not captured -->
+```output
+  note: 1 local file ignored by git and not tracked was not read: .env (a key kept there never enters the repository).
+```
+
+A tracked `.env` is part of the repository, so its keys are findings. A secret in `Web.config` or `appsettings.json` is a finding too. In a folder that is not a git repository, the scan reads every configuration file.
+
 > [!TIP]
 > **For experienced users:** a key for `--expect-absent` has three forms. A class: `debug-configuration`. A class and a file: `debug-configuration:WebApplication1/Web.config`. An id from the previous report: `S-001`. An id is read from `security-exposure.json` in the dossier folder, because an id is stable only inside one report.
 
@@ -191,7 +200,7 @@ With `--expect-absent`, the scan is a gate: it fails when a finding with that ke
 `codelead scan` writes nothing.
 
 - The relevance scan reads the repository's files and `.codelead/config.json` (the `context` settings).
-- The security scan reads the source and the configuration files. From the dossier folder it reads `dependencies.json`, `modernization-readiness.json` and the previous `security-exposure.json`, when they are there.
+- The security scan reads the source and the configuration files, except a configuration file that git ignores and does not track. From the dossier folder it reads `dependencies.json`, `modernization-readiness.json` and the previous `security-exposure.json`, when they are there.
 
 ## See also
 

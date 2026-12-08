@@ -100,6 +100,14 @@ This clone is in use: codelead rebuild run --lane reports-admin by <your name> o
 
 A lock is **stale** when it has had no heartbeat for 10 minutes, or when its process on this machine has ended. The next run takes it over, and says so in its run journal. The lock is removed at a clean end, and on Ctrl+C.
 
+A lock file that cannot be read is stale too. A power loss can leave it empty, full of zero bytes, or cut in the middle. The next run takes it over, and says so:
+
+```output
+Note: The clone's run lock (.codelead/run.lock) could not be read (289 bytes, every one zero; it was left by a process that ended) and is taken over.
+```
+
+A refusal names another run only when another live run holds the lock. It never names the command that was refused.
+
 > [!NOTE]
 > **For team leads:** git keeps two people's clones apart. The lock keeps two runs apart in one clone. Two clones can run two lanes of one rebuild at the same time.
 

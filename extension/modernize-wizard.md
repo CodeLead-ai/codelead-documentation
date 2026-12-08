@@ -42,7 +42,7 @@ The six steps follow, each with its status: **pending**, **running** (with a spi
 | 2. Read | `read` | Wait. Select **Stop** to stop it. |
 | 3. Recordings | `recordings` | Record the journeys with the Analyst, then select **Continue**. |
 | 4. Your answers | `rebuild-init`, its answers | Choose **Identity**, type **Database**, select **Save**. |
-| 5. Rebuild | `pins`, `in-place`, `model`, `rebuild-init`, `rebuild` | Answer in the terminal when the mode asks you. Use **Retry** on a problem. |
+| 5. Rebuild | `pins`, `in-place`, `model`, `rebuild-init`, `rebuild` | Answer the run's questions on the page. Use **Retry** on a problem. |
 | 6. Done | `audit` | Bring back the cards, the evidence records and the audit pack. |
 
 Under every button, small type gives the same command, by hand and in the chat. For example:
@@ -101,15 +101,57 @@ The step says `The program runs the remaining stages in order and stops when it 
 
 A click on an evidence id opens the record's page. When `.codelead/rebuild-report.html` exists in the project's folder, the step shows the rebuild report under the list.
 
-Under **Pin the contracts**, a muted line says: "When the project has no narration, the stage asks in its terminal whether to write one first. Yes is recommended."
+Under **Pin the contracts**, a muted line says: "When the project has no narration, the stage asks whether to write one first. Yes is recommended."
 
 Under **Transform in place**, a muted line counts the security findings that another transform or the rebuild closes, with their classes. For example: "1 finding is closed by another transform or the rebuild: end-of-life-runtime". You decide nothing for them.
 
-In approve mode, the commands ask before each landing. Answer in the terminal **CodeLead: modernize**: type `y` or `n` and press Enter.
+In approve mode, the commands ask before each landing. The question appears on the page, under its stage. See [When the run asks you a question](#when-the-run-asks-you-a-question).
 
 ### 6. Done
 
 The step shows the audit stage's outputs, such as the audit pack's page. A short list says what to bring back: the cards parked on the board, the evidence records for the landings, and the audit pack. See [The audit pack](../modernization/audit-pack.md).
+
+## When the run asks you a question
+
+In approve mode, a stage asks before each step that changes your code. For example: "Apply this patch?" or "Run validation now?". The question appears on the page, under its stage. You do not need the terminal.
+
+- The stage reads **waiting for you**, not running. The step's header reads the same.
+- The card shows the question, and a few lines that say what it is about. For a patch, these are its files and the result of the patch check.
+- There is **one button for each answer**. The answer CodeLead recommends is filled, and its label ends with "recommended". A line says why.
+- **Stop the run** ends the run. The question is not answered.
+
+![The step Rebuild with a question. The stage Transform in place reads waiting for you. A card asks Apply this patch? and lists the patch's files and the patch check's result. Two buttons follow: Yes, recommended, which is filled, and No. Stop the run is below, with its command by hand.](../media/extension/modernize-wizard-question.png)
+
+Select an answer. The page says "Sending your answer…", then "Answer sent". The run goes on in a moment.
+
+**A step that is hard to undo.** Some steps cannot be taken back. An example is a walk that sends forms to the old application. The card then says **Hard to undo**, with what the step does. No answer is recommended, and no button is filled. Nothing is chosen for you.
+
+**When you are in another file.** VS Code shows a notification: "CodeLead asks: Apply this patch?", with the button **Open the wizard**. The wizard's tab reads "waiting for you", and the Modernization view shows a badge. Each question is announced once.
+
+**When your answer is not taken.** The card says **Not answered**, with the program's own line. For example, the run asked a new question a moment before your click. The buttons come back. Answer the question that is there now.
+
+**A run started in a terminal.** The card is the same. It has one more line: "This run was started in a terminal: typing the answer there works too."
+
+> [!NOTE]
+> **New to this?** A question waits as long as you need. The run does nothing while it waits.
+
+> [!TIP]
+> **For experienced users:** the same answer by hand is [`codelead modernize answer`](../cli/codelead-modernize-answer.md) `--question <ID> <VALUE>`. The card shows the line with the question's id. The page starts its runs with `--answers channel`, so that a run waits for the page's answer.
+
+The page needs extension 0.7.19 or later, and a CodeLead that knows `--answers`. With an older CodeLead, the questions are asked in the terminal **CodeLead: modernize**, as before: type `y` or `n` and press Enter.
+
+## When a stage was interrupted
+
+A restart of the machine, a power loss or a closed window can end a stage's process before the stage ends. The page then shows the stage as **interrupted**, not running. Nothing is running.
+
+The stage's card has two buttons:
+
+- **Retry**: runs the stage again. What it finished before is kept.
+- **Skip this stage…**: goes past the stage, with your reason. See [Skip a stage](#skip-a-stage).
+
+There is no **Stop**, because there is nothing to stop. The other buttons of the page work as usual.
+
+The page needs extension 0.7.18 or later.
 
 ## When a stage fails or waits
 

@@ -147,7 +147,7 @@ A key that the program does not take is refused, with the list of all nine. A co
 
 The program runs in one of two modes. You choose it when you start: **Approve each landing** or **Run unattended** in the wizard, or `codelead modernize start --unattended` in a terminal.
 
-- **Approve mode** is the default. Before each landing of a pin or a transform, CodeLead asks `Apply this patch? [Y/n]`, and you answer in the terminal **CodeLead: modernize** or the chat. The recommended answer is in capitals, and Enter gives it.
+- **Approve mode** is the default. Before each landing of a pin or a transform, CodeLead asks `Apply this patch? [Y/n]`, and you answer in the terminal **CodeLead: modernize** or the chat. The recommended answer is in capitals, and Enter gives it. While the run waits, the question is also in `.codelead/question.json`, and `codelead modernize answer --question <ID> <VALUE>` answers it from elsewhere. See [The open question](../reference/modernization-state-file.md#the-open-question).
 - **Unattended mode** gives each question its recommended answer. A patch that passed the patch check with no blocking finding gets yes and lands. A patch with a blocking finding gets no. A pin that cannot run in the test process is set aside, so that the pins that pass land.
 
 In unattended mode, a step that is hard to undo is never answered. The stage stops there at once, with the reason and the way out. A question with no recommended answer stops it too: CodeLead does not guess.
@@ -164,7 +164,7 @@ The modernization program did not start: anthropic was not allowed (the answer w
 
 A consent that still comes up later, while nobody is there, stops the run. Approve mode asks the consent where it comes, as before. See [Privacy and remote models](../concepts/privacy-and-remote-models.md).
 
-The Pin stage can ask one more question. The pins take their facts from the [narration](dossier.md#the-narration). When the web project has none, the stage asks `Narrate webapp now? [Y/n]` in approve mode, and yes is recommended. In unattended mode, it narrates without asking. Where no answer can come, for example when no terminal is attached, the question is declined, as every yes-or-no question is. See [Narrate the code before you pin it](../how-to/narrate-before-pins.md).
+The Pin stage can ask one more question. The pins take their facts from the [narration](dossier.md#the-narration). When the web project has none, the stage asks `Narrate webapp now? [Y/n]` in approve mode, and yes is recommended. In unattended mode, it narrates without asking. Where no answer can come, for example when no terminal is attached, the question is declined, as every yes-or-no question is. A run started with `--answers channel` waits for the answer instead. See [Narrate the code before you pin it](../how-to/narrate-before-pins.md).
 
 > [!WARNING]
 > **Unattended means this:** CodeLead lands changes without asking you. It stops only at a refusal, a failure, or a step that is hard to undo. It spends money on the models, up to the caps. By default, the Pin stage runs up to 24 increments. The rebuild stops at 12 parts, 20 US dollars or 480 minutes. Read the dossier and the options before you choose it.

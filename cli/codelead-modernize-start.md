@@ -19,7 +19,7 @@ date: 2026-11-20
 ## Synopsis
 
 ```console
-codelead modernize start [--base <URL>] [--unattended] [--project <NAME>] [--as <ROLE>=<ACCOUNT>]...
+codelead modernize start [--base <URL>] [--unattended] [--project <NAME>] [--as <ROLE>=<ACCOUNT>]... [--answers terminal|channel]
 codelead modernize start -h|--help
 ```
 
@@ -83,6 +83,10 @@ When a run profile is recorded with [`codelead modernize source`](codelead-moder
 - **`--as <ROLE>=<ACCOUNT>`**
 
   A role that the `read` stage's Explorer signs in as, and its account. Repeat it for each role. The state file keeps it for every run of the stage. The password is read when the stage runs, from `CODELEAD_WALK_PASSWORD_<ROLE>`, else from the file that `CODELEAD_WALK_CREDENTIALS` names. It is never written. See [Sign-in accounts for the crawl](#sign-in-accounts-for-the-crawl).
+
+- **`--answers terminal|channel`**
+
+  Where the run's questions are answered. `terminal` is the default: a question is asked in the terminal, as before. It is also written to `.codelead/question.json`, and `codelead modernize answer --question <ID> <VALUE>` can answer it from elsewhere. With no terminal, a question is declined. `channel` is the same, except with no terminal: an approve-mode run then waits for that answer. Use `channel` when another process starts the run with no terminal, and answers its questions. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
 ## Examples
 

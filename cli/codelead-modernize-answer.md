@@ -1,6 +1,6 @@
 ---
 title: codelead modernize answer
-description: Record the answers that the stages of the modernization program need, or accept the pins or the rebuild as they stand, without running anything.
+description: Record the answers that the stages of the modernization program need, accept the pins or the rebuild as they stand, or answer the question a run waits on.
 kind: reference
 area: cli
 date: 2026-11-20
@@ -20,6 +20,7 @@ date: 2026-11-20
 
 ```console
 codelead modernize answer <KEY=VALUE>...
+codelead modernize answer --question <ID> <VALUE>
 codelead modernize answer -h|--help
 ```
 
@@ -61,6 +62,23 @@ What the values mean:
 > [!TIP]
 > **For experienced users:** a wrong key or a wrong value is refused, and nothing is recorded. The refusal of an unknown key lists all nine. A connection string is never an answer, because the shell keeps the command line in its history.
 
+### Answer a question that a run asks
+
+A run can also wait in the middle of a stage, for example on `Apply this patch? [Y/n]` before a landing. While it waits, the question is in `.codelead/question.json`, with its own id. [`codelead modernize status`](codelead-modernize-status.md) shows it too, under the stage that reads `waiting for you`.
+
+You can answer it from any terminal, and another process, such as a page, can answer it the same way:
+
+```console
+codelead modernize answer --question <ID> <VALUE>
+```
+
+- `<ID>` is the question's id, such as `q-20261207T003941Z-4f2a9c`. A late answer can never answer another question, because each question has a new id.
+- `<VALUE>` is one of the question's answers: `y` or `n` for a yes-or-no question, or an option's number for a choice. The label works too, such as `yes`.
+- The waiting run takes the answer within a second and goes on. A line typed in the run's own terminal still answers too: the first answer wins.
+- Nothing is chosen for you. A step that is hard to undo always needs your explicit answer.
+
+The command can refuse. Then it writes nothing, and its exit code is 2. It refuses when the question is no longer open, when its run ended, or when the value is not one of the answers. See [The open question](../reference/modernization-state-file.md#the-open-question).
+
 The command is part of the modernization program, which is in CodeLead's Pro plan. In a folder without the Pro plan, it is refused before anything runs, with exit code 2. See [Licence and plans](../concepts/licence-and-plans.md).
 
 ## Arguments
@@ -68,6 +86,16 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 - **`<KEY=VALUE>...`**
 
   One or more `key=value` pairs, separated by spaces. The keys are `rebuildFolder`, `template`, `framework`, `identity`, `database`, `pinsDatabase`, `security`, `dataAccess`, `pins` and `rebuild`.
+
+- **`<VALUE>`**
+
+  With `--question`: the answer to that question.
+
+## Options
+
+- **`--question <ID>`**
+
+  Answers the question that a run waits on, by its id. The run takes the answer and goes on. Saved answers (`key=value`) go in a command of their own.
 
 ## Examples
 
@@ -125,6 +153,41 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   Refused: security=maybe: fix-none (the findings that change who may do what stay open), fix-all (the in-place stage fixes them too) or decided (you waived or fixed each yourself). Nothing was recorded.
   ```
 
+- Answer the question that Transform in place waits on. Its id is in `codelead modernize status`:
+
+  ```console
+  codelead modernize answer --question q-20261207T003941Z-4f2a9c y
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  Answered: Apply this patch? y (Yes). The run that asked it (Transform in place) takes the answer within a second (question q-20261207T003941Z-4f2a9c).
+  ```
+
+  The run's own terminal then shows `Answered by codelead modernize answer --question: y.`, and the stage goes on.
+
+- Answer a question that was answered already. CodeLead refuses, and nothing changes:
+
+  ```console
+  codelead modernize answer --question q-20261207T003000Z-abcdef y
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  Refused: that question is no longer open: q-20261207T003000Z-abcdef (the open question is q-20261207T003941Z-4f2a9c: "Apply this patch?"). Nothing was answered.
+  ```
+
+- Give a value that is not one of the answers:
+
+  ```console
+  codelead modernize answer --question q-20261207T003941Z-4f2a9c maybe
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  Refused: maybe is not an answer to the question q-20261207T003941Z-4f2a9c ("Apply this patch?"): y (Yes, recommended), n (No). Nothing was answered.
+  ```
+
 - Give a key that the program does not take. The refusal lists every pair that it takes:
 
   ```console
@@ -140,12 +203,14 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 | Code | Meaning |
 |---|---|
-| `0` | The answers were recorded, or the pins or the rebuild were accepted. |
-| `2` | The folder does not have the Pro plan, or a key or a value was refused, or an act came while its stage neither waits nor failed. Nothing was recorded. |
+| `0` | The answers were recorded, the pins or the rebuild were accepted, or the answer to a question was given to the run that waits on it. |
+| `2` | The folder does not have the Pro plan, or a key or a value was refused, or an act came while its stage neither waits nor failed. Or, with `--question`: the question is no longer open, its run ended, or the value is not one of its answers. Nothing was recorded. |
 
 ## Files
 
 `answer` writes the stored answers into `.codelead/modernization.json`. `pins=enough` writes the Pin stage's status and the time of the acceptance. `rebuild=enough` writes the Rebuild stage's status, and an evidence record that keeps what the stage waited for. See [Modernization state file](../reference/modernization-state-file.md#answers).
+
+`answer --question` reads `.codelead/question.json` and writes `.codelead/question-answer.json`, which the waiting run takes and removes. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
 ## See also
 

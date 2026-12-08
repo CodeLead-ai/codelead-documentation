@@ -53,6 +53,8 @@ A skip changes nothing in the code. It changes the stage's status in the state f
 | no reason | `skipping <title> needs a reason: --reason <why> …` |
 | a word that is no stage | `<word> is not a stage of the program: read, recordings, pins, in-place, model, rebuild-init, rebuild, audit.` |
 
+One running stage can be skipped: a stage whose process has ended (a restart, a power loss, a kill). [`codelead modernize status`](codelead-modernize-status.md) shows it as `left running by a process that ended`. `skip` takes it directly, with no `stop` first. The record says the stage did not finish.
+
 The recordings are never skipped. When no recording will be made, say so with [`codelead modernize continue`](codelead-modernize-continue.md).
 
 ### After the skip

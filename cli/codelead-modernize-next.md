@@ -19,7 +19,7 @@ date: 2026-11-20
 ## Synopsis
 
 ```console
-codelead modernize next [--no-install]
+codelead modernize next [--no-install] [--answers terminal|channel]
 codelead modernize next -h|--help
 ```
 
@@ -48,6 +48,10 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 - **`--no-install`**
 
   The rebuild's initialization does not run `npm install`.
+
+- **`--answers terminal|channel`**
+
+  Where the run's questions are answered. `terminal` is the default: a question is asked in the terminal, as before. It is also written to `.codelead/question.json`, and `codelead modernize answer --question <ID> <VALUE>` can answer it from elsewhere. With no terminal, a question is declined. `channel` is the same, except with no terminal: an approve-mode run then waits for that answer. Use `channel` when another process starts the run with no terminal, and answers its questions. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
 ## Examples
 
