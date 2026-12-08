@@ -23,7 +23,9 @@ date: 2026-11-20
 | In git | No, ignored. It changes while a stage runs, and it says this machine's run. CodeLead adds it to `.codelead/.gitignore`. |
 | Encoding | JSON, two spaces, its keys always in the same order, a newline at the end. |
 
-CodeLead writes the file whole: first to `.codelead/.modernization.json.<pid>.tmp`, then it renames it. A reader never sees half a file. Each writer reads the file again, changes only what it owns, and writes it back. A long stage never writes an old copy over an answer that you gave meanwhile.
+CodeLead writes the file whole: first to a temporary file beside it, `.codelead/.modernization.json.<pid>.<random>.tmp`. It makes sure those bytes are on the disk, then it renames the file. A reader never sees half a file. Each writer reads the file again, changes only what it owns, and writes it back. A long stage never writes an old copy over an answer that you gave meanwhile.
+
+After each write, CodeLead also keeps a **last good copy** of the file: `.codelead/modernization.json.last-good`, the same bytes. It is ignored by git too. CodeLead reads it only when the file itself cannot be read. See [A file that a stop damaged](#a-file-that-a-stop-damaged).
 
 ## A state file
 
@@ -185,8 +187,9 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `skippedBy` | `"person"` | Only on a stage that you skipped. See [A skipped stage](#a-skipped-stage). |
 | `skipReason` | string | Only on a stage that you skipped: your reason. |
 | `skippedAt` | string | Only on a stage that you skipped: when. |
+| `interrupted` | object | Only on a stage that a stop interrupted, once the next run marked it failed: `at`, `words` (the one line, for example `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'.`), `question`, and the last safe point's `step` and `command` (`null` when there was none). Gone when the stage runs again. |
 
-`coverage`, `skippedBy`, `skipReason` and `skippedAt` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
+`coverage`, `skippedBy`, `skipReason`, `skippedAt` and `interrupted` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
 
 ### Statuses
 
@@ -354,6 +357,31 @@ Refused: .codelead/modernization.json: the stage pins has the status "paused", n
 ```
 
 The wizard says: "The modernization state could not be read. Check .codelead/modernization.json, then refresh this page." Fix the file, or remove it to start the program again with `codelead modernize start`. The stages' evidence records stay in `.codelead/evidence/`.
+
+### A file that a stop damaged
+
+A restart, a power loss or a killed process can stop CodeLead while it writes. On Windows, a power loss can leave the file full of zero bytes, or cut short. CodeLead does not refuse such a file. It rebuilds it:
+
+1. It reads the last good copy, `.codelead/modernization.json.last-good`.
+2. It checks the copy against the program's evidence records. A stage that ended after the copy was written ends as its record says.
+3. It says so once, in a note. For example:
+
+```output
+Note: .codelead/modernization.json could not be read (1820 bytes, every one zero: a stop before the system kept its bytes); it is rebuilt from its last good copy of 2026-12-05 14:31Z, checked against the program's evidence records (no stage ended after it).
+```
+
+`status` only reads the copy. The next run, or any command that changes the program, writes the file back. `status --json` adds a `rebuilt` object at the end: `from`, `copyAt`, `damage`, `added` (the stage ends taken from the records) and `words`.
+
+A stage whose process ended after its evidence record was written, but before the state file was, ends as its record says. The next run notes it: `Note: Extract the model ended done before its process did (its evidence record ev-…); the state file says so now.`
+
+When the copy cannot be read either, CodeLead says why, and the one way on:
+
+```output
+Refused: .codelead/modernization.json cannot be read (1820 bytes, every one zero: a stop before the system kept its bytes), and there is no last good copy beside it, so it cannot be rebuilt.
+  The way out: remove .codelead/modernization.json and run codelead modernize start again: what the stages made stays in the folder, and the transforms and pins whose evidence records say they landed are not run again.
+```
+
+The same care goes to the other files that a run writes as it works. These are each evidence record, the gate file `.codelead/validation.json`, the run lock, the open question, and the session's own files. Each is written to a temporary file first, flushed to the disk, then renamed. The gate file keeps its own last good copy, `.codelead/validation.json.last-good`.
 
 ## The open question
 

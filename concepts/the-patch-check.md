@@ -143,6 +143,7 @@ Next:
 
 - **Statuses.** `can_apply` (shown as "can apply cleanly"), `cannot_apply`, `unsafe`, `invalid_patch`, and `no_patch` when nothing waits to be checked.
 - **Retries.** After a refusal, `/implement` asks for a new patch at most 2 times. The retry carries the problems and asks for smaller hunks. [`/patch --retry`](../chat-commands/patch.md) does the same by hand. When a SEARCH block did not match a file, the retry shows that file's current text, so that the model can copy real lines. A small file of that kind may also be replaced whole.
+- **A patch that does not parse.** The check still reads the file names in the patch's headers. When one of them is a path that the check never allows, such as a key file, the status is `unsafe`, not `invalid_patch`. The check lists the path and the parse problem together. `/implement` then stops and asks for no new patch, because no retry can make that path safe. A patch that does not parse and names only safe paths gets a retry, as before.
 - **A retry that is too large.** A retry prompt has a size budget: 90,000 characters, or what the model's window allows. Over the budget, CodeLead cuts parts in a fixed order, and one session line names each cut. When the retry shows a file that the previous patch failed on, that file's current text is cut last. The previous patch, the other files, the repeated request and the repository summary go before it. For example:
 
   <!-- described, not captured -->
@@ -151,6 +152,15 @@ Next:
   ```
 
   A failed file larger than the whole budget is shown in part. You see its first lines and the lines that the failed edit aimed at. A note above its code says so, and the session line names `the failed files shown in part`.
+
+  Some failed files have no current text to show. A sensitive file such as `.env` is never shown in a prompt, and a new file is not on disk yet. For such a file, the previous patch's own lines are what the check's words point at. CodeLead keeps them: it puts that file's part first in the previous patch, so the cut takes the other files' parts first.
+
+  A part that is cut from its end is still in the prompt. The session line says `shortened` for it, and names the file where the cut starts. In CodeLead's tests:
+
+  <!-- described, not captured -->
+  ```output
+  Retry prompt: 73,473 characters, budget 44,473: shortened the previous patch (4,798 characters, from Web/Web.config to its end); the current context of the failed files (24,202 characters, from Web/Web.csproj to its end); 44,473 characters sent.
+  ```
 - **Files the request does not name.** A missing planned file is a note when the request names other files and not this one. A name that several files share names none of them. In a web project where every screen is a `page.tsx` in its own folder, "the page web/src/app/items/list/page.tsx" names that page only. Another screen's `page.tsx` that the plan added stays a note when the patch leaves it out. Only a path that tells the files apart names one of them.
 - **The file a change goes through.** Some requests name an existing file only as the way the change goes. For example: "through the API client module (src/lib/api.ts)". The patch may change that file, but it does not have to. The note then says: "the request names it as what the change goes through, not as a file to change". A file that does not exist yet stays required. So does a file that the request also asks to change, as in "and add the same data to the mock".
 - **The change surface.** CodeLead derives the files that a request is likely to change. A file outside them gets a note that ends with the words "a note, it does not block applying". In a .NET repository, some files must change together, for example a class and the base class it relies on. A patch that changes only one side gets a blocking finding.

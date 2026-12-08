@@ -39,10 +39,12 @@ A stage has one of six statuses: `pending`, `running`, `waiting`, `done`, `faile
 `status` also checks that a `running` stage really runs. A power loss or a killed process can stop a stage without a word. Then no live run holds the run lock, `.codelead/run.lock`. The file is not there, or it cannot be read. Or its process on this machine has ended, or it has had no heartbeat for 10 minutes. `status` then says:
 
 - `left running by a process that ended` in place of `running`;
+- one line under the stage that says what was interrupted, and where. For example: `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'`. The question comes from the question file that the stopped run left. Without one, the line names the transform's last step, from its last safe point;
 - the reason under the stage, and the way out: `codelead modernize run <stage>` runs it again. What it finished before is kept;
+- the last safe point the stage goes on from, when there is one: `Its last safe point (…): running it again asks for the checked patch of … again: no model call, …`;
 - that same line as `Next:`.
 
-`status` changes nothing. The next run of the program marks the stage `failed`, with that reason. A stage that a live run holds is `running`, as before.
+`status` changes nothing. The next run of the program marks the stage `failed`, with that reason. It says the same line once (`Note: Transform in place was interrupted on …`), and keeps it on the stage until the stage runs again. A stage that a live run holds is `running`, as before. See [Stop and resume](../how-to/stop-and-resume.md#a-transform-that-a-restart-cut).
 
 ### A run that waits for you
 
@@ -59,7 +61,7 @@ A question whose process on this machine has ended is not shown. Nobody waits fo
 > **New to this?** Run `status` whenever you come back to a modernization. The `Next:` line says what to do.
 
 > [!TIP]
-> **For experienced users:** `--json` prints the state file as it is: `schema`, `application`, `mode`, `answers`, `current`, and `stages`. Each stage has `id`, `title`, `status`, `command`, `chat`, `startedAt`, `finishedAt`, `outputs`, `evidence` and `problem`. A `running` stage that no process runs also has `"abandoned": true`, after its other fields; its `command` runs it again. While a live run waits on a question, the JSON ends with `openQuestion`. It is the whole question, as `.codelead/question.json` holds it: its `id`, `stage`, `question`, `about`, `answers`, `recommended` and more. Nothing else differs from the file. The [Modernize wizard](../extension/modernize-wizard.md) reads the same file. See [Modernization state file](../reference/modernization-state-file.md).
+> **For experienced users:** `--json` prints the state file as it is: `schema`, `application`, `mode`, `answers`, `current`, and `stages`. Each stage has `id`, `title`, `status`, `command`, `chat`, `startedAt`, `finishedAt`, `outputs`, `evidence` and `problem`. A `running` stage that no process runs also has `"abandoned": true`, after its other fields; its `command` runs it again. After it comes `interrupted`: `at`, `words` (the one line), `question`, and the last safe point's `step` and `command`. A failed stage that the next run marked keeps `interrupted` in the file. A stage that goes on from a safe point also has `safePoint`: `command`, `step`, `at`, `checkedAt`, `reusable` and `goesOn`. While a live run waits on a question, the JSON ends with `openQuestion`. It is the whole question, as `.codelead/question.json` holds it: its `id`, `stage`, `question`, `about`, `answers`, `recommended` and more. A stop can damage the state file. Then CodeLead reads its last good copy, and the JSON ends with `rebuilt`. See [A file that a stop damaged](../reference/modernization-state-file.md#a-file-that-a-stop-damaged). Nothing else differs from the file. The [Modernize wizard](../extension/modernize-wizard.md) reads the same file. See [Modernization state file](../reference/modernization-state-file.md).
 
 The command is part of the modernization program, which is in CodeLead's Pro plan. In a folder without the Pro plan, it is refused before anything runs, with exit code 2. See [Licence and plans](../concepts/licence-and-plans.md).
 
@@ -129,8 +131,10 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
     2. Record the journeys: done (18:00Z–18:00Z)
     3. Pin the contracts: done (18:00Z–18:00Z)
     4. Transform in place: left running by a process that ended (18:00Z)  ← the program is here
+         Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'.
          Transform in place: did not finish: the process that ran it ended before the stage finished (its run lock .codelead/run.lock could not be read: 289 bytes, every one zero).
          The way out: Run the stage again; what it finished before is kept. Then: codelead modernize run in-place
+         Its last safe point (/modernize --transform T1 --scope Store.Data --target net10.0): running it again asks for the checked patch of 2026-12-05 18:01Z again: no model call, once the files it touches are checked.
     5. Extract the model: pending
     6. Initialize the rebuild: pending
     7. Build and verify: pending

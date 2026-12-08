@@ -104,6 +104,22 @@ Run the same line again, for example [`/modernize --pin`](../chat-commands/moder
 - **A patch that you declined**: it offers three choices. `1` applies it, `2` shows it, `3` composes it again. **Enter** gives `2`, which changes nothing.
 - **To compose anew on purpose**: add `--again`, for example `/modernize --pin webapp --again`.
 
+### A transform that a restart cut
+
+A transform keeps its **last safe point** on disk as it goes, in `.codelead/safe-point/`. Git ignores that folder. It holds the composed request, the checked patch and the check's result, and which step was reached. Run the same line again (or the stage again), and the transform goes on from there:
+
+| Where it stopped | What the next run does |
+|---|---|
+| Waiting at `Apply this patch?` | It checks that the files the patch touches are unchanged. Then it asks `Apply this patch?` again, with the same patch and no model call: `The checked patch of 2026-12-05 14:32Z is used again: no model call.` |
+| The same, and a file the patch touches changed since | It says so in one line, then composes the patch again. |
+| In the middle of the apply | It puts back only the files that patch changed or created, as they were before it. Your other edits stay. Then it asks `Apply this patch?` again. If you edited one of those files after the stop, CodeLead keeps what the file held in `.codelead/set-aside/`, and says where. |
+| Applied, and not validated | It validates first: `An increment is applied and not validated: validate it first? [Y/n]`. |
+| Landed | It does not run the transform again. |
+
+A stop by `codelead modernize stop` while `Apply this patch?` waits keeps the patch too. Your own **no** to the question takes it away: the next run composes again.
+
+**No secret is kept** in that folder. The request and the patch pass through the session log's secret rules. A patch that held a password is kept redacted, and the next run composes it again. A file that holds a secret is not copied: when it cannot be put back from git, CodeLead says so and names the way on.
+
 ## Continue the modernization program
 
 1. Run [`codelead modernize status`](../cli/codelead-modernize-status.md). Its last line, `Next:`, names the line to run.

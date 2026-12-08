@@ -138,6 +138,7 @@ Then the patch check reads the patch against your files, and you decide whether 
 
 - **Options count only before the request.** In `/implement make the deploy script stop using git push --force`, the words `--force` belong to the request.
 - **A bug whose cause is not found**. The request asks to fix a bug, and the preflight does not find its cause. Then `/implement` ends after the preflight with no patch. The evidence record's outcome is `cause_not_found`. Name the cause in the request, or add `--force`.
+- **A question with options.** The plan follows the answer, not the options that the question offered. For example, the preflight asks whether to change a setting in its file or to create a new file. The answer says to change it in the file. Then the plan has no new file. A file that is already in your repository is never planned as a new file. This holds even for a file that the scan does not list, such as a configuration file.
 - **A composed request.** The pins and the transforms of the modernization program write their own requests. Their preflight asks nothing: it takes each default and records it. The chat shows these once as "CodeLead assumed". See [Pins](../modernization/pins.md).
 - **Patch retries.** When the check refuses a patch, `/implement` asks for a new one, at most 2 times. The retry gets the check's problems and asks for smaller hunks.
 - **Large files.** For a large file, the model can return an anchored block (`CODELEAD_INSERT` or `CODELEAD_REPLACE_MEMBER`) in place of a diff. CodeLead turns it into a local hunk of a diff.

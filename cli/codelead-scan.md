@@ -41,6 +41,8 @@ For each file, the scan prints its role (source, test, project), its language, i
 
 With `--expect-absent`, the scan is a gate: it fails when a finding with that key is still present. A security transform declares this gate in its [validation](../concepts/validation-and-the-gate.md) commands, to prove that a weakness is gone.
 
+The scan reads each file as it is written. So the remediation of a finding is a change in the finding's own file, which the scan sees. Some remediations add advice beside the fix. An example is a release transform such as `Web.Release.config`: it changes only the published copy, which the scan does not read. Advice like this never closes the finding. When you keep it instead of the fix, waive the finding with that reason.
+
 The scan does not read a configuration file that git ignores and does not track. Such a file never enters the repository. An example is the `.env` file with your own keys, which CodeLead asks for at the repository's root. A key kept there is where a key belongs, so it is no finding. The scan asks git itself, and prints one line about the files it left out:
 
 <!-- described, not captured -->
