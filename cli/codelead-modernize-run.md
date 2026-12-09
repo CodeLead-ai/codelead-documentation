@@ -63,7 +63,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
   ```output
   ▸ Extract the model (codelead modernize run model)
-  System Model of webapp (store-modernize/WebApplication1, inventory: project-file): 289 nodes, 189 edges; 63 entry points, 154 caller records; 10 not resolved, 0 leading nowhere.
+  System Model of webapp (store-modernize/WebApplication1, inventory: project-file): 289 nodes, 184 edges; 63 entry points, 154 caller records; 5 not resolved, 0 leading nowhere.
   …
   Gate: not passed: 36 findings to resolve (36 unexplained-orphan).
   …

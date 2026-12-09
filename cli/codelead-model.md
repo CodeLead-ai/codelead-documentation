@@ -120,7 +120,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   ```
 
   ```output
-  System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 189 edges; 63 entry points, 154 caller records; 10 not resolved, 0 leading nowhere.
+  System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 184 edges; 63 entry points, 154 caller records; 5 not resolved, 0 leading nowhere.
   Recipes: aspnet-mvc, jquery-browser. Passes: server, surfaces, client, channel ran.
   Gate: not passed: 36 findings to resolve (36 unexplained-orphan).
   Schema read from the code (schema.md): 4 tables, 28 columns (0 confirmed, 28 inferred), 30 keys, 0 procedures called by name; 4 data accesses not read whole (0 schema-unread warnings).
@@ -133,7 +133,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   ```
 
   ```output
-  System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 189 edges; 63 entry points, 154 caller records; 10 not resolved, 0 leading nowhere.
+  System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 184 edges; 63 entry points, 154 caller records; 5 not resolved, 0 leading nowhere.
   …
   Written all the same: the model is the evidence the findings are read against (extraction-gate.md names each, with the key to record a reason under).
   Written: docs/codelead/rebuild/system-model.json
@@ -188,7 +188,7 @@ All files are under `docs/codelead/rebuild/` of the old repository.
 |---|---|
 | `system-model.json` | The System Model, with `extractedBy`: the reading and the build that extracted it. |
 | `extraction-gate.md` | The gate's report: each finding and its key. |
-| `extraction-dispositions.json` | Read, not written: your reasons for the gate's findings. |
+| `extraction-dispositions.json` | Read by this command, never written by it: the reasons for the gate's findings. The modernization wizard writes your answers there. |
 | `journeys.draft.json`, `truth.draft.json` | Drafts of the journeys and of the truth file. The rebuild keeps its own copy of the journeys: [`codelead rebuild journeys`](codelead-rebuild-journeys.md) brings a new draft into it. |
 | `model.md` | The model, for people. |
 | `feature-map.json`, `feature-map.md` | The feature map: the features that the rebuild will carry. `source.systemModel` in the JSON records the model's stamp. |

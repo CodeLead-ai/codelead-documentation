@@ -400,7 +400,7 @@ A `T9` command ends with its own words as its result.
 /modernize --waive <FINDING> --reason <WHY>
 ```
 
-Records a "no" to a security finding of the dossier: you decide not to fix it, and you say why. The finding is an id such as `S-001`, or a key (`class|file|title`) from `security-exposure.json`. CodeLead writes it to `docs/codelead/security-waivers.json`, and the audit pack lists it. A waiver without a reason is refused.
+Records a "no" to a security finding of the dossier: you decide not to fix it, and you say why. The finding is an id such as `S-001`, or a key (`class:file:title`) from `security-exposure.json`. A key written with `|` between its parts, as CodeLead wrote keys before, names the same finding. CodeLead writes it to `docs/codelead/security-waivers.json`, and the audit pack lists it. A waiver without a reason is refused.
 
 ```console
 /modernize --waive S-001 --reason the page is internal only
@@ -618,6 +618,7 @@ Refused: IIS Express runs on Windows, and this machine is macOS: run the preset 
 | The twelve intake questions, each `Answer, press Enter to use default:` | `--plan` | The default. | The default. |
 | `Apply this patch? [Y/n]` | `--pin`, `--transform` | Yes, when the check passed. | Yes. |
 | `The gate refused the pins: <failure>. Repair it? [Y/n]` | `--pin`, `--transform` | Yes. | Yes. |
+| `The gate entry '<label>' could not be started: <reason>. A change to the code cannot fix this.` then `Choose [1-3], or press Enter for 3:` | `--transform`, when a gate entry could not start on this machine | 3: stop. The patch stays applied, and nothing is lost: "Retry runs only the gate". | 3. |
 | `Pin the next: <units> (<n> facts)? [Y/n]` | `--pin` | Yes. | Yes. |
 | `Narrate <project> now? [Y/n]` | `--run`, at the pins stage, when the web project has no narration | Yes: "the pins take their facts from it". | Yes. |
 | `Set the 1 failing pin aside and land the 7 that pass? [Y/n]` | `--pin`, after a repair round that left no patch | Yes: "the pins that pass are pinned; the text of each one set aside is kept on the evidence record". | Yes. |
@@ -645,6 +646,7 @@ When a pin or a transform does not land, its result says why, by the class of it
 | The model's reply was cut at its cap | `failed` | `… did not land`, with the counts | `Pin fewer units in this increment: /modernize --pin webapp --units <unit>` |
 | The patch check refused the patch | `failed` | `… did not land: the patch check refused …` | `/patch --retry`, or run it again |
 | The gate refused it, and the repair rounds stopped | `failed` | `The pins of webapp did not land: 1 of 8 tests failed: <test>: <message>`, or `…: dotnet test exited 1` when the build failed | `Repair it in this session: /repair …` |
+| A gate entry could not be started on this machine | `stopped` | `Transform S was applied; its gate entry '<label>' could not be started` | Fix what stops it on this machine, then run the same line again: it runs only the gate. Or set the entry aside for this landing, with a reason. |
 | A precondition | `failed` | For example, `The pins of webapp need Visual Studio's MSBuild, and it is not on this machine` | The precondition's own ways. |
 | The preflight objected | `failed` | The objection's words. | Change the request. |
 
@@ -656,6 +658,24 @@ When tests failed, the reason is the count and the first failed test, with its m
 ```
 
 A run that comes back over an applied increment asks to validate it first. A pin that comes back over an increment whose gate refused it asks to run that gate again first. A run after a declined patch offers to apply it, show it, or compose it again. `--again` composes anew on purpose.
+
+### A gate entry that could not be started
+
+Sometimes the gate cannot start one of its entries on this machine. For example, the program is not installed, or the shell cannot find it. Then the failure is the machine's, not the code's. CodeLead does not offer a repair, and it calls no model. The patch stays applied. It asks one question:
+
+<!-- described, not captured -->
+```output
+The gate entry 'security scan (findings absent)' could not be started: 'tool' is not recognized as an internal or external command, operable program or batch file. A change to the code cannot fix this.
+
+1. Run the gate again (once what stops it is fixed on this machine)
+2. Set 'security scan (findings absent)' aside for this landing, with a reason
+3. Stop: the patch stays applied, and Retry runs only the gate
+Choose [1-3], or press Enter for 3:
+```
+
+- **1** runs the gate again on the tree as it is. Choose it after you fixed the machine.
+- **2** asks for your reason. The gate then runs without that entry. When the rest passes, the transform lands, and the line says `landed with 1 gate entry set aside`. The evidence record keeps the entry, why it could not start, and your reason (`gate_set_aside`). The entry stays in `.codelead/validation.json` for later landings.
+- **3** stops. This is the recommended answer, and the answer of an unattended run. The patch stays applied. Run the same line again later, or select **Retry** on the stage: CodeLead runs only the gate. There is no preflight, no patch and no model call.
 
 ## Examples
 

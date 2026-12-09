@@ -114,6 +114,7 @@ A transform keeps its **last safe point** on disk as it goes, in `.codelead/safe
 | The same, and a file the patch touches changed since | It says so in one line, then composes the patch again. |
 | In the middle of the apply | It puts back only the files that patch changed or created, as they were before it. Your other edits stay. Then it asks `Apply this patch?` again. If you edited one of those files after the stop, CodeLead keeps what the file held in `.codelead/set-aside/`, and says where. |
 | Applied, and not validated | It validates first: `An increment is applied and not validated: validate it first? [Y/n]`. |
+| Applied, and a gate entry could not be started | It runs only the gate, on the tree as it is, and asks nothing first: `The patch of … stays applied since …; its gate stopped on '<label>', which could not be started. The gate runs again on the tree as it is: no preflight, no patch, no model call.` If the patch is no longer in the tree, it composes again. |
 | Landed | It does not run the transform again. |
 
 A stop by `codelead modernize stop` while `Apply this patch?` waits keeps the patch too. Your own **no** to the question takes it away: the next run composes again.

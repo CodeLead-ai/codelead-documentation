@@ -14,7 +14,7 @@ Two gates of a modernization stop on findings that may be intended. CodeLead doe
 
 | File | For | Schema | Written by |
 |---|---|---|---|
-| [`docs/codelead/rebuild/extraction-dispositions.json`](#extraction-dispositions) | the findings of the extraction gate | `codelead.extraction-dispositions/1` | you, and the program's model stage for the ASP.NET Identity scaffold |
+| [`docs/codelead/rebuild/extraction-dispositions.json`](#extraction-dispositions) | the findings of the extraction gate | `codelead.extraction-dispositions/1` | the program's model stage, with your answers on the page and the reasons of the ASP.NET Identity scaffold; or you, by hand |
 | [`docs/codelead/security-waivers.json`](#security-waivers) | the security findings that you decided not to fix | `codelead.security-waivers/1` | [`/modernize --waive`](../chat-commands/modernize.md#--waive) |
 
 Both live in the **old** application's repository, and both belong in git. For a decision about the **new** application, use the `decisions` of the [rebuild manifest](rebuild-manifest.md#decisions).
@@ -55,6 +55,40 @@ docs/codelead/rebuild/extraction-dispositions.json is not a record of reasons: e
 |---|---|---|
 | `schema` | string | `codelead.extraction-dispositions/1`. |
 | `dispositions` | object | By the gate's key: the reason, as a text. A reason that is not a text is refused. |
+| `answered` | object | Optional. Written by the program's model stage. By the gate's key: how a person answered the stage's question. |
+
+The model stage writes the file itself when you answer its questions on the page. Beside each reason it keeps your answer, for a reviewer:
+
+```json
+{
+  "schema": "codelead.extraction-dispositions/1",
+  "dispositions": {
+    "surface-without-layout-or-includer:Web/Views/Shared/DisplayTemplates/Tag.cshtml": "Used by the printed price list: renders a value as a tag."
+  },
+  "answered": {
+    "surface-without-layout-or-includer:Web/Views/Shared/DisplayTemplates/Tag.cshtml": {
+      "answer": "used",
+      "reason": "Used by the printed price list: renders a value as a tag.",
+      "read": "its first comment",
+      "by": "<YOUR NAME>",
+      "byHash": "<HASH>",
+      "at": "2026-12-09T12:00:00.000Z",
+      "via": "the page"
+    }
+  }
+}
+```
+
+| Key of an answer | What it holds |
+|---|---|
+| `answer` | `used` or `not-used`. |
+| `reason` | The reason recorded under the key. |
+| `read` | Where CodeLead read the reason that you confirmed with one button, for example `its first comment`. Absent when the reason is your own words. |
+| `by`, `byHash` | Who answered: the name and the hash that an [evidence record](evidence-record-format.md) carries. Never an e-mail address. |
+| `at` | When. |
+| `via` | `the page` (the wizard's page, or `codelead modernize answer`) or `the terminal`. |
+
+A file you wrote by hand keeps working: the stage keeps your reasons and every other field of the file.
 
 ### The keys
 
@@ -93,7 +127,7 @@ When every open finding is one of these pages, the program's model stage records
 ASP.NET Identity scaffold route; nothing live reaches it; answer identity=keep
 ```
 
-It keeps every reason that is already in the file, and never replaces a person's words. When any other finding is open, it records nothing, and the stage waits: `The extraction gate needs your reasons`.
+It keeps every reason that is already in the file, and never replaces a person's words. When any other finding is open, the stage asks you about it on the page first. It records the scaffold's reasons once every other finding is answered. See [Explaining a finding](../modernization/system-model.md#explaining-a-finding).
 
 ## Security waivers
 
@@ -117,7 +151,7 @@ The dossier's security survey finds the security findings of the old application
   "schema": "codelead.security-waivers/1",
   "waivers": [
     {
-      "key": "unauthorized-write-action|WebApplication1/Controllers/OrdersController.cs|POST Orders/Create has no authorization requirement",
+      "key": "unauthorized-write-action:WebApplication1/Controllers/OrdersController.cs:POST Orders/Create has no authorization requirement",
       "reason": "Guests place orders on purpose; the payment step signs them in",
       "by": "Sam",
       "date": "2026-11-20"
@@ -141,10 +175,12 @@ A finding's id, such as `S-004`, changes between runs of the survey. Its key doe
 
 | Finding class | Key |
 |---|---|
-| `vulnerable-package`, `end-of-life-runtime` | `<class>\|<title>`, the title without its count of known issues or its "is out of support". |
-| every other class | `<class>\|<file or project>\|<title>` |
+| `vulnerable-package`, `end-of-life-runtime` | `<class>:<title>`, the title without its count of known issues or its "is out of support". |
+| every other class | `<class>:<file or project>:<title>` |
 
 `/modernize --waive` takes the id or the key. With an id, it reads `docs/codelead/dossier/security-exposure.json` to find the key.
+
+The parts are separated by `:`, which no shell reads as syntax. So a key goes into a terminal as it is, and into the gate's `codelead scan --expect-absent`. CodeLead wrote keys with `|` before (`<class>|<file or project>|<title>`). Such a key still names the same finding, in this file, in `.codelead/validation.json` or in an evidence record. A waiver written with it still counts. A new waiver of the same finding replaces it.
 
 ```console
 /modernize --waive S-004 --reason "Guests place orders on purpose; the payment step signs them in"
@@ -155,7 +191,7 @@ A finding's id, such as `S-004`, changes between runs of the survey. Its key doe
 Waived POST Orders/Create has no authorization requirement — Guests place orders on purpose; the payment step signs them in. Recorded in docs/codelead/security-waivers.json (1 waiver(s)); the audit pack lists it under 5-security/.
 ```
 
-Without the survey's report, the command says `No security exposure report at docs/codelead/dossier/security-exposure.json: run /modernize --plan first, or waive by key (class|file|title).`
+Without the survey's report, the command says `No security exposure report at docs/codelead/dossier/security-exposure.json: run /modernize --plan first, or waive by key (class:file:title).`
 
 ### The three sides of a finding
 

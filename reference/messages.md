@@ -132,6 +132,7 @@ A pin or an in-place transform is a **composed request**: CodeLead writes the re
 | `check_refused` | `The change did not land: <the check's problem>` | failed | Run it again. |
 | `gate_refused` | `<title>: <n> of <m> tests failed: <test>: <message>` when tests failed, else `<title>: <command> exited <n>` | failed | CodeLead offers `The gate refused <subject>: <failure>. Repair it?` |
 | `repair_stopped` | the repair loop's words | failed | As for the repair loop. |
+| `gate_not_started` | `Transform <type> was applied; its gate entry '<label>' could not be started` | stopped | Fix what stops it on this machine, then run the same line again: only the gate runs. Or set the entry aside for this landing, with a reason. No repair is offered. |
 | `precondition` | the words of what is missing, such as the pins' database | failed | Do what the words say. No model was called. |
 | `objection` | the preflight's words: the request cannot be done | failed | Read the objection, and change the request. |
 

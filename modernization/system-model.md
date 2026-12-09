@@ -27,9 +27,11 @@ A rebuild must do everything that the old application did. Nobody can promise th
 Four passes read the code:
 
 - **server**: the routes, the controllers and their actions, the redirects;
-- **surfaces**: the views, their layouts and partials, the links and the forms in them;
+- **surfaces**: the views, their layouts and partials, the display and editor templates, the links and the forms in them;
 - **client**: the script code of the pages and what calls it;
 - **channel**: the messages that the server pushes to the pages, when there are any.
+
+A view can use a file that no line names. ASP.NET MVC finds a display template by the type of the value. For example, `@Html.DisplayFor(m => order.Status)` on a value of type `OrderStatus` renders `Views/Shared/DisplayTemplates/OrderStatus.cshtml`. CodeLead finds the same file the same way. It reads the type from the view's `@model` line, from the loop around the call, and from the model's classes. Those classes may be in another project of the solution. The model then lists each line that renders the template.
 
 It also reads the database as the code uses it: the tables, the columns and the keys. You can give it the database's own definition: a T-SQL script with `--schema-dump`, or a live copy's catalog with `--schema-from` and `--consent`. CodeLead then confirms or contradicts each table and column. A column of a table that the definition does not hold is neither: it is "not in" the definition.
 
@@ -38,7 +40,7 @@ It also reads the database as the code uses it: the tables, the columns and the 
 The [Model stage](the-eight-stages.md#5-model) runs `codelead model --source . --project <web project>`, then writes the feature map. On the Basic Store sample, the command prints:
 
 ```output
-System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 189 edges; 63 entry points, 154 caller records; 10 not resolved, 0 leading nowhere.
+System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 184 edges; 63 entry points, 154 caller records; 5 not resolved, 0 leading nowhere.
 Recipes: aspnet-mvc, jquery-browser. Passes: server, surfaces, client, channel ran.
 Gate: not passed: 36 findings to resolve (36 unexplained-orphan).
 Schema read from the code (schema.md): 4 tables, 28 columns (0 confirmed, 28 inferred), 30 keys, 0 procedures called by name; 4 data accesses not read whole (0 schema-unread warnings).
@@ -47,9 +49,9 @@ Written: docs/codelead/rebuild/system-model.json
 …
 ```
 
-- `289 nodes, 189 edges`: the items of the map, and the links between them.
+- `289 nodes, 184 edges`: the items of the map, and the links between them.
 - `63 entry points`: the controller actions that a request can reach.
-- `10 not resolved`: places that CodeLead could not read to the end, for example a redirect to an address that the request supplies. Each one is listed in the gate's report.
+- `5 not resolved`: places that CodeLead could not read to the end, for example a redirect to an address that the request supplies. Each one is listed in the gate's report.
 - `Gate: not passed`: the model is written all the same. It is the evidence that you read the findings against.
 
 ## The extraction gate
@@ -72,7 +74,24 @@ The page `/Account/ConfirmEmail` is part of the ASP.NET Identity template. Nothi
 
 ## Explaining a finding
 
-You explain a finding by writing a reason under its key in `docs/codelead/rebuild/extraction-dispositions.json`, then you read the model again:
+In the program, you explain a finding on the wizard's page. The Model stage asks one question for each finding that needs a person. For example:
+
+```output
+The extraction gate: 3 findings. 2 findings are the ASP.NET Identity scaffold: CodeLead records them itself. 1 needs your word: a question follows.
+```
+
+Then the page shows the question, with what the file is and what could reach it:
+
+- **The question**: "Is the display template Views/Shared/DisplayTemplates/Tag.cshtml still used by the application?"
+- **What reaches it**: "No line of the application names it."
+- **What CodeLead read**: "CodeLead read why it is there (its first comment): "Used by the printed price list: renders a value as a tag.""
+- **The buttons**: **Used, as CodeLead read it** (recommended), **Used, for another reason**, **Not used** and **Stop here**.
+
+When CodeLead read a reason itself, one button records it. That reason is the file's first comment, the comment above an action, or the way ASP.NET MVC finds a template. **Used, for another reason** asks you for one short sentence. **Not used** needs no words. The stage writes your answer, who gave it and when into `extraction-dispositions.json`, then it reads the model again. With 4 findings or more, the stage first asks whether to answer each one or to stop and review the report.
+
+When nobody can answer (an unattended run, or a run with no page and no terminal), the stage waits with the title `The extraction gate needs your reasons`. Its way on is **Retry**: run the stage again and answer its questions on the page.
+
+You can also write the reasons yourself. Write a reason under the finding's key in `docs/codelead/rebuild/extraction-dispositions.json`, then read the model again:
 
 ```json
 {
@@ -93,7 +112,7 @@ The extraction gate: 36 findings, every one the ASP.NET Identity scaffold that n
 Gate: passed.
 ```
 
-Any other finding is yours. The stage then waits, with the title `The extraction gate needs your reasons` and the keys to write.
+Any other finding is yours: the stage asks you about it, as above, and records the scaffold's reasons once you have answered.
 
 > [!TIP]
 > **For experienced users:** a finding that is held open only by an unresolved place can also be explained on that place: `unexplained-orphan:<file>:<line>`. One reason then covers every orphan that the place keeps open.
@@ -161,6 +180,7 @@ An accepted part stays accepted. To compose it again from the new model, reopen 
 
 - **The System Model is not an AI model**. Its reading is deterministic. The same code gives the same model.
 - **The System Model does not read Web Forms pages**. A Web Forms project has no server recipe, so its model holds only the database (schema only). Its pages are not mapped, and they are not rebuilt.
+- **The System Model does not read the controllers of an MVC area** (a folder such as `Areas/Admin`). The area's pages stay findings that a person explains. A partial or a template that an area's page names is found in the area's own folders first, as ASP.NET MVC finds it. For example, `@Html.Partial("_Menu")` in `Areas/Admin/Views/Roles/Index.cshtml` finds `Areas/Admin/Views/Shared/_Menu.cshtml`.
 - **The System Model is not a test**. It says what the code can do. The pins and [the walk](walk-and-parity.md) say what it does.
 
 ## Related content

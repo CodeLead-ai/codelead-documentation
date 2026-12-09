@@ -50,7 +50,7 @@ CodeLead compares each file that a repair would change with the states that earl
 
 ## What CodeLead asks
 
-`/repair` asks nothing. The question comes with `/edit`: `Apply this patch?`. A pin or a transform asks once before its own repair rounds: `The gate refused the pins: <failure>. Repair it? [Y/n]`. CodeLead recommends yes, and Enter gives yes.
+`/repair` asks nothing. The question comes with `/edit`: `Apply this patch?`. A pin or a transform asks once before its own repair rounds: `The gate refused the pins: <failure>. Repair it? [Y/n]`. CodeLead recommends yes, and Enter gives yes. It never asks this when a gate entry could not be started on this machine: a change to the code cannot fix that. See [A gate entry that could not be started](modernize.md#a-gate-entry-that-could-not-be-started).
 
 ## What you see
 

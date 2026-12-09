@@ -184,7 +184,7 @@ A scope with no command at all ends with `No validation commands found`, and the
 ## Rules
 
 - **Never a shell line.** `"command": "npm run build"` is one executable named `npm run build`, which does not exist. Write `"command": "npm", "args": ["run", "build"]`.
-- **On Windows**, `npm`, `npx` and a `.cmd` file run through `cmd.exe`. An argument with a space, a quote or `& | < > ^ %` can be read as shell syntax there. Keep such arguments out, or call the program directly.
+- **On Windows**, `npm`, `npx` and a `.cmd` or `.bat` file run through `cmd.exe`. CodeLead quotes and escapes each argument for it. So a space, a quote or `| & < > ( ) ^ % !` reaches the program as you wrote it. For example, `"args": ["--expect-absent", "a|b c"]` gives the program the one argument `a|b c`. A line break inside an argument cannot pass through `cmd.exe`: such an entry does not start, and the gate says why. A program such as `dotnet`, `node` or `git` starts without `cmd.exe`, as on macOS and Linux.
 - **Keep the pins' entries.** After `/modernize --pin` lands, the file holds the pins' entries, for example `pins in-memory: webapp.Characterization (dotnet test, net48)`. The gate runs them on every later change. See [Pins](../modernization/pins.md).
 - **No key in the file.** The file is committed. A command reads its secrets from the environment.
 

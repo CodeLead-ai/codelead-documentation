@@ -124,6 +124,7 @@ The first scope is the widest, and it is the recommended answer. [`/validate --s
 - **A timeout** is inconclusive, not a code error: run `/validate` again.
 - **Recovery before asking**. Sometimes `dotnet build` fails with MSB4019 on Visual Studio's targets. When Visual Studio's MSBuild is found, CodeLead runs the build once more with it, and says so.
 - **Environment failures.** A failure that a patch cannot fix, such as a database that does not answer, ends `stopped on the environment`. No repair round runs for it.
+- **A command that could not be started.** The program was not found, or the shell could not start it. For example, `'tool' is not recognized as an internal or external command`, `command not found`, or `spawn … ENOENT`. This is the machine's failure, not the code's. No repair is offered for it. A transform asks: run the gate again, set the entry aside for this landing with a reason, or stop with its patch applied. See [A gate entry that could not be started](../chat-commands/modernize.md#a-gate-entry-that-could-not-be-started).
 - **In the evidence record.** `validation.status` and `validation.commands[]`, each with `command`, `status`, `exitCode`, and for a declared command its `label`.
 - **Knowledge.** Each command that passes at a landing becomes an entry of the [knowledge base](knowledge-base.md): "Validation command passes: …".
 

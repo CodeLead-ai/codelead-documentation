@@ -302,7 +302,7 @@ Stage 5 of 8, **Model**, reads the application into its System Model, with no mo
 
    ```output
    ▸ Extract the model (codelead modernize run model)
-   System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 189 edges; 63 entry points, 154 caller records; 10 not resolved, 0 leading nowhere.
+   System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 184 edges; 63 entry points, 154 caller records; 5 not resolved, 0 leading nowhere.
    Recipes: aspnet-mvc, jquery-browser. Passes: server, surfaces, client, channel ran.
    Gate: not passed: 36 findings to resolve (36 unexplained-orphan).
    …

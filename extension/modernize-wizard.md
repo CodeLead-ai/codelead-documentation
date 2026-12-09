@@ -105,6 +105,8 @@ Under **Pin the contracts**, a muted line says: "When the project has no narrati
 
 Under **Transform in place**, a muted line counts the security findings that another transform or the rebuild closes, with their classes. For example: "1 finding is closed by another transform or the rebuild: end-of-life-runtime". You decide nothing for them.
 
+Under **Extract the model**, the stage asks about each finding of the extraction gate that needs a person. For example: "Is the display template Views/Shared/DisplayTemplates/Tag.cshtml still used by the application?". You answer with a button, and with one short sentence when you give your own reason. You never write a file by hand. See [Explaining a finding](../modernization/system-model.md#explaining-a-finding).
+
 In approve mode, the commands ask before each landing. The question appears on the page, under its stage. See [When the run asks you a question](#when-the-run-asks-you-a-question).
 
 ### 6. Done
@@ -125,6 +127,8 @@ In approve mode, a stage asks before each step that changes your code. For examp
 Select an answer. The page says "Sending your answer…", then "Answer sent". The run goes on in a moment.
 
 **A step that is hard to undo.** Some steps cannot be taken back. An example is a walk that sends forms to the old application. The card then says **Hard to undo**, with what the step does. No answer is recommended, and no button is filled. Nothing is chosen for you.
+
+**A gate entry that could not be started.** Sometimes the gate cannot start one of its entries on this machine. The card then says so: "The gate entry '…' could not be started: …. A change to the code cannot fix this." It has three buttons. **1** runs the gate again. **2** sets the entry aside for this landing, and a second card asks your reason. **3** stops. Stop is recommended: the patch stays applied, and **Retry** on the stage then runs only the gate. No repair is offered, and no model is called. See [A gate entry that could not be started](../chat-commands/modernize.md#a-gate-entry-that-could-not-be-started).
 
 **When you are in another file.** VS Code shows a notification: "CodeLead asks: Apply this patch?", with the button **Open the wizard**. The wizard's tab reads "waiting for you", and the Modernization view shows a badge. Each question is announced once.
 

@@ -112,7 +112,7 @@ A value that the program does not take is refused, with the three that it takes.
 
 - **The other classes.** Their fix changes nothing that a legitimate caller does or sees. Examples are output encoding, a parameterized query, a token on a form and a cookie flag. The in-place stage fixes those by itself, under the pins.
 - **The selectors of S.** `all` means all open findings, and a class name means the open findings of that class. A waived finding is never taken by them. An id or a key names one finding on purpose.
-- **The key** of a finding is `class|file|title`, from `security-exposure.json`. `/modernize --waive` takes the id, such as `S-003`, or the key.
+- **The key** of a finding is `class:file:title`, from `security-exposure.json`, for example `debug-configuration:Web/Web.config:Debug compilation enabled`. `/modernize --waive` takes the id, such as `S-003`, or the key. No shell reads `:` as syntax, so a key can be typed in any terminal. Keys written before had `|` between the parts. They still work. A waiver in the file with such a key still counts. A new waiver of the same finding replaces it.
 - **A second waiver** of the same finding replaces the first, and the output says so.
 - **Without a security report**, a waiver by id is refused: run `/modernize --plan` first, or waive by key.
 - **The file** has the schema `codelead.security-waivers/1`. See [Extraction dispositions and security waivers](../reference/dispositions-and-waivers.md).

@@ -53,7 +53,7 @@ The scan does not read a configuration file that git ignores and does not track.
 A tracked `.env` is part of the repository, so its keys are findings. A secret in `Web.config` or `appsettings.json` is a finding too. In a folder that is not a git repository, the scan reads every configuration file.
 
 > [!TIP]
-> **For experienced users:** a key for `--expect-absent` has three forms. A class: `debug-configuration`. A class and a file: `debug-configuration:WebApplication1/Web.config`. An id from the previous report: `S-001`. An id is read from `security-exposure.json` in the dossier folder, because an id is stable only inside one report.
+> **For experienced users:** a key for `--expect-absent` has four forms. A class: `debug-configuration`. A class and a file: `debug-configuration:WebApplication1/Web.config`. The whole key, class, file and title: `debug-configuration:WebApplication1/Web.config:Debug compilation enabled` (this is the form a security transform declares in its gate). An id from the previous report: `S-001`. An id is read from `security-exposure.json` in the dossier folder, because an id is stable only inside one report. A key written with `|` between its parts, as gate entries were written before, is read as the same key.
 
 ## Arguments
 
@@ -81,7 +81,7 @@ A tracked `.env` is part of the repository, so its keys are findings. A secret i
 
 - **`--expect-absent <KEY>`**
 
-  With `--security`: fails when a finding with this class, `class:file` or id is present. Give it again for more keys.
+  With `--security`: fails when a finding with this class, `class:file`, whole key (`class:file:title`) or id is present. Give it again for more keys.
 
 - **`--out <DIR>`**
 

@@ -11,6 +11,7 @@ date: 2026-11-20
 This guide explains a finding of the **extraction gate**: the check of the [System Model](../modernization/system-model.md), CodeLead's map of an old application read from its code. A finding is a hole in the map that nobody explained, such as a page that nothing links to. You explain it with a reason, under its key. The rebuild is planned only when the gate passes.
 
 **In short**
+- In the modernization program, the Model stage asks you about each finding on the wizard's page: see [Continue the program](#continue-the-program). This guide is the way by hand.
 - `docs/codelead/rebuild/extraction-gate.md` lists each finding with its key.
 - You write a reason under the key in `docs/codelead/rebuild/extraction-dispositions.json`.
 - You read the model again with [`codelead model`](../cli/codelead-model.md), or [`codelead modernize next`](../cli/codelead-modernize-next.md) in the program.
@@ -33,7 +34,7 @@ This guide explains a finding of the **extraction gate**: the check of the [Syst
    ```
 
    ```output
-   System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 189 edges; 63 entry points, 154 caller records; 10 not resolved, 0 leading nowhere.
+   System Model of webapp (basic-store/WebApplication1, inventory: project-file): 289 nodes, 184 edges; 63 entry points, 154 caller records; 5 not resolved, 0 leading nowhere.
    Recipes: aspnet-mvc, jquery-browser. Passes: server, surfaces, client, channel ran.
    Gate: not passed: 36 findings to resolve (36 unexplained-orphan).
    …
@@ -84,13 +85,22 @@ One page can give several findings: its action, its view and the links in the vi
 
 ## Continue the program
 
-In the modernization program, the Model stage waits on the findings that are yours, with the title `The extraction gate needs your reasons`. When you have written the reasons, run:
+In the modernization program, you do not need the file. The Model stage asks you about each finding that is yours, on the wizard's page. For example: "Is the display template Views/Shared/DisplayTemplates/Tag.cshtml still used by the application?". You answer with a button:
+
+- **Used, as CodeLead read it**, when CodeLead read a reason itself;
+- **Used, for another reason**, then one short sentence;
+- **Not used**;
+- **Stop here**.
+
+The stage writes the file for you, with who answered and when. See [The System Model](../modernization/system-model.md#explaining-a-finding).
+
+When nobody could answer, the stage waits with the title `The extraction gate needs your reasons`. Select **Retry** on the page, and answer the questions. When you wrote the reasons by hand instead, run:
 
 ```console
 codelead modernize next
 ```
 
-The stage reads the model again, and goes on when the gate passes. The program writes the reasons of the ASP.NET Identity template by itself, when every open finding is such a page. See [The System Model](../modernization/system-model.md#explaining-a-finding).
+The stage reads the model again, and goes on when the gate passes. The program writes the reasons of the ASP.NET Identity template by itself. It writes them at once when every open finding is such a page. Otherwise it writes them once you have answered the others.
 
 ## Check that it worked
 
