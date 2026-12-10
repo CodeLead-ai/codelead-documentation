@@ -28,7 +28,7 @@ codelead modernize answer -h|--help
 
 Some decisions only a person can make. A stage that needs one waits, and its problem names the answer to give. You give it with `answer`, then run the line that the problem names, often [`codelead modernize next`](codelead-modernize-next.md).
 
-The program takes nine keys, from one table:
+The program takes fourteen keys, from one table:
 
 | Key | Kind | Values | Default | When it is needed |
 |---|---|---|---|---|
@@ -38,8 +38,11 @@ The program takes nine keys, from one table:
 | `identity` | stored | `keep` or `drop` | None | When the old application signs users in. |
 | `database` | stored | A connection string's name, or `sample-seed` | None | When the old application reaches a database. |
 | `pinsDatabase` | stored | `done`, `env:<NAME>`, or the path of a copy of the database file | None | When the database pins need a database on a server. |
-| `security` | stored | `fix-none`, `fix-all` or `decided` | None | When security findings wait for a person in the Upgrade in place stage. |
+| `security` | stored | `fix-none`, `fix-all` or `decided` | None | When security findings wait for a person in the Upgrade in place stage. It covers the findings without a decision of their own. |
+| `securityFix` | finding | A finding's id, such as `S-004` | | To fix one of those findings on purpose. See [Decide one finding](#decide-one-finding). |
+| `securityOpen` | finding | A finding's id | | To leave one of those findings open. See [Decide one finding](#decide-one-finding). |
 | `dataAccess` | stored | `port` or `same-library` | `port` for an old application on Entity Framework 6 | When you want the rebuild to reference the old data library instead of porting it to EF Core. |
+| `rebuildModels` | `source`: act; `keep`: stored | `source` or `keep` | | When the rebuild's model settings differ from the old application's. Refused while Initialize the rebuild or Build and verify runs. |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
 | `gateSetAside` | act | a reason | | Only while a stage waits or failed on a gate entry that could not be started, or that failed before any change. |
@@ -49,20 +52,51 @@ The program takes nine keys, from one table:
   - `pins=enough` marks the Pin stage `done` with the coverage as it stands, and you go on.
   - `rebuild=enough` marks the Rebuild stage `done` with what is built, and you go on to the audit pack. The program's evidence record of the answer keeps what the stage waited for. The audit pack then lists each part that is not accepted, with the plan's reason. See [The rebuild as it stands](../modernization/audit-pack.md#the-rebuild-as-it-stands).
   - `gateSetAside=<reason>` sets aside, for the next run of that stage, the gate entry that its problem names. The stage's gate runs without it. The landing's evidence record keeps your reason, and the entry stays declared for later landings. For example: `codelead modernize answer gateSetAside=the scan runs on the release machine`, then `codelead modernize run in-place`.
+- **A decision on one finding** (`securityFix`, `securityOpen`) is kept on the Transform in place stage. You can give it at any time, except while that stage runs. See [Decide one finding](#decide-one-finding).
 
 What the values mean:
 
 - `identity=keep`: the new API keeps the accounts, with ASP.NET Core Identity over the old user tables. No part of the rebuild's plan builds the directory that checks a password outside Development and the tests. The plan says so in a note, and a person adds it. `identity=drop`: the rebuild has no sign-in, and the account features are dropped.
 - `database=<name>`: the name of the connection string that the new API reads. The string itself stays out of the repository. `database=sample-seed`: the new API starts on a sample database, reset before every journey.
 - `pinsDatabase=done`: you wrote the connection in the pins' git-ignored connections file. `env:<NAME>`: an environment variable holds it. See [Pins](../modernization/pins.md#the-pins-own-database).
-- `security=decided`: you waived or fixed each finding yourself. `fix-all`: the stage fixes them all. `fix-none`: they stay open. See [Waive a security finding](../how-to/waive-a-security-finding.md).
+- `security=decided`: you waived or fixed each finding yourself. `fix-all`: the stage fixes them all. `fix-none`: they stay open. Each covers only the findings without a decision of their own. See [Waive a security finding](../how-to/waive-a-security-finding.md).
 - `dataAccess=port`: the rebuild ports the data access to EF Core inside the new API. `same-library`: the new API references the old data library. The Initialize the rebuild stage writes it into the manifest. See [The data access](../modernization/rebuild.md#the-data-access).
+- `rebuildModels=source`: the rebuild's `.codelead/config.json` gets the old application's model settings now: its providers, roles, repair role and privacy settings. The keys' variables go from the old application's `.env` into the rebuild's git-ignored `.env`. No value is shown. When the rebuild's configuration had no other change, CodeLead commits it alone. The answer is never kept. `rebuildModels=keep`: the rebuild keeps its own settings, and the check before its stages does not ask again. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages).
 
 > [!NOTE]
 > **New to this?** `identity` and `database` are the same decisions that [`codelead rebuild init`](codelead-rebuild-init.md) asks for with `--identity` and `--database`. The program keeps them in its state file, so that you give them once.
 
 > [!TIP]
 > **For experienced users:** a wrong key or a wrong value is refused, and nothing is recorded. The refusal of an unknown key lists all nine. A connection string is never an answer, because the shell keeps the command line in its history.
+
+### Decide one finding
+
+The Transform in place stage can wait on security findings whose fix changes who may do what. You can decide them all at once with `security=…`, or each one on its own:
+
+| You want | The command | What happens |
+|---|---|---|
+| To fix it on purpose | `codelead modernize answer securityFix=S-004` | The stage's next run fixes it (a model call). In approve mode, the landing asks you first. |
+| To leave it open | `codelead modernize answer securityOpen=S-004` | The stage does not change it. The audit pack lists it as open. |
+| To waive it, with a reason | [`codelead modernize waive`](codelead-modernize-waive.md) `S-004 --reason <WHY>` | The stage never changes it. The audit pack lists it as waived, with your reason. |
+
+In the [Modernize wizard](../extension/modernize-wizard.md#security-decisions), each finding is a row with these three choices as buttons.
+
+- **Several at once:** give a pair for each, such as `securityFix=S-005 securityOpen=S-006`, or several ids with commas, such as `securityFix=S-005,S-009`.
+- **Change it:** give the same finding the other choice. For example, `securityOpen=S-004` after `securityFix=S-004`. You can change it until the stage runs with it. A waiver takes the place of a fix or an open. Taking a waiver back is not built.
+- **With the answer for all of them:** a finding's own decision wins over `security=…`, for that finding. For example, `securityOpen=S-003` with `security=fix-all` fixes every other finding, never S-003. A waived finding is never fixed by either.
+- **When each one has a decision:** the stage goes on at its next run. It fixes those marked fix, leaves the open ones, and never touches a waived one. The command's last line says `Every security decision is made. Then: codelead modernize run in-place.`
+
+The command refuses, records nothing, and exits with code 2, for:
+
+- an id that the security report does not hold;
+- a finding that is not a person's decision. The stage fixes such a finding by itself, or another transform closes it;
+- a waived finding: `the waiver stays as it is, because taking a waiver back is not built`;
+- a finding that the stage fixed already;
+- two decisions for the same finding in one command;
+- an id that names another finding than the card's row, because the security report was written again since;
+- any of them while Transform in place is running.
+
+One refused decision refuses the whole command, so that nothing is half recorded.
 
 ### Answer a question that a run asks
 
@@ -87,7 +121,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`<KEY=VALUE>...`**
 
-  One or more `key=value` pairs, separated by spaces. The keys are `rebuildFolder`, `template`, `framework`, `identity`, `database`, `pinsDatabase`, `security`, `dataAccess`, `pins` and `rebuild`.
+  One or more `key=value` pairs, separated by spaces. The keys are `rebuildFolder`, `template`, `framework`, `identity`, `database`, `pinsDatabase`, `security`, `securityFix`, `securityOpen`, `dataAccess`, `rebuildModels`, `pins`, `rebuild` and `gateSetAside`.
 
 - **`<VALUE>`**
 
@@ -121,6 +155,29 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   ```output
   Answers recorded: security=decided.
   Then: codelead modernize run in-place (Transform in place waits).
+  ```
+
+- Four security findings wait, and S-004 is waived already. Decide two more on their own, one to fix and one to leave open. The last line says which ones still wait:
+
+  ```console
+  codelead modernize answer securityFix=S-005 securityOpen=S-006
+  ```
+
+  ```output
+  S-005 (Edit accepts a write without [Authorize]): will be fixed at the next run of Transform in place (a model call; in approve mode the landing asks you first).
+  S-006 (Delete accepts a write without [Authorize]): left open; the stage does not change it, and the audit pack lists it as open.
+  Still waiting for your decision: S-007 (1 of 4). Decide each on its row, or answer for all of them at once (codelead modernize answer security=fix-none or security=fix-all).
+  ```
+
+- Ask to fix a finding that you waived. CodeLead refuses, and the waiver stays:
+
+  ```console
+  codelead modernize answer securityFix=S-004
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  Refused: S-004 is waived (guests may place orders by design; <your git name>, 2026-12-09): the waiver stays as it is, because taking a waiver back is not built. Nothing was recorded.
   ```
 
 - Accept the pins before the Pin stage ran. CodeLead refuses, records nothing, and the exit code is 2:
@@ -198,7 +255,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
   <!-- described, not captured -->
   ```output
-  Refused: nonsense: not an answer the program takes (rebuildFolder=<folder>, template=<name|path>, framework=net10.0|net8.0, identity=keep|drop, database=<connection name>|sample-seed, pinsDatabase=done|env:<NAME>|<copy's path>, security=fix-none|fix-all|decided, dataAccess=port|same-library, pins=enough, rebuild=enough, gateSetAside=<reason>). Nothing was recorded.
+  Refused: nonsense: not an answer the program takes (rebuildFolder=<folder>, template=<name|path>, framework=net10.0|net8.0, identity=keep|drop, database=<connection name>|sample-seed, pinsDatabase=done|env:<NAME>|<copy's path>, security=fix-none|fix-all|decided, securityFix=<finding id>, securityOpen=<finding id>, dataAccess=port|same-library, rebuildModels=source|keep, pins=enough, rebuild=enough, gateSetAside=<reason>). Nothing was recorded.
   ```
 
 ## Exit codes
@@ -206,7 +263,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 | Code | Meaning |
 |---|---|
 | `0` | The answers were recorded, the pins or the rebuild were accepted, or the answer to a question was given to the run that waits on it. |
-| `2` | The folder does not have the Pro plan, or a key or a value was refused, or an act came while its stage neither waits nor failed. Or, with `--question`: the question is no longer open, its run ended, or the value is not one of its answers. Nothing was recorded. |
+| `2` | The folder does not have the Pro plan, or a key or a value was refused, or an act came while its stage neither waits nor failed, or a decision on one finding was refused. Or, with `--question`: the question is no longer open, its run ended, or the value is not one of its answers. Nothing was recorded. |
 
 ## Files
 
@@ -214,9 +271,12 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 `answer --question` reads `.codelead/question.json` and writes `.codelead/question-answer.json`, which the waiting run takes and removes. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
+`securityFix` and `securityOpen` read the security report, `docs/codelead/dossier/security-exposure.json`, and write the decision into the Transform in place stage's `securityDecisions`, with its card brought up to date. See [A stage's card details](../reference/modernization-state-file.md#a-stages-card-details).
+
 ## See also
 
 - [`codelead modernize`](codelead-modernize.md)
+- [`codelead modernize waive`](codelead-modernize-waive.md): waive one security finding with your reason.
 - [`codelead modernize status`](codelead-modernize-status.md): see the answers.
 - [`codelead rebuild init`](codelead-rebuild-init.md): the stage that uses the rebuild's answers.
 - [Waive a security finding](../how-to/waive-a-security-finding.md): the `security` answer.

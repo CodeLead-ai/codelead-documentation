@@ -41,8 +41,8 @@ The six steps follow, each with its status: **pending**, **running** (with a spi
 | 1. The application | None: the start | Type the address, choose the mode, select **Start**. |
 | 2. Read | `read` | Wait. Select **Stop** to stop it. |
 | 3. Recordings | `recordings` | Record the journeys with the Analyst, then select **Continue**. |
-| 4. Your answers | `rebuild-init`, its answers | Choose **Identity**, type **Database**, select **Save**. |
-| 5. Rebuild | `pins`, `in-place`, `model`, `rebuild-init`, `rebuild` | Answer the run's questions on the page. Use **Retry** on a problem. |
+| 4. Your answers | `rebuild-init`, its answers | Choose **Identity** and **Database** from their lists, select **Save**. |
+| 5. Rebuild | `pins`, `in-place`, `model`, `rebuild-init`, `rebuild` | Answer the run's questions on the page. On a problem, choose one of the card's buttons. |
 | 6. Done | `audit` | Bring back the cards, the evidence records and the audit pack. |
 
 Under a stage's buttons, small type gives the same command, by hand and in the chat. Under a card's buttons, it gives the command by hand. For example:
@@ -84,8 +84,16 @@ See [Record a journey](../analyst/record-a-journey.md).
 
 - **Rebuild folder** and **Template** are read only. The program fills them: `../<folder>-rebuild` and `dotnet-next-shadcn` by default.
 - **Identity**: **Keep** keeps the old application's accounts. **Drop** drops the sign-in. With **Keep**, no part of the rebuild's plan builds the directory that checks a password outside Development and the tests. The plan says so in a note, and a person adds it. See [The rebuild](../modernization/rebuild.md#the-manifest).
-- **Database**: the name of the connection string that the new API reads, or `sample-seed`.
+- **Database**: a list. It holds `sample-seed`, and the names of the connection strings that CodeLead found in the old application. Under the list, the page says what each choice does. With `sample-seed`, the new API starts on a sample database that it makes and fills itself; the old database is not used or changed. With a connection's name, the new API reads the database through that connection string, which you give it yourself; CodeLead copies no connection string.
 - **Save** runs `codelead modernize answer identity=<keep|drop> database=<name>`, then `codelead modernize next`.
+
+The program's own words say what each answer does, so you need nothing from outside the page. They are on the answer's way, in `needsValue.words` of the state file:
+
+- **`keep`**: the new API keeps the old application's accounts and signs users in with ASP.NET Core Identity over the old user tables. **`drop`**: the rebuild has no sign-in, and the old application's account features are dropped from its plan.
+- **`sample-seed`**: the new API starts on a SQLite sample database that it makes and seeds at start-up. The database file is never committed. CodeLead copies the old application's schema and seed scripts (`.sql`) into the rebuild for it, when it finds them. Before every journey of the walk, the seed is put back. The old application's database is not used or changed.
+- **A connection name**: the new API reads the database through the connection string of that name. You give the connection string to the new API in the rebuild's environment or its user secrets. CodeLead copies no connection string, and none is written in the repository.
+
+CodeLead offers the connection names that it found in the old application's `Web.config`, `App.config` or `appsettings.json` as the answer's choices (`needsValue.choices`), with `sample-seed` first. Only the names reach the state file, never a connection string. For example, the choices `sample-seed`, `AuditDb`, `PantryDb`. When it finds none, the answer has no choices, and you type the name.
 
 The step stays **pending** until the program asks for the answers, then says **waiting for you**, and **done** once they are recorded. See [The answers](../modernization/the-program.md#the-answers).
 
@@ -96,7 +104,7 @@ The step says `The program runs the remaining stages in order and stops when it 
 - **Pin the contracts** (`pins`). See [Pins](../modernization/pins.md).
 - **Transform in place** (`in-place`). See [Transforms](../modernization/transforms.md).
 - **Extract the model** (`model`). See [The System Model](../modernization/system-model.md).
-- **Initialize the rebuild** (`rebuild-init`).
+- **Initialize the rebuild** (`rebuild-init`). The rebuild gets the model settings of the old application, and the stage says so in one line: `Models: as in webapp (7 roles; keys by the same variable names)`. See [`codelead rebuild init`](../cli/codelead-rebuild-init.md#the-models).
 - **Build and verify** (`rebuild`). See [The rebuild](../modernization/rebuild.md).
 
 A click on an evidence id opens the record's page. When `.codelead/rebuild-report.html` exists in the project's folder, the step shows the rebuild report under the list.
@@ -176,9 +184,16 @@ The page needs extension 0.7.18 or later.
 
 ## When a stage fails or waits
 
-A stage that failed, or that waits for you, shows a card with a yellow border:
+A stage that failed, or that waits for you, shows a card with a yellow border. The card shows wherever the stage is drawn: a failed **Initialize the rebuild** shows its card under step 4 and under step 5.
 
-- The title and the reason, in the program's words.
+- The title and the reason, in the program's words, one sentence on a line.
+- One button for each way to go on, each with what it does, what it leaves, and what you lose. See [The ways on a card](#the-ways-on-a-card).
+- **Details**: the program's own words on how to continue, in full.
+
+While the page is still reading what the stage needs, the place of the card says "Still reading what this stage needs…". The card comes by itself.
+
+With a CodeLead from before the ways, the card has the older buttons instead:
+
 - **How to continue**: the fix, in full.
 - **Retry**: runs the stage again with the line that the program gave, for example `codelead modernize run rebuild`.
 - **Stop**: runs `codelead modernize stop`.
@@ -213,8 +228,47 @@ Before a stage starts, the program checks its ground and puts right what it can.
 - **Changes that belong to no landing.** The program names them. Before Pin and Transform in place, it also asks once in a run: go on, or stop. **Go on** is recommended when they are all new files that git does not track. When a tracked file is changed, no answer is recommended: the stage's patches and gate run over that change. An unattended run is never held by them: it names them in one line and goes on. Before any other stage, they are only named.
 - **The gate.** Before Pin and Transform in place, and before any model call, the gate runs once on the tree as it is. An entry that cannot start gets the three answers above, with "Nothing was changed.". An entry that fails before any change is said so, and you set it aside with a reason, or stop. No repair is offered for it. When the failure is the machine's, such as a tool of the wrong version, CodeLead says what it knows. When it knows no fix, the card carries the model's advice too. When the gate passed on this same tree before, it does not run again.
 - **The program's own files.** A stop file of the rebuild that an earlier `codelead modernize stop` left is taken away, when no rebuild run is alive.
+- **The rebuild's models.** Before Initialize the rebuild and Build and verify, see [The check before the rebuild's stages](#the-check-before-the-rebuilds-stages).
 
 The program never restores, stashes, cleans or resets a file. It only names and asks.
+
+### The check before the rebuild's stages
+
+The rebuild is a project of its own, with its own model settings. Before **Initialize the rebuild** and **Build and verify** make or run anything, the program checks them. It never calls a model for this: it asks each model server for its list of models, as the dry run does.
+
+**A rebuild made with CodeLead's default settings.** An earlier CodeLead made the rebuild with the defaults: every role on LM Studio on this machine. When the old application has settings of its own, the program asks one question:
+
+"The rebuild folder (../store-rebuild) has its own model settings, and they still are the defaults (every role on lmstudio at http://localhost:1234/v1, no model named). The old application uses lab-server at http://192.0.2.10:1234/v1 (7 roles). Use the old application's model settings in the rebuild?"
+
+| Answer | Does | Leaves | You lose |
+|---|---|---|---|
+| **Use the old application's model settings** (recommended) | Writes the old application's providers, roles, repair role and privacy settings into the rebuild's `.codelead/config.json`. Copies the keys' variables into the rebuild's git-ignored `.env`. Then the stage goes on. | The rest of the rebuild's configuration, the variables that its `.env` sets already, and the old application. | The rebuild's own model settings: CodeLead's defaults. |
+| **Keep the rebuild's own settings** | The stage goes on with the rebuild's settings. CodeLead does not ask again. | The rebuild's `.codelead/config.json` and `.env`. | The old application's models for the rebuild. |
+| **Stop here: nothing was changed** | Ends the run here, before anything is made or changed. | The rebuild's settings; the stage waits with its card. | Nothing. |
+
+Enter gives no answer, and neither does a closed input: the stage then waits with its card. An unattended run takes the recommended answer when the rebuild's configuration is the one that CodeLead made. It says so in a line. When a person changed that file since, the program keeps it as it is, and says so. A file that a person changed is never replaced without their answer.
+
+**When a model does not answer.** The card names the real fault, and its recommended button changes what failed:
+
+- **The rebuild still has the defaults.** The title is "The rebuild still has CodeLead's default model settings". The reason says that the rebuild's model settings still are the defaults. Then it names the old application's provider and address. The buttons are **Skip this stage** (safe), **Use the old application's model settings** (recommended) and **Run this check again**.
+- **The settings are yours, and a server does not answer.** The title is "The model server of the default role does not answer". The reason names the provider and its address. **Run this check again** "passes only once that server answers". When the old application's settings differ, **Use the old application's model settings** is there too. It is recommended when the old application's models answer.
+- **A key is not set.** The title is "The key of remote-lab is not set". The reason names the variable, such as `REMOTE_LAB_KEY`, and where CodeLead looked: this run's environment, the old application's `.env` and the rebuild's `.env`. It never shows a value. Set the variable, then select **Run this check again**.
+- **A remote model needs your yes.** The rebuild's runs are unattended. When a role goes to a remote provider and your privacy settings ask before each remote call, the program asks you on the page. Your yes goes into the rebuild's run profile. CodeLead never gives it for you. An unattended program waits with the button **Answer it on this page**.
+
+The button **Use the old application's model settings** runs `codelead modernize answer rebuildModels=source`, then the stage again. See [`codelead modernize answer`](../cli/codelead-modernize-answer.md).
+
+### Words that an earlier CodeLead stored
+
+A stage's card keeps the words of the CodeLead that wrote it. After you update CodeLead, a stage that waits or failed can still show the words of the earlier one. The program marks them: each stored problem keeps the build that wrote it, `problem.by`. When it is not the installed build, `codelead modernize status` says so under the problem:
+
+<!-- described, not captured -->
+```output
+These words are from an earlier CodeLead: run the stage again to see what it needs now (codelead modernize run model).
+```
+
+In `--json`, the stage has `problemFrom: "earlier"`. See [`codelead modernize status`](../cli/codelead-modernize-status.md).
+
+The page does not show such words as today's truth. The card's title is "These words are from an earlier CodeLead". Its recommended button is **See what this stage needs now**. It runs the stage again with the installed CodeLead. The earlier words stay behind **Details: the earlier words**.
 
 ### Skip a stage
 
@@ -230,14 +284,35 @@ The skipped stage then shows a muted line: "Skipped by you on <date>: <reason>".
 
 ### Security decisions
 
-The Upgrade in place stage can wait on security findings whose fix changes who may do what. Its ways on are in `problem.ways`. **Leave them open** records `security=fix-none`, then runs the stage again: it is the safe way. **Fix them on purpose** records `security=fix-all`, then runs the stage again. **Skip this stage** comes last. With an older CodeLead, the card keeps the program's full explanation, and lists each finding with two lines for the chat:
+The Upgrade in place stage can wait on security findings whose fix changes who may do what. CodeLead writes each such finding into the state file as a **row** of the card (`details.security.findings`), with what you decided and the choices left. See [A stage's card details](../reference/modernization-state-file.md#a-stages-card-details).
+
+**What the page shows, with an extension that reads the rows.** Each finding is a row: its id, its title, its file and line. Each row says its state: waits for you, waived, to fix, or left open. **Decide…** on a row opens its buttons, each with what it does, what it leaves and what you lose. **Change…** opens them again for a row that you decided:
+
+| Button on the row | What happens | The command it runs |
+|---|---|---|
+| **Waive with a reason** | A text field asks for your reason. The finding stays as it is. The stage never changes it, and the audit pack lists it as waived with your reason. | `codelead modernize waive <id> --reason <your reason>` |
+| **Fix this one on purpose** | The stage's next run fixes it (a model call). In approve mode, the landing asks you first. | `codelead modernize answer securityFix=<id>` |
+| **Leave this one open** | The finding stays as it is. The audit pack lists it as open. | `codelead modernize answer securityOpen=<id>` |
+
+After a choice, the row says it: `Waived: <your reason>`, `Will be fixed at the next run` or `Left open`. It keeps the other choices, so that you can change your mind until the stage runs. A waived row, and a row whose fix landed, have no buttons. Nothing runs when you press a row's button: the stage runs once, with all your decisions.
+
+Under the rows, the card's own ways (`problem.ways`) decide the findings left at once:
+
+- **Leave them open** records `security=fix-none`, then runs the stage again. It is the safe way. But when a row is marked fix, that run makes a model call. Then **Skip this stage** is the safe way.
+- **Fix them on purpose** records `security=fix-all`, then runs the stage again.
+- Once some rows are decided, the two buttons say **Leave the other 5 open** and **Fix the other 5 on purpose**. A row's own decision wins over them.
+- **Skip this stage** comes last, or first when it is the safe way.
+
+When every row has a decision, the card's title is `Every security decision is made: the stage goes on at its next run`, and the recommended way on is **Go on with your decisions**. It runs `codelead modernize run in-place`. **Skip this stage…** stays beside it. The card has no plain **Retry** while a finding waits: a run could only wait again.
+
+**With an older page.** An extension that does not read the rows shows the card's words. The way out has the long form: each finding by id, title, file and line. With an older CodeLead, the card keeps the program's full explanation, and lists each finding with two lines for the chat:
 
 - `/modernize --waive <finding> --reason <why>`: waive it, with your reason.
 - `/modernize --transform S --security <finding>`: fix it on purpose.
 
 Each line has two buttons. **Copy** copies the line. **Open the chat** puts the line in the chat's message box, and does not send it: you complete the reason, then send it yourself.
 
-Three plain answers follow, each with its command by hand:
+On that older page, three plain answers follow, each with its command by hand:
 
 | Button | What the stage does then | The command |
 |---|---|---|
@@ -246,6 +321,8 @@ Three plain answers follow, each with its command by hand:
 | **Leave them open** | It leaves them open. Waive each with its reason, so that the audit pack says why. | `codelead modernize answer security=fix-none` |
 
 The card has no **Retry** while the findings wait. Once one of the three answers is recorded, **Run the stage again** appears. See [Waive a security finding](../how-to/waive-a-security-finding.md).
+
+The picture below shows that older page.
 
 ![The stage Transform in place, waiting for you. A muted line says 1 finding is closed by another transform or the rebuild: end-of-life-runtime. The card 2 security findings are decisions for a person gives the program's explanation. The findings S-003 and S-004 each show a waive line and a fix line, each with Copy and Open the chat. The buttons I decided each one, Fix them all and Leave them open follow, each with its help and its command. Stop and Skip this stage come last.](../media/extension/wizard-security-decisions.jpg)
 
@@ -269,6 +346,7 @@ While a command of the page runs, its other buttons are off. A button that is of
 | "This CodeLead has no `modernize` command yet. Update CodeLead, or run the steps by hand:" | The installed CodeLead is older than the program. The page lists the manual commands in order. | [Update CodeLead](../how-to/update-codelead.md), or run the listed commands. |
 | "CodeLead is slow to answer, trying again." | CodeLead did not answer in time. The page asks again by itself, with a longer limit each time. A question that waits can still be answered. | Nothing. The buttons work once CodeLead answers. The line "What the page knows about CodeLead" at the bottom says when it last asked. |
 | "The command `codelead` was not found on this machine. Install CodeLead, or set codelead.command to its full path, then refresh this page." | The command is not installed, or the setting names a wrong path. | Install CodeLead, or correct the setting `codelead.command`. |
+| "Reading the licence…" (in the CodeLead sections of the side bar) | CodeLead has not answered yet which plan this folder has. The sections show the plan of the last good read meanwhile, with its date. They never show the free view because CodeLead was slow. | Nothing. The read is tried again by itself. |
 | "Trust this workspace to run modernization." | The folder is not trusted. | Trust the folder in VS Code. |
 | "The modernization state could not be read. Check .codelead/modernization.json, then refresh this page." | The state file is not valid. | Fix or restore the file, then select **Refresh**. See [Modernization state file](../reference/modernization-state-file.md). |
 

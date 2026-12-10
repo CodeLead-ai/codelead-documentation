@@ -21,12 +21,23 @@ date: 2026-11-20
 |---|---|
 | Path | `.codelead/config.json` in the folder where you run CodeLead. |
 | Schema | `codelead.config/1`. A file without `schema` reads as version 1. |
-| Written by | [`codelead init`](../cli/codelead-init.md) (all of it, with the defaults), `codelead init --force` (all of it again), [`codelead modernize source`](../cli/codelead-modernize-source.md) (`modernization.source` only), and the [Settings page](../extension/settings.md) of the extension. |
+| Written by | [`codelead init`](../cli/codelead-init.md) (all of it, with the defaults), `codelead init --force` (all of it again), [`codelead modernize source`](../cli/codelead-modernize-source.md) (`modernization.source` only), the [Settings page](../extension/settings.md) of the extension, and, in a rebuild, [`codelead rebuild init`](../cli/codelead-rebuild-init.md#the-models) (the model settings only). |
 | Read by | Every command that resolves the configuration. [`codelead config`](../cli/codelead-config.md) prints the result. |
 | In git | Yes. The file holds no key. A key lives in `.env` or in the environment. |
 | Encoding | JSON, UTF-8. |
 
 No file is not an error. CodeLead then uses its built-in defaults, which are the same values that `init` writes.
+
+### A rebuild's settings
+
+A rebuild is a second folder that the modernization program makes beside the old application. It has its own `.codelead/config.json`. [`codelead rebuild init`](../cli/codelead-rebuild-init.md#the-models) writes it with the defaults, then puts the old application's model settings in place of the defaults:
+
+- the providers that the old application's roles use;
+- `modelRoles`, the critic and the repair role among them;
+- `strategyModelRoles`;
+- `privacy`.
+
+The rest stays the defaults. The keys go by the same variable names. Their values go from the old application's `.env` into the rebuild's own `.env`, which git ignores. For example, the old application has a provider `lab-server` at `http://192.0.2.10:1234/v1` whose key is `LAB_SERVER_KEY`. The rebuild's file then names `lab-server` with `apiKeyEnv: "LAB_SERVER_KEY"`, and the rebuild's `.env` holds `LAB_SERVER_KEY`. A rebuild made earlier with the defaults gets the same settings when you answer `rebuildModels=source`. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages).
 
 ## How CodeLead resolves the configuration
 

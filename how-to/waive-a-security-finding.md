@@ -1,42 +1,34 @@
 ---
 title: Waive a security finding
-description: Decide each security finding that changes who may do what - waive it with a reason, or fix it on purpose - then record the choice so that the in-place stage goes on.
+description: Decide each security finding that changes who may do what - waive it with a reason, fix it on purpose, or leave it open - one by one or all at once, so that the in-place stage goes on.
 kind: how-to
 area: how-to
-date: 2026-11-20
+date: 2026-12-09
 ---
 
 # Waive a security finding
 
-This guide decides the security findings that the modernization program leaves to a person. Most findings of the dossier's security scan are fixed by the in-place transform `S`, under the pins. Two classes are different: their fix changes who may do what. For each such finding, you **waive** it with a reason, or you **fix it on purpose**.
+This guide decides the security findings that the modernization program leaves to a person. Most findings of the dossier's security scan are fixed by the in-place transform `S`, under the pins. Two classes are different: their fix changes who may do what. For each such finding, you **waive** it with a reason, you **fix it on purpose**, or you **leave it open**.
 
 **In short**
-- A finding of the class `unauthorized-write-action` or `permissive-cors` is a decision for a person. The Upgrade in place stage waits on it.
-- You waive a finding with [`/modernize --waive`](../chat-commands/modernize.md#--waive) `<id> --reason <why>`, or you fix it with [`/modernize --transform`](../chat-commands/modernize.md#--transform) `S --security <id>`.
-- You record the choice with [`codelead modernize answer`](../cli/codelead-modernize-answer.md) `security=decided`, or let the stage decide all of them with `fix-all` or `fix-none`.
+- A finding of the class `unauthorized-write-action` or `permissive-cors` is a decision for a person. The Transform in place stage waits on it.
+- Each finding is a row of the stage's card. It has three choices: **Waive with a reason**, **Fix this one on purpose** and **Leave this one open**. In the [Modernize wizard](../extension/modernize-wizard.md#security-decisions) they are buttons.
+- From a terminal, the same choices are [`codelead modernize waive`](../cli/codelead-modernize-waive.md) `<id> --reason <why>`, and [`codelead modernize answer`](../cli/codelead-modernize-answer.md#decide-one-finding) `securityFix=<id>` or `securityOpen=<id>`.
+- You can also decide all the findings left at once: `security=fix-none` or `security=fix-all`. A finding's own decision wins over that answer.
 - Every waiver, with its reason, goes into `docs/codelead/security-waivers.json` and the audit pack.
 
 ## Before you begin
 
-- The program ran up to the Upgrade in place stage, and the stage waits. Or the dossier exists, and you work by hand. See [The modernization program](../modernization/the-program.md).
-- You know what the application is meant to allow. For example, the Basic Store sample is a store that accepts writes without sign-in, by design.
-
-> [!TIP]
-> In the [Modernize wizard](../extension/modernize-wizard.md#security-decisions), the waiting card lists each finding with its two lines, **Copy** and **Open the chat**, and the three answers as buttons.
+- The program ran up to the Transform in place stage, and the stage waits. Or the dossier exists, and you work by hand in the chat. See [The modernization program](../modernization/the-program.md).
+- You know what the application is meant to allow. For example, a shop that takes orders from guests accepts some writes without sign-in, by design.
 
 > [!NOTE]
-> **New to this?** The [journeys](../analyst/concepts.md) recorded the application as it is today. A fix that adds a sign-in requirement refuses callers that the journeys saw succeed. That can be right, or it can break what the store is for. So a person decides.
+> **New to this?** The [journeys](../analyst/concepts.md) recorded the application as it is today. A fix that adds a sign-in requirement refuses callers that the journeys saw succeed. That can be right, or it can break what the application is for. So a person decides.
 
 ## Read the decisions
 
-1. Run [`codelead modernize status`](../cli/codelead-modernize-status.md). The stage **Transform in place** waits, with a problem such as `9 security findings are decisions for a person`. That is the count on the Basic Store sample: nine write actions, S-003 to S-011.
-2. Read the problem's reason. It says why the fix changes who may do what, and lists each finding with its two ways on:
-
-   <!-- described, not captured -->
-   ```output
-   S-003 (Create accepts a write without [Authorize], WebApplication1/Controllers/ClientsController.cs:63): waive it with a reason: /modernize --waive S-003 --reason "<why it is meant to be so>"; or fix it on purpose: /modernize --transform S --security S-003
-   ```
-
+1. Look at the stage **Transform in place** in the wizard, or run [`codelead modernize status`](../cli/codelead-modernize-status.md). The stage waits, with a card such as `9 security findings are decisions for a person`.
+2. Read the card's reason. It says why the fix changes who may do what. The findings are not in the reason: each one is a row, with its id, its title, its file and line.
 3. For each finding, decide: is it meant to be so?
 
 The two classes, and what their fix does:
@@ -48,80 +40,103 @@ The two classes, and what their fix does:
 
 ## Waive a finding that is meant to be so
 
-1. Open the chat in the old application's folder, or run [`codelead interactive`](../cli/codelead-interactive.md) there.
-2. Waive the finding by its id, with the reason after `--reason`:
+1. On the finding's row, choose **Waive with a reason**, and write the reason. Or, in a terminal in the old application's folder:
 
    ```console
-   /modernize --waive S-003 --reason the store accepts writes without sign-in by design
+   codelead modernize waive S-004 --reason guests may place orders by design
    ```
 
-   <!-- described, not captured -->
    ```output
-   Waived S-003 Create accepts a write without [Authorize] — the store accepts writes without sign-in by design. Recorded in docs/codelead/security-waivers.json (1 waiver(s)); the audit pack lists it under 5-security/.
+   Waived S-004 Create accepts a write without [Authorize]: guests may place orders by design. Recorded in docs/codelead/security-waivers.json (1 waiver); the stage never changes it, and the audit pack lists it under 5-security/ with your reason.
+   Still waiting for your decision: S-005, S-006, S-007 (3 of 4). Decide each on its row, or answer for all of them at once (codelead modernize answer security=fix-none or security=fix-all).
    ```
 
-3. Write the reason for a reviewer. It is the record of why the application keeps the exposure.
+2. Write the reason for a reviewer. It is the record of why the application keeps the exposure.
 
-You can type the reason with quotes or without them. When the whole reason is in one pair of quotes, `"…"` or `'…'`, CodeLead takes the quotes off. A waiver without a reason is refused: `--waive requires --reason <why>: a waiver without a reason is not recorded.`
+The row then says `Waived: guests may place orders by design`, and has no more choices. A waiver without a reason is refused. A second waiver of the same finding replaces the first, with the new reason. Taking a waiver back is not built.
+
+The chat records the same waiver with [`/modernize --waive`](../chat-commands/modernize.md#--waive) `S-004 --reason <why>`.
 
 ## Fix a finding on purpose
 
-When a finding is not meant to be so, fix it with the transform `S`, named by its id:
+1. On the finding's row, choose **Fix this one on purpose**. Or:
 
-```console
-/modernize --transform S --security S-004
-```
+   ```console
+   codelead modernize answer securityFix=S-005
+   ```
 
-CodeLead composes the fix and runs it as a change: the patch, the patch check, your yes, then the gate with the pins. Naming a finding by its id fixes it even when it was waived before.
+   ```output
+   S-005 (Edit accepts a write without [Authorize]): will be fixed at the next run of Transform in place (a model call; in approve mode the landing asks you first).
+   ```
+
+2. Nothing changes yet. The row says `Will be fixed at the next run`. The stage's next run composes the fix, by the finding's id. It runs it as a change: the patch, the patch check, your yes in approve mode, then the gate with the pins.
 
 > [!CAUTION]
 > A fix that adds a sign-in requirement changes what your journeys recorded. The rebuild's walk then sees a refusal where the old application said yes. Record the journeys again, or update them, after such a fix.
 
-## Record the choice
+## Leave a finding open
 
-1. When every decision is waived or fixed, record it:
+On the finding's row, choose **Leave this one open**. Or:
 
-   ```console
-   codelead modernize answer security=decided
-   ```
+```console
+codelead modernize answer securityOpen=S-006
+```
 
-   <!-- described, not captured -->
-   ```output
-   Answers recorded: security=decided.
-   Then: codelead modernize run in-place (Transform in place waits).
-   ```
+```output
+S-006 (Delete accepts a write without [Authorize]): left open; the stage does not change it, and the audit pack lists it as open.
+```
 
-2. Run the line that it names: `codelead modernize run in-place`. The transforms that landed before are not run again. The stage ends `done`.
+The row says `Left open`. The audit pack lists the finding as open, with `left open by the person (<date>)`.
 
-S is not run again. The stage knows a landed S by the findings that it covered, so the fixes of the first run stay as they are.
+## Decide all the findings left at once
 
-Two other answers decide all the findings at once:
+The card has two buttons for the findings that have no decision of their own:
 
-- `security=fix-all`: the stage fixes them all on purpose, by their class. Only the open findings are taken, never a waived one.
-- `security=fix-none`: the stage leaves them open. Waive each with its reason, so that the audit pack says why.
+| Button | The answer | What it does |
+|---|---|---|
+| **Leave them open** | `security=fix-none` | Leaves them as they are and runs the stage again: nothing more is changed for them, and the audit pack lists them as open. |
+| **Fix them on purpose** | `security=fix-all` | Runs the stage again and lets it fix them (a model call); in approve mode each landing asks you first. |
 
-A value that the program does not take is refused, with the three that it takes.
+Once some findings have a decision, the buttons say **Leave the other 5 open** and **Fix the other 5 on purpose**. A finding's own decision wins over the answer for all of them. A waived finding is never fixed by either.
+
+`security=decided` still works: it says that you waived or fixed each finding yourself, for example in the chat.
+
+## Go on
+
+When every finding has a decision, the card says `Every security decision is made: the stage goes on at its next run`. Its button is **Go on with your decisions**. From a terminal, the last line of the decision says it:
+
+```output
+Every security decision is made. Then: codelead modernize run in-place.
+```
+
+The stage's run then fixes the findings marked fix, leaves the open ones, and never touches a waived one. The transforms that landed before are not run again. The stage ends `done`.
+
+While a finding still waits, the card has no plain **Retry**: a run could only wait again.
+
+You can change a decision until the stage runs with it: choose the other button on the row, or give the other command. See [Decide one finding](../cli/codelead-modernize-answer.md#decide-one-finding).
 
 ## Check that it worked
 
 - `docs/codelead/security-waivers.json` lists each waiver with its `key`, `reason`, `by` and `date`. `by` is your git user name.
-- `codelead modernize status` shows **Transform in place** as `done`. When you fixed some findings on purpose, its summary says, for example, `2 security findings that change who may do what left as the person decided them (security=decided)`. A waived finding is not counted there.
-- After the Hand over stage, the audit pack's `5-security/DISPOSITIONS.md` lists each finding as fixed, open or waived, with the reason of each waiver.
+- `codelead modernize status` shows **Transform in place** as `done`. Its summary counts what happened, for example `7 security findings that change who may do what: 3 fixed on purpose and 4 left open`. A waived finding is not counted there.
+- `.codelead/modernization.json` keeps the rows, each with its decision. See [A stage's card details](../reference/modernization-state-file.md#a-stages-card-details).
+- After the Hand over stage, the audit pack's `5-security/DISPOSITIONS.md` lists each finding as fixed, open or waived. A waiver has its reason. An open finding that you left open says `left open by the person (<date>)`. A fix that has not landed yet says `to be fixed on purpose at the in-place stage's next run`.
 
 ## Details
 
-- **The other classes.** Their fix changes nothing that a legitimate caller does or sees. Examples are output encoding, a parameterized query, a token on a form and a cookie flag. The in-place stage fixes those by itself, under the pins.
-- **The selectors of S.** `all` means all open findings, and a class name means the open findings of that class. A waived finding is never taken by them. An id or a key names one finding on purpose.
-- **The key** of a finding is `class:file:title`, from `security-exposure.json`, for example `debug-configuration:Web/Web.config:Debug compilation enabled`. `/modernize --waive` takes the id, such as `S-003`, or the key. No shell reads `:` as syntax, so a key can be typed in any terminal. Keys written before had `|` between the parts. They still work. A waiver in the file with such a key still counts. A new waiver of the same finding replaces it.
-- **A second waiver** of the same finding replaces the first, and the output says so.
-- **Without a security report**, a waiver by id is refused: run `/modernize --plan` first, or waive by key.
+- **The other classes.** Their fix changes nothing that a legitimate caller does or sees. Examples are output encoding, a parameterized query, a token on a form and a cookie flag. The in-place stage fixes those by itself, under the pins. `securityFix` and `securityOpen` refuse them.
+- **The ids.** A finding is named by its id, such as `S-004`, from `security-exposure.json`. The ids are numbered again when the survey runs again. So the commands check the id against the card's row. When the report now gives that id to another finding, they refuse. Then run the stage again to see the findings as they are.
+- **The key** of a finding is `class:file:title`, for example `debug-configuration:Web/Web.config:Debug compilation enabled`. The waivers and your decisions are kept by the key. `/modernize --waive` takes the id or the key. Keys written before had `|` between the parts. They still work.
+- **While the stage runs**, every decision is refused: the stage reads them when it starts.
+- **Without a security report**, a waiver by id is refused: run the read stage first.
 - **The file** has the schema `codelead.security-waivers/1`. See [Extraction dispositions and security waivers](../reference/dispositions-and-waivers.md).
 
 ## See also
 
+- [`codelead modernize waive`](../cli/codelead-modernize-waive.md)
+- [`codelead modernize answer`](../cli/codelead-modernize-answer.md#decide-one-finding)
+- [The Modernize wizard](../extension/modernize-wizard.md#security-decisions)
 - [Transforms](../modernization/transforms.md)
 - [`/modernize`](../chat-commands/modernize.md#--waive)
-- [`codelead modernize answer`](../cli/codelead-modernize-answer.md)
-- [The modernization program](../modernization/the-program.md)
 - [The audit pack](../modernization/audit-pack.md)
 - [Extraction dispositions and security waivers](../reference/dispositions-and-waivers.md)

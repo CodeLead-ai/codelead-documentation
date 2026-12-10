@@ -190,9 +190,10 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `interrupted` | object | Only on a stage that a stop interrupted, once the next run marked it failed: `at`, `words` (the one line, for example `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'.`), `question`, and the last safe point's `step` and `command` (`null` when there was none). Gone when the stage runs again. |
 | `ways` | list | Only on a stage that you skipped: its one way on, **Run this stage now**. See [A skipped stage](#a-skipped-stage). |
 | `gateSetAside` | object | Only while a gate entry that you set aside waits for the stage's next run: `entry` (its label), `reason` (your words), `at`. Gone when that run ends. See [Answers](#answers). |
-| `details` | object | Only when the stage's last run left something its card needs. Today: `security`, on the Transform in place stage, while security findings wait for your decision. It holds `decisions` (their ids), `findings` (a row each: `id`, `title`, `class`, `file`, `line`), `waived` (how many you waived), `elsewhere` (the findings another transform or the rebuild closes) and `answer` (your answer, once given). The wizard's page shows the rows and the choices from it. |
+| `details` | object | Only when the stage's last run left something its card needs. Today: `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). |
+| `securityDecisions` | list | The Transform in place stage only, once you fixed or left open a single finding: what you decided for each one. Kept across the stage's runs. See [A stage's card details](#a-stages-card-details). |
 
-`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside` and `details` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
+`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside`, `details` and `securityDecisions` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
 
 ### Statuses
 
@@ -219,7 +220,8 @@ Every stage that failed or waits carries a problem with four texts and its ways 
 | `retry` | The one line that goes on after the fix. |
 | `ways` | The ways on, each one a button for the wizard's page. See [The ways on](#the-ways-on). |
 | `gateEntry` | Only when the problem is a gate entry that could not be started, or that failed before any change: the entry's label. |
-| `advice` | Only for a failure of the machine whose fix CodeLead's own words cannot name: the model's advice. See [The model's advice](#the-models-advice). Last in the problem. |
+| `advice` | Only for a failure of the machine whose fix CodeLead's own words cannot name: the model's advice. See [The model's advice](#the-models-advice). |
+| `by` | The build of the CodeLead that wrote the problem, as its `BUILD` stamp says it, for example `0.1.0+5285223a 2026-12-10T01:00:00.000Z`. Written whenever a stage ends with a problem and the build is known. Last in the problem. See [Which CodeLead wrote a problem](#which-codelead-wrote-a-problem). |
 
 `retry` is always one of three forms, and the wizard runs it by itself: `codelead modernize next`, `codelead modernize continue`, or `codelead modernize run <stage>`.
 
@@ -319,7 +321,25 @@ CodeLead never checks the advice, and never runs a command because of it. A page
 }
 ```
 
-Other titles that you can meet: `<stage>: did not finish` (the process ended before the stage did), `An answer is needed`, `Answers are needed`, `The extraction gate needs your reasons`, `<n> security findings are decisions for a person`, `The rebuild waits for you` and `The rebuild is not finished`.
+Other titles that you can meet: `<stage>: did not finish` (the process ended before the stage did), `An answer is needed`, `Answers are needed`, `The extraction gate needs your reasons`, `The extraction gate does not take CodeLead's reasons`, `<n> security findings are decisions for a person`, `Every security decision is made: the stage goes on at its next run`, `The rebuild still has CodeLead's default model settings`, `The model server of <roles> does not answer`, `The key of <provider> is not set`, `The rebuild's runs need your yes for a remote model`, `The rebuild waits for you` and `The rebuild is not finished`.
+
+### Which CodeLead wrote a problem
+
+A problem stays in the file until its stage runs again. After an update of CodeLead, the words of an earlier CodeLead can still be there. They can ask for something that the new CodeLead does by itself. So each problem keeps the build that wrote it, in `by`, last:
+
+<!-- described, not captured -->
+```json
+"problem": {
+  "title": "The extraction gate needs your reasons",
+  "reason": "…",
+  "fix": "…",
+  "retry": "codelead modernize run model",
+  "ways": [ "…" ],
+  "by": "0.1.0+30300739 2026-12-09T09:00:00.000Z"
+}
+```
+
+[`codelead modernize status`](../cli/codelead-modernize-status.md) compares it with the installed build. A problem without `by` was written before this field existed, so it counts as written by an earlier CodeLead. CodeLead runs no git command for this: it reads its own `BUILD` stamp. When the installed build is not known, nothing is compared. A file without `by` reads as before, and keeps its bytes.
 
 ## The coverage of the pins
 
@@ -357,12 +377,70 @@ Example:
 
 See [Pins](../modernization/pins.md) and [Pin levels file](pin-levels-file.md).
 
+## A stage's card details
+
+Some findings of the security scan change who may do what when they are fixed. For example, `Delete accepts a write without [Authorize]`: the fix makes the visitor sign in. The Transform in place stage leaves each one to you. Its `details.security` holds them, so that the wizard's page shows them as rows:
+
+| Key | What it holds |
+|---|---|
+| `decisions` | The ids of the findings that still wait for your decision: no waiver, and no decision of their own. |
+| `findings` | A row for each such finding, waiting or decided, in the report's order. See below. |
+| `waived` | How many findings of the report are waived, of any kind. |
+| `elsewhere` | The findings that another transform or the rebuild closes: `class`, `findings` (ids), `closedBy`. You decide nothing for them. |
+| `answer` | Your answer for all of them at once (`security=…`), once given. |
+
+A row has the finding (`id`, `title`, `class`, `file`, `line`), and then:
+
+| Key | What it holds |
+|---|---|
+| `decision` | The row's own decision: `waive`, `fix` or `open`. Absent while it waits. A finding that only your answer for all of them covers has no `decision`. |
+| `reason` | A waiver's reason. |
+| `words` | What the row says: `Waived: <reason>`, `Will be fixed at the next run`, `Left open`, `Fixed on purpose: landed (<record>)`. With an answer for all of them, a row without its own decision says so, for example `Left open (your answer for all of them)`. |
+| `ways` | What you can do on the row, each with `command`, `label`, `does`, `leaves` and `loses`, as the ways of a problem. **Waive with a reason** (`codelead modernize waive <id> --reason`, with `needsReason`), **Fix this one on purpose** (`codelead modernize answer securityFix=<id>`), **Leave this one open** (`codelead modernize answer securityOpen=<id>`). The row's own decision is not offered again. A waived row and a row whose fix landed have none. |
+
+Example: a card with four findings, after a waiver, a fix and an open. A real run wrote it. The ways of S-006 and S-007 are shortened here.
+
+<!-- described, not captured -->
+```json
+"details": {
+  "security": {
+    "decisions": ["S-007"],
+    "findings": [
+      { "id": "S-004", "title": "Create accepts a write without [Authorize]", "class": "unauthorized-write-action", "file": "WebApplication1/Controllers/OrdersController.cs", "line": 30,
+        "decision": "waive", "reason": "guests may place orders by design", "words": "Waived: guests may place orders by design", "ways": [] },
+      { "id": "S-005", "title": "Edit accepts a write without [Authorize]", "class": "unauthorized-write-action", "file": "WebApplication1/Controllers/OrdersController.cs", "line": 40,
+        "decision": "fix", "words": "Will be fixed at the next run",
+        "ways": [
+          { "command": "codelead modernize waive S-005 --reason", "label": "Waive with a reason", "does": "Records your reason for keeping S-005 as it is, with your name and the date: the stage never changes it, and the audit pack lists it as waived with your reason", "leaves": "the code as it is for S-005, and your reason on the record", "loses": "the protection the fix would add; a waiver is not taken back from this page", "needsReason": true },
+          { "command": "codelead modernize answer securityOpen=S-005", "label": "Leave this one open", "does": "Records that S-005 stays as it is: the stage does not change it, and the audit pack lists it as open", "leaves": "the code as it is for S-005; you can choose again later", "loses": "the protection the fix would add: the exposure stays, on the record" }
+        ] },
+      { "id": "S-006", "title": "Delete accepts a write without [Authorize]", "class": "unauthorized-write-action", "file": "WebApplication1/Controllers/OrdersController.cs", "line": 50,
+        "decision": "open", "words": "Left open", "ways": [ "… Waive with a reason, Fix this one on purpose …" ] },
+      { "id": "S-007", "title": "Cancel accepts a write without [Authorize]", "class": "unauthorized-write-action", "file": "WebApplication1/Controllers/OrdersController.cs", "line": 60,
+        "ways": [ "… Waive with a reason, Fix this one on purpose, Leave this one open …" ] }
+    ],
+    "waived": 1
+  }
+},
+"securityDecisions": [
+  { "key": "unauthorized-write-action:WebApplication1/Controllers/OrdersController.cs:Edit accepts a write without [Authorize]", "id": "S-005", "decision": "fix", "at": "2026-12-09T10:00:00.000Z" },
+  { "key": "unauthorized-write-action:WebApplication1/Controllers/OrdersController.cs:Delete accepts a write without [Authorize]", "id": "S-006", "decision": "open", "at": "2026-12-09T10:00:00.000Z" }
+]
+```
+
+`securityDecisions` is where your fixes and opens are kept. Each has the finding's key (`class:file:title`), its id when you decided, the decision and when. The key is kept because the ids are numbered again when the survey runs again. A waiver is not kept there: it is in `docs/codelead/security-waivers.json`. A waiver of a finding takes away its fix or open.
+
+**When the card changes.** The stage's run writes `details` when it ends. A decision on a row (`waive`, `securityFix`, `securityOpen`) brings the rows up to date at once, and the problem too while the stage waits. The answer for all of them at once (`security=…`) changes the rows at the stage's next run, which its way runs right after it.
+
+**What the stage does with the decisions.** A finding's own decision wins over the answer for all of them at once, for that finding. The stage fixes the findings marked fix. With `security=fix-all`, it also fixes the ones without a decision of their own. It names them by their ids, or by their class when the answer alone decides them all. It leaves the open ones. It never touches a waived one. It waits while a finding has neither its own decision nor an answer for all of them.
+
 ## Answers
 
-[`codelead modernize answer`](../cli/codelead-modernize-answer.md) records answers as `key=value` pairs. Nothing runs. There are two kinds:
+[`codelead modernize answer`](../cli/codelead-modernize-answer.md) records answers as `key=value` pairs. Nothing runs. There are three kinds:
 
 - **Stored answers** are kept in `answers`. You can give one at any time, whatever stage waits. A stage reads it when it runs.
 - **Acts** act on a stage, and are never kept. You can give one only while its stage waits or failed.
+- **Decisions on one finding** (`securityFix`, `securityOpen`) are kept on the Transform in place stage, in `securityDecisions`. You can give one at any time except while that stage runs. See [A stage's card details](#a-stages-card-details).
 
 | Key | Kind | Values | What it decides |
 |---|---|---|---|
@@ -372,7 +450,10 @@ See [Pins](../modernization/pins.md) and [Pin levels file](pin-levels-file.md).
 | `identity` | stored, always written | `keep` or `drop` | Whether the rebuild keeps the old accounts. |
 | `database` | stored, always written | a connection string's name, or `sample-seed` | What the new API reads. |
 | `pinsDatabase` | stored, once given | `done`, `env:<NAME>`, or the path of a copy of the database file | Where the database pins' own database is. `done` means that you wrote the connection in the pins' git-ignored connections file. Never a connection string. |
-| `security` | stored, once given | `fix-none`, `fix-all` or `decided` | What the In place stage does with the security findings whose fix changes who may do what. `decided` means that you waived or fixed each one yourself. |
+| `security` | stored, once given | `fix-none`, `fix-all` or `decided` | What the In place stage does with the security findings whose fix changes who may do what, for those without a decision of their own. `decided` means that you waived or fixed each one yourself. |
+| `securityFix` | decision on one finding | a finding's id, such as `S-004` | The stage's next run fixes that finding on purpose. It wins over `security` for that finding. |
+| `securityOpen` | decision on one finding | a finding's id | The stage leaves that finding as it is, and the audit pack lists it as open. It wins over `security` for that finding. |
+| `rebuildModels` | `source` is an act; `keep` is stored, once given | `source` or `keep` | `source`: the rebuild's `.codelead/config.json` gets the old application's model settings now, and the keys' variables go into the rebuild's git-ignored `.env`. It is never kept. `keep`: the rebuild keeps its own model settings, and the check before its stages does not ask again. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
 | `gateSetAside` | act | a reason | Sets aside, for the next run of a stage, the gate entry that the stage's problem names (`gateEntry`). The stage's gate runs without it, and the landing's evidence record keeps your reason. Taken only while a stage waits or failed on such an entry. |

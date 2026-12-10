@@ -152,7 +152,7 @@ Here the "before" commit is the repository's first commit, which was empty, beca
 
 - **A team lead** reads `README.md`: what landed, how many sessions, what stopped and why.
 - **A reviewer** opens an increment's folder: the request, the diff, the validation commands and their exit codes in the evidence record.
-- **A security reviewer** reads `5-security/DISPOSITIONS.md`: each finding fixed, open or waived, with the reason of each waiver.
+- **A security reviewer** reads `5-security/DISPOSITIONS.md`: each finding fixed, open or waived, with the reason of each waiver. A finding that a person decided on its own row says so too: `left open by the person (<date>)`, `to be fixed on purpose at the in-place stage's next run (decided <date>)`, or `fixed on purpose by the person's decision (<date>)`.
 - **An auditor** checks the pack itself: every file against its SHA-256 in `manifest.json`.
 
 > [!NOTE]

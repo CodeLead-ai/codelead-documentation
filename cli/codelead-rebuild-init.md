@@ -44,9 +44,34 @@ Then it makes the rebuild in ten steps:
 5. **The manifest**, `docs/codelead/rebuild/rebuild.json`. It names the old application, its feature map and its web project. It names the targets: the new API and the web application. It keeps the decisions: identity, database and, when the API has a database, the data access.
 6. **The run profile** in the manifest: how to start the API and the web application, the clock, the caps of an unattended run. For a sign-in with a cookie across two origins, it also holds a check of the API's CORS policy. That policy is the API's rule for which origins may call it. See [The two answers](#the-two-answers).
 7. **The journeys**, `docs/codelead/rebuild/journeys.json`: merged from the model's draft, the Analyst's recordings and the Explorer's stories. `init` makes this copy once. See [The journeys copy](#the-journeys-copy).
-8. **CodeLead initialized** in the folder: the configuration, the repository map, a board, a conventions starter and the declared validation gate.
+8. **CodeLead initialized** in the folder: the configuration, the repository map, a board, a conventions starter and the declared validation gate. The configuration gets the model settings of the old application. See [The models](#the-models).
 9. **The plan**, with no model call, and a dry run of [`codelead rebuild run`](codelead-rebuild-run.md). The dry run asks the model server for its list of models, and nothing more. The `Plan:` line counts the parts that the plan drops because nothing live reaches them. The plan's notes follow it, each on a `Note:` line. For example, a note says when the stored System Model is older than this CodeLead's reading: the plan's warning `model-reading-old`. See [The System Model](../modernization/system-model.md#when-codelead-reads-more-than-the-stored-model).
 10. **One evidence record**, `rebuild-init`, for success or failure. Then **the commit** of what was made, with this machine's git user, unless `--no-commit`.
+
+### The models
+
+The rebuild is a project of its own, with its own `.codelead/config.json`. Its runs call the models that its settings name. You set your models up once, for the old application. So `init` gives the rebuild the model settings of the old application:
+
+- the providers that its roles use, such as a model server on another machine of your network;
+- the roles with their models, the critic and the repair role among them;
+- which role each strategy uses;
+- the privacy settings: whether remote models are allowed, and whether CodeLead asks before each remote call.
+
+Nothing else of the configuration is copied. The keys go by the same variable names: a provider names its key by an environment variable, such as `apiKeyEnv: "LAB_SERVER_KEY"`. `init` copies the values that the old application's `.env` holds for those variables into the rebuild's own `.env`. It copies the model variables of that `.env` too, such as `CODELEAD_MODEL_ARCHITECT`. First it checks that git ignores the rebuild's `.env`. When git cannot ignore it, `init` copies no value, and the line says why. No value is ever shown, logged, written in an evidence record or committed. A key written in the old application's configuration itself (`defaultApiKey`) goes into the rebuild's `.env`, and never into its configuration, which is committed.
+
+The lines say what was done. For example:
+
+<!-- described, not captured -->
+```output
+Models: as in webapp (7 roles; keys by the same variable names).
+Remote models: allowed, as in webapp (remote-lab); each remote provider is still asked before its first call, and an unattended run needs a person's yes first.
+Keys: LAB_SERVER_KEY, REMOTE_LAB_KEY copied from webapp's .env into this folder's .env (git-ignored; no value is shown).
+```
+
+A yes to a remote model is your decision, and CodeLead never gives it. The rebuild's runs are unattended. A role can go to a remote provider while your privacy settings ask before each remote call. Then the modernization program asks you once, on its page. Your yes goes into the run profile as `CODELEAD_ALLOW_REMOTE_MODELS=1` in `run.unattended.env`. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages).
+
+> [!NOTE]
+> **New to this?** A *role* is a job that a model does for CodeLead, such as the default role or the repair role. Each role names a provider and a model. See [Configuration](../reference/configuration.md).
 
 ### The ports
 
@@ -190,6 +215,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   Run profile: API npm run api:dev on http://localhost:5081, web npm run dev on http://localhost:3000; clock America/Los_Angeles; parking after 3 attempts; day reset node scripts/reset-sample-seed.mjs; unattended caps 12 parts, $20, 480 minutes.
   Journeys: docs/codelead/rebuild/journeys.json: 20 journeys (model 20, analyst 0, explorer 0); 0 duplicates removed.
   CodeLead: initialized (config, repository map, a board); no licence in the old application to copy; .codelead/CONVENTIONS.md to fill in; the gate .codelead/validation.json: API build (npm run api:build), API tests (npm run api:test), web build (npm run build), web tests (npm run test).
+  Models: as in webapp, which has CodeLead's own settings (every role on lmstudio at http://localhost:1234/v1, no model named).
   Plan: 80 parts: 68 planned, 12 dropped (10 parts dropped: nothing live reaches them); blockers: none. Written: docs/codelead/rebuild/rebuild-plan.json and docs/codelead/rebuild/rebuild-plan.md.
   Dry run: refused:
     - The model of the default role, the preflight role, the architect role, the repair role does not answer: lmstudio (http://127.0.0.1:9/v1) answered no list of its models (Could not connect to lmstudio at http://127.0.0.1:9/v1. If this is LM Studio, make sure it is open and the Local Server is running.).
@@ -198,7 +224,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   Not ready to run: answer the dry run's problems above; codelead rebuild run --dry-run in the folder checks again.
   ```
 
-  The rebuild is made and committed. It is not ready to run only because the model server did not answer. Start the model server, then check again with `codelead rebuild run --dry-run` in the folder. When the dry run passes in `init`, the last line reads `Ready: run codelead rebuild run in ../basic-store-rebuild.`
+  The rebuild is made and committed. It is not ready to run only because the model server did not answer. Here the old application has CodeLead's own model settings, so the rebuild has them too. Start the model server that they name, then check again with `codelead rebuild run --dry-run` in the folder. When the old application has settings of its own, the `Models:` line says `as in webapp (7 roles; keys by the same variable names)`, and the dry run asks the models of those settings. When the dry run passes in `init`, the last line reads `Ready: run codelead rebuild run in ../basic-store-rebuild.`
 
 - Make the rebuild after `codelead model` alone. Nobody has recorded the reasons for the extraction gate's findings yet, so the plan has 36 blockers. No program runs here, so only the project file gives the old ports, and the API keeps 5080:
 
@@ -275,7 +301,8 @@ In the old application, `init` reads `docs/codelead/rebuild/system-model.json`, 
 | `docs/codelead/rebuild/rebuild.json` | The manifest and its run profile. See [Rebuild manifest](../reference/rebuild-manifest.md). |
 | `docs/codelead/rebuild/journeys.json` | The merged journeys, the rebuild's own copy. [`codelead rebuild journeys`](codelead-rebuild-journeys.md) refreshes it. See [Journeys format](../reference/journeys-format.md). |
 | `docs/codelead/rebuild/rebuild-plan.json`, `.md` | The plan. |
-| `.codelead/config.json`, `docs/codelead/repository-map.*`, `docs/codelead/board/` | CodeLead initialized. |
+| `.codelead/config.json`, `docs/codelead/repository-map.*`, `docs/codelead/board/` | CodeLead initialized. The configuration holds the old application's model settings. |
+| `.env` | The values of the keys' variables, copied from the old application's `.env`. Git ignores it, and it is never committed. |
 | `.codelead/CONVENTIONS.md` | A conventions starter, to fill in. |
 | `.codelead/validation.json` | The declared gate, from the template's build and test scripts. |
 | `scripts/reset-sample-seed.mjs` | With `sample-seed`, the day reset. |

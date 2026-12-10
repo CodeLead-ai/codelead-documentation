@@ -57,11 +57,25 @@ A running stage can stop and wait for an answer, for example on `Apply this patc
 
 A question whose process on this machine has ended is not shown. Nobody waits for its answer, and the stage reads `left running by a process that ended`. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
+### Words from an earlier CodeLead
+
+A stage that waits or failed keeps the words of the CodeLead that wrote them. After you update CodeLead, those words can be old: they can ask for a file that the new CodeLead writes by itself. Each problem keeps the build that wrote it (`problem.by`). When it is not the installed build, `status` says one line under the problem:
+
+<!-- described, not captured -->
+```output
+  5. Extract the model: waiting (18:53Z–18:54Z)  ← the program is here
+       The extraction gate needs your reasons: the gate still holds 36 findings of the ASP.NET Identity scaffold.
+       The way out: Write docs/codelead/rebuild/extraction-dispositions.json by hand. Then: codelead modernize next
+       These words are from an earlier CodeLead: run the stage again to see what it needs now (codelead modernize run model).
+```
+
+A problem without `by` was written before CodeLead kept it, so it counts as earlier too. CodeLead reads its own `BUILD` stamp for this, and runs no git command. When the installed build is not known, `status` compares nothing. A run that stops at such a stage, such as `codelead modernize next`, says the same line.
+
 > [!NOTE]
 > **New to this?** Run `status` whenever you come back to a modernization. The `Next:` line says what to do.
 
 > [!TIP]
-> **For experienced users:** `--json` prints the state file as it is: `schema`, `application`, `mode`, `answers`, `current`, and `stages`. Each stage has `id`, `title`, `status`, `command`, `chat`, `startedAt`, `finishedAt`, `outputs`, `evidence` and `problem`. A `running` stage that no process runs also has `"abandoned": true`, after its other fields; its `command` runs it again. After it comes `interrupted`: `at`, `words` (the one line), `question`, and the last safe point's `step` and `command`. A failed stage that the next run marked keeps `interrupted` in the file. A stage that goes on from a safe point also has `safePoint`: `command`, `step`, `at`, `checkedAt`, `reusable` and `goesOn`. While a live run waits on a question, the JSON ends with `openQuestion`. It is the whole question, as `.codelead/question.json` holds it: its `id`, `stage`, `question`, `about`, `answers`, `recommended` and more. A stop can damage the state file. Then CodeLead reads its last good copy, and the JSON ends with `rebuilt`. See [A file that a stop damaged](../reference/modernization-state-file.md#a-file-that-a-stop-damaged). Nothing else differs from the file. The [Modernize wizard](../extension/modernize-wizard.md) reads the same file. See [Modernization state file](../reference/modernization-state-file.md).
+> **For experienced users:** `--json` prints the state file as it is: `schema`, `application`, `mode`, `answers`, `current`, and `stages`. Each stage has `id`, `title`, `status`, `command`, `chat`, `startedAt`, `finishedAt`, `outputs`, `evidence` and `problem`. A `running` stage that no process runs also has `"abandoned": true`, after its other fields; its `command` runs it again. After it comes `interrupted`: `at`, `words` (the one line), `question`, and the last safe point's `step` and `command`. A failed stage that the next run marked keeps `interrupted` in the file. A stage that goes on from a safe point also has `safePoint`: `command`, `step`, `at`, `checkedAt`, `reusable` and `goesOn`. While a live run waits on a question, the JSON ends with `openQuestion`. It is the whole question, as `.codelead/question.json` holds it: its `id`, `stage`, `question`, `about`, `answers`, `recommended` and more. A stop can damage the state file. Then CodeLead reads its last good copy, and the JSON ends with `rebuilt`. See [A file that a stop damaged](../reference/modernization-state-file.md#a-file-that-a-stop-damaged). A stage that waits or failed, whose problem an earlier CodeLead wrote, also has `"problemFrom": "earlier"`, last. The JSON always ends with `codelead`: the installed CodeLead, `{ "version": "0.1.0", "build": "0.1.0+5285223a 2026-12-10T01:00:00.000Z" }`. `build` is there only when CodeLead knows it. Nothing else differs from the file. The [Modernize wizard](../extension/modernize-wizard.md) reads the same file. See [Modernization state file](../reference/modernization-state-file.md).
 
 The command is part of the modernization program, which is in CodeLead's Pro plan. In a folder without the Pro plan, it is refused before anything runs, with exit code 2. See [Licence and plans](../concepts/licence-and-plans.md).
 

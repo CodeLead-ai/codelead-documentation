@@ -15,7 +15,7 @@ Two gates of a modernization stop on findings that may be intended. CodeLead doe
 | File | For | Schema | Written by |
 |---|---|---|---|
 | [`docs/codelead/rebuild/extraction-dispositions.json`](#extraction-dispositions) | the findings of the extraction gate | `codelead.extraction-dispositions/1` | the program's model stage, with your answers on the page and the reasons of the ASP.NET Identity scaffold; or you, by hand |
-| [`docs/codelead/security-waivers.json`](#security-waivers) | the security findings that you decided not to fix | `codelead.security-waivers/1` | [`/modernize --waive`](../chat-commands/modernize.md#--waive) |
+| [`docs/codelead/security-waivers.json`](#security-waivers) | the security findings that you decided not to fix | `codelead.security-waivers/1` | [`codelead modernize waive`](../cli/codelead-modernize-waive.md) (the wizard's **Waive with a reason**), or [`/modernize --waive`](../chat-commands/modernize.md#--waive) |
 
 Both live in the **old** application's repository, and both belong in git. For a decision about the **new** application, use the `decisions` of the [rebuild manifest](rebuild-manifest.md#decisions).
 
@@ -139,7 +139,7 @@ The dossier's security survey finds the security findings of the old application
 |---|---|
 | Path | `docs/codelead/security-waivers.json` in the old application. |
 | Schema | `codelead.security-waivers/1`. |
-| Written by | `/modernize --waive <finding id or key> --reason <why>`. |
+| Written by | `codelead modernize waive <finding id> --reason <why>` (the wizard runs it from a finding's row), or `/modernize --waive <finding id or key> --reason <why>` in the chat. Both write the same waiver. |
 | Read by | `/modernize --transform S`, the in-place stage, and the [audit pack](../modernization/audit-pack.md). |
 | In git | Yes. |
 

@@ -25,6 +25,8 @@ codelead modernize run <STAGE> [--no-install]
 codelead modernize continue [--no-install]
 codelead modernize answer <KEY=VALUE>...
 codelead modernize skip <STAGE> --reason <WHY>...
+codelead modernize waive <FINDING> --reason <WHY>...
+codelead modernize mode approve|unattended
 codelead modernize status [--json]
 codelead modernize stop
 codelead modernize source [<OPTIONS>]
@@ -59,6 +61,7 @@ To modernize an application is to move it to a current platform without losing w
 | [`continue`](codelead-modernize-continue.md) | Marks the recordings as done, then runs the next stages. |
 | [`answer`](codelead-modernize-answer.md) | Records the answers that the stages need. Runs nothing. |
 | [`skip`](codelead-modernize-skip.md) | Goes past a stage that failed or waits, with your reason. Runs nothing. |
+| [`waive`](codelead-modernize-waive.md) | Waives one security finding, with your reason. Transform in place never changes it. Runs nothing. |
 | [`mode`](codelead-modernize-mode.md) | Changes the mode after the start: approve or unattended. Runs nothing. |
 | [`status`](codelead-modernize-status.md) | Prints each stage's status and problem, the answers, and what comes next. |
 | [`stop`](codelead-modernize-stop.md) | Stops the stage that is running. No further stage runs. |
