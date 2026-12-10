@@ -31,6 +31,7 @@ A skip changes nothing in the code. It changes the stage's status in the state f
 
 - The stage gets the status `skipped`, and its problem is removed.
 - The stage keeps three fields: `skippedBy` (`"person"`), `skipReason` (your words) and `skippedAt` (the time).
+- The stage gets one way on, `ways`: **Run this stage now**, which runs `codelead modernize run <STAGE>`. The wizard's page offers it as a button.
 - The evidence record keeps what the stage was before the skip: its status and its problem.
 - The stage keeps its earlier outputs and evidence.
 

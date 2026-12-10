@@ -188,8 +188,11 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `skipReason` | string | Only on a stage that you skipped: your reason. |
 | `skippedAt` | string | Only on a stage that you skipped: when. |
 | `interrupted` | object | Only on a stage that a stop interrupted, once the next run marked it failed: `at`, `words` (the one line, for example `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'.`), `question`, and the last safe point's `step` and `command` (`null` when there was none). Gone when the stage runs again. |
+| `ways` | list | Only on a stage that you skipped: its one way on, **Run this stage now**. See [A skipped stage](#a-skipped-stage). |
+| `gateSetAside` | object | Only while a gate entry that you set aside waits for the stage's next run: `entry` (its label), `reason` (your words), `at`. Gone when that run ends. See [Answers](#answers). |
+| `details` | object | Only when the stage's last run left something its card needs. Today: `security`, on the Transform in place stage, while security findings wait for your decision. It holds `decisions` (their ids), `findings` (a row each: `id`, `title`, `class`, `file`, `line`), `waived` (how many you waived), `elsewhere` (the findings another transform or the rebuild closes) and `answer` (your answer, once given). The wizard's page shows the rows and the choices from it. |
 
-`coverage`, `skippedBy`, `skipReason`, `skippedAt` and `interrupted` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
+`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside` and `details` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
 
 ### Statuses
 
@@ -206,7 +209,7 @@ A stage that starts again becomes `running`: its times reset, its problem and it
 
 ## The problem
 
-Every stage that failed or waits carries a problem with four texts:
+Every stage that failed or waits carries a problem with four texts and its ways on:
 
 | Key | What it holds |
 |---|---|
@@ -214,6 +217,9 @@ Every stage that failed or waits carries a problem with four texts:
 | `reason` | Why, in the stage's own words. |
 | `fix` | What you can do. |
 | `retry` | The one line that goes on after the fix. |
+| `ways` | The ways on, each one a button for the wizard's page. See [The ways on](#the-ways-on). |
+| `gateEntry` | Only when the problem is a gate entry that could not be started, or that failed before any change: the entry's label. |
+| `advice` | Only for a failure of the machine whose fix CodeLead's own words cannot name: the model's advice. See [The model's advice](#the-models-advice). Last in the problem. |
 
 `retry` is always one of three forms, and the wizard runs it by itself: `codelead modernize next`, `codelead modernize continue`, or `codelead modernize run <stage>`.
 
@@ -224,7 +230,50 @@ The problem of the Observe stage, which waits for your recordings:
   "title": "Record the journeys",
   "reason": "The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them",
   "fix": "Record each journey with the Analyst view's \"Record a journey\", or run codelead analyst record --base http://localhost:5080/; then continue",
-  "retry": "codelead modernize continue"
+  "retry": "codelead modernize continue",
+  "ways": [
+    {
+      "command": "codelead modernize continue",
+      "label": "The recordings are made: continue",
+      "does": "Marks the recordings made, with those drafted so far, and runs the next stages; in approve mode each landing waits for your yes",
+      "leaves": "The recordings drafted so far are the ones the later stages read",
+      "safe": true
+    }
+  ]
+}
+```
+
+### The ways on
+
+A person on the wizard's page needs nothing from outside the page. So each problem names its ways on as data, and each way runs one of the program's own commands. A file written by an older CodeLead has no `ways`: the page then shows `fix` and `retry`, as before.
+
+| Key | What it holds |
+|---|---|
+| `command` | The program command it runs: `codelead modernize run <stage>`, `skip <stage> --reason`, `answer <key>=<value>`, `next`, `continue` or `mode approve\|unattended`. Never a chat command, never git. |
+| `label` | The button's words, for example `Skip this stage`. |
+| `does` | One line: what pressing it does. For a retry, what is different from the last run. |
+| `leaves` | What it leaves behind. Every way that is not a plain run of a stage says what it leaves or what it loses. |
+| `loses` | What you lose by it. |
+| `safe` | `true` on exactly one way, and that way is first. It takes nothing back, loses no work and spends nothing by itself: a skip, an answer, or a run of a stage that calls no model. |
+| `recommended` | `true` on the way that CodeLead recommends, when there is one. |
+| `needsReason` | `true` on a skip: the page asks for a sentence and passes it after `--reason`. |
+| `needsValue` | `{ "words", "choices" }`: the page asks for a value (one of `choices` when given) and adds it to the command's last word. |
+| `then` | A second program command, run when the first one succeeds. For example, an answer, then the stage again. |
+
+A retry is a way only when something can change from the last run. For example, a patch that the check refused because of a path that it never allows has no retry: only the skip. A problem that a model's reply caused can be composed again.
+
+The problem of a gate entry that could not be started, after the patch was applied (shortened):
+
+<!-- described, not captured -->
+```json
+{
+  "title": "Transform S was applied; its gate entry 'security scan (findings absent)' could not be started",
+  "gateEntry": "security scan (findings absent)",
+  "ways": [
+    { "command": "codelead modernize run in-place", "label": "Run the gate again", "does": "Runs only the gate on the tree as it is: no preflight, no patch, no model call. It passes only if what stopped the entry was fixed since", "leaves": "the patch stays applied", "safe": true },
+    { "command": "codelead modernize answer gateSetAside=", "label": "Set aside with a reason", "does": "The change still lands, without this one check. Every other entry of the gate runs", "leaves": "The entry stays declared: the next landing runs it again. The record keeps the entry, why it could not start, and your reason", "loses": "The proof this entry gives for this landing", "recommended": true, "needsValue": { "words": "why the stage may go on without 'security scan (findings absent)' (kept on the evidence record)" }, "then": "codelead modernize run in-place" },
+    { "command": "codelead modernize skip in-place --reason", "label": "Skip this stage", "does": "The stage is not run. Nothing of it changes the code", "leaves": "The patch already applied stays in the tree as it is, not validated and not committed (Run this stage now judges it by its gate alone); what the stage would have fixed after it stays as it is; the audit pack keeps your reason", "loses": "Everything this stage still had to do, until you run it again", "needsReason": true }
+  ]
 }
 ```
 
@@ -236,6 +285,37 @@ The problem of a stage that you stopped:
   "reason": "stopped by the person",
   "fix": "Run the stage again when you are ready; what it finished before the stop is kept",
   "retry": "codelead modernize run pins"
+}
+```
+
+### The model's advice
+
+Sometimes a gate entry fails because of the machine, and CodeLead's own words cannot say how to fix it. Then the repair role's model gives steps a person can do, once. The problem keeps them in `advice`. CodeLead's own words stay in `reason` and `fix`. The advice is never one of the `ways`.
+
+| Key | What it holds |
+|---|---|
+| `source` | Always `model`. |
+| `model` | The model that wrote it, for example `qwen/qwen3.6-35b-a3b`. |
+| `lines` | The steps, as lines of text: at most 8, each at most 300 characters. Secrets are taken out. |
+| `at` | When the advice came. |
+
+CodeLead never checks the advice, and never runs a command because of it. A page shows it with the label "Advice from the model (<model>). CodeLead did not check it". A file without `advice` reads as before. The switch is `failureAdvice` in the [configuration](configuration.md#failureadvice).
+
+<!-- described, not captured -->
+```json
+{
+  "title": "The gate entry 'security scan (findings absent)' could not be started",
+  "reason": "Before any change, the gate entry 'security scan (findings absent)' could not be started on this machine: 'webapp' is not recognized as an internal or external command, operable program or batch file. This entry is CodeLead's own, and it could not start. You cannot fix this here. Set it aside with a reason, or skip this stage. Nothing was changed.",
+  "gateEntry": "security scan (findings absent)",
+  "advice": {
+    "source": "model",
+    "model": "qwen/qwen3.6-35b-a3b",
+    "lines": [
+      "1. The cause is CodeLead's own entry: cmd.exe read the | in its arguments as a pipe. You cannot fix this here.",
+      "2. Choose Set aside with a reason; the rest of the gate still runs."
+    ],
+    "at": "2026-12-09T22:00:00.000Z"
+  }
 }
 ```
 
@@ -295,6 +375,7 @@ See [Pins](../modernization/pins.md) and [Pin levels file](pin-levels-file.md).
 | `security` | stored, once given | `fix-none`, `fix-all` or `decided` | What the In place stage does with the security findings whose fix changes who may do what. `decided` means that you waived or fixed each one yourself. |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
+| `gateSetAside` | act | a reason | Sets aside, for the next run of a stage, the gate entry that the stage's problem names (`gateEntry`). The stage's gate runs without it, and the landing's evidence record keeps your reason. Taken only while a stage waits or failed on such an entry. |
 
 An answer that the program always writes is `null` until you give it. An optional one appears only once given.
 
@@ -326,6 +407,7 @@ The answers `framework`, `identity` and `database` reach the rebuild's manifest.
 | `skippedBy` | `"person"` |
 | `skipReason` | your reason |
 | `skippedAt` | the time of the skip |
+| `ways` | one way on: **Run this stage now** (`codelead modernize run <stage>`), the safe way |
 | `evidence` | the stage's earlier records, and the skip's own record |
 
 The skip writes a `modernize` evidence record with `status: "skipped"`, your reason, the status that the stage had and its problem. See [Evidence record format](evidence-record-format.md#the-fields-of-a-repository-read-and-of-the-program). The [audit pack](../modernization/audit-pack.md) states every skipped stage first in its README: who, when and why.
@@ -445,15 +527,16 @@ An example, while Transform in place waits:
 | `question` | The question, without the `[Y/n]` part. |
 | `about` | Up to 12 lines on what the question is about: the patch's files and the check's notes, a validation's commands, or the gate's failing line. |
 | `kind` | `yes-no`, `choice`, or `text` (any words). |
-| `answers` | Each answer, with its `value` and a short `label`. The recommended one has `"recommended": true`. Empty for `text`. |
+| `answers` | Each answer, with its `value` and a short `label`. The recommended one has `"recommended": true`. Empty for `text`. An answer can also say what choosing it implies: `does` (what it does), `leaves` (what it leaves behind) and `loses` (what you lose by it). They are present on the program's own questions: a gate entry that could not be started, the Model stage's questions, the commit of a landing, the changes of no landing, and the rebuild's stop file. An older page ignores them. A terminal prints them on an indented line under each answer. |
 | `recommended` | The value that CodeLead recommends, or `null`. |
 | `why` | Why it is recommended, or `null`. |
 | `hardToUndo` | `true` for a step that is hard to undo. Then nothing is recommended. |
 | `consequence` | What that step does, or `null`. |
 | `terminal` | `true` when a line typed in the run's terminal answers it too. |
 | `askedAt`, `host`, `pid` | When it was asked, and the machine and process that wait for the answer. |
+| `advice` | Only on a question about a failure of the machine whose fix CodeLead's own words cannot name: the model's advice, with `source`, `model`, `lines` and `at`, as in [The model's advice](#the-models-advice). It is never one of the answers. An older page ignores it. A terminal prints it under the question: `Advice from the model (<model>). CodeLead did not check it:`, then the lines, indented. |
 
-The file holds no secret. The question's words and its `about` lines go through the same secret rules as the audit pack. A remote model's consent names the provider and the model, never a key.
+The file holds no secret. The question's words, its `about` lines and the advice's lines go through the same secret rules as the audit pack. A remote model's consent names the provider and the model, never a key.
 
 ### The answer
 

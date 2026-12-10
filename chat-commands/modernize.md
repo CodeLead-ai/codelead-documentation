@@ -661,21 +661,75 @@ A run that comes back over an applied increment asks to validate it first. A pin
 
 ### A gate entry that could not be started
 
-Sometimes the gate cannot start one of its entries on this machine. For example, the program is not installed, or the shell cannot find it. Then the failure is the machine's, not the code's. CodeLead does not offer a repair, and it calls no model. The patch stays applied. It asks one question:
+Sometimes the gate cannot start one of its entries on this machine. For example, the program is not installed, or the shell cannot find it. Then the failure is the machine's, not the code's. CodeLead does not offer a repair, and it asks no model for a patch. The patch stays applied. It asks one question:
+
+The question says which case it is. The security scan's entry is CodeLead's own, so the question reads:
 
 <!-- described, not captured -->
 ```output
-The gate entry 'security scan (findings absent)' could not be started: 'tool' is not recognized as an internal or external command, operable program or batch file. A change to the code cannot fix this.
+The gate entry 'security scan (findings absent)' could not be started: 'tool' is not recognized as an internal or external command, operable program or batch file. A change to the code cannot fix this. This entry is CodeLead's own, and it could not start. You cannot fix this here. Set it aside with a reason, or skip this stage.
 
 1. Run the gate again (once what stops it is fixed on this machine)
+   Runs only the gate on the tree as it is: no preflight, no patch, no model call. It passes only if what stopped the entry was fixed since. Leaves: The patch stays applied while the gate runs.
 2. Set 'security scan (findings absent)' aside for this landing, with a reason
+   The change still lands, without this one check. Every other entry of the gate runs. Leaves: The entry stays declared: the next landing runs it again. The record keeps the entry, why it could not start, and your reason. Loses: The proof this entry gives for this landing.
 3. Stop: the patch stays applied, and Retry runs only the gate
-Choose [1-3], or press Enter for 3:
+   Ends the run here: nothing is repaired and nothing is taken back. Leaves: The patch stays applied, not validated and not committed; Retry runs only the gate on it.
+Choose [1-3], or press Enter for 2:
 ```
 
+The three cases:
+
+| The case | What the question says | Recommended |
+|---|---|---|
+| The entry's own program was not found here | "The program `<name>` was not found on this machine. Install it, then choose Run the gate again." | **3**, stop: you can install it. |
+| CodeLead's own entry, such as the security scan's or a pins entry, whose program is there | "This entry is CodeLead's own, and it could not start. You cannot fix this here. Set it aside with a reason, or skip this stage." | **2**, set aside. |
+| Any other case | "It could not be started, and CodeLead cannot tell why from here." | **2**, set aside. |
+
+CodeLead also looks at the machine before it says "not found". When it finds the cause for sure, the question says so, with the one step that fixes it:
+
+| What CodeLead found | What the question says, for example |
+|---|---|
+| On Windows, the program is on the PATH as a command file | "The program `tsc` is on this machine as `tsc.cmd`, a command file: …. Write `tsc.cmd` as the entry's command where it is declared (.codelead/validation.json), then choose Run the gate again." |
+| The program is a tool of the project, and its dependencies are not installed | "The program `vitest` is a tool of this project (its package.json lists `vitest` in devDependencies), …. Run npm install in the project's folder, then choose Run the gate again." |
+| The tool is installed in `node_modules/.bin`, which is not on the PATH | "… Write the entry's command as npx with `eslint` as its first argument, …, then choose Run the gate again." |
+| The program is in a folder that programs are often installed in, but not on the PATH | "The program `dotnet` is on this machine (in /usr/local/share/dotnet), but that folder is not on the PATH CodeLead runs with, …." |
+
+For these cases, **3** (stop) is recommended, as for a missing program: you can fix it on this machine.
+
 - **1** runs the gate again on the tree as it is. Choose it after you fixed the machine.
-- **2** asks for your reason. The gate then runs without that entry. When the rest passes, the transform lands, and the line says `landed with 1 gate entry set aside`. The evidence record keeps the entry, why it could not start, and your reason (`gate_set_aside`). The entry stays in `.codelead/validation.json` for later landings.
-- **3** stops. This is the recommended answer, and the answer of an unattended run. The patch stays applied. Run the same line again later, or select **Retry** on the stage: CodeLead runs only the gate. There is no preflight, no patch and no model call.
+- **2** asks for your reason. The gate then runs without that entry. When the rest passes, the transform lands, and the line says `landed with 1 gate entry set aside`. The evidence record keeps the entry, why it could not start, and your reason (`gate_set_aside`). The entry stays in `.codelead/validation.json` for later landings. With no reason, nothing is set aside, and the run stops: CodeLead never sets an entry aside by itself. An unattended run gives no reason, so it stops.
+- **3** stops. The patch stays applied. Run the same line again later, or select **Retry** on the stage: CodeLead runs only the gate. There is no preflight, no patch and no model call.
+
+In the modernization program, the program runs the gate once before the stage too, before any patch. An entry that cannot start is asked there, with the same three answers and "Nothing was changed.". See [Before each stage](../extension/modernize-wizard.md#before-each-stage).
+
+### Advice from the model
+
+Sometimes CodeLead's own words cannot say how to fix the failure. For example, the entry is CodeLead's own, or the cause cannot be told from here. Then CodeLead asks the repair role's model once for steps a person can do on this machine. With no repair role, it asks the default model. The steps appear under the question, before the answers:
+
+<!-- described, not captured -->
+```output
+The gate entry 'security scan (findings absent)' could not be started: 'webapp' is not recognized as an internal or external command, operable program or batch file. A change to the code cannot fix this. This entry is CodeLead's own, and it could not start. You cannot fix this here. Set it aside with a reason, or skip this stage.
+
+Advice from the model (qwen/qwen3.6-35b-a3b). CodeLead did not check it:
+  1. The cause is CodeLead's own entry: cmd.exe read the | in its arguments as a pipe. You cannot fix this here.
+  2. Choose Set aside with a reason; the rest of the gate still runs.
+
+1. Run the gate again (once what stops it is fixed on this machine)
+…
+```
+
+- **The advice is only advice.** CodeLead never runs a command or changes a file because of it. The answers stay the same three.
+- **When it is asked.** Only when CodeLead's own words name no fix. For a missing program, CodeLead says "Install it" and asks no model.
+- **What the model is given.** The failure's words, with every secret taken out. The entry's label, command and arguments. The system: the platform, the Node version and the shell. What CodeLead checked. It is asked for at most 8 numbered steps, and never for a patch.
+- **Once per failure.** The same failure in the same run uses the same advice. **Run the gate again** with the same failure asks nothing new. A new run may ask again.
+- **When no advice comes.** One line says why, and the question is asked as it would be without it. For example: `No advice could be had from the model: The local model server at http://localhost:1234/v1 did not answer.` There is no retry. The time limit is the repair role's usual limit, at most 60 seconds.
+- **Unattended runs** ask it too. The advice is then on the stage's card for when you come back.
+- **The cost.** The call is logged as every model call is: its request, its answer, its tokens and its cost. The session log also has a `failure.advice` event with the entry's label, the model and the number of lines.
+
+A failure of a tool that ran also gets these words. For example, the build can say that it needs another .NET SDK (NETSDK1045). CodeLead then names the version and says to install that SDK. It asks no model then. A failure of the code, such as a failing test, never gets the advice.
+
+To turn the advice off, set `"failureAdvice": false` in the [configuration](../reference/configuration.md#failureadvice), or `CODELEAD_FAILURE_ADVICE=0`.
 
 ## Examples
 

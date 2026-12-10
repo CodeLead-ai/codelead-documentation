@@ -147,6 +147,7 @@ The `defaultApiKey` values `lm-studio` and `local` are placeholders that a local
 | [`callBudgets`](#callbudgets) | object | No | How long a model call may think. |
 | [`greenfield`](#greenfield) | object | No | The switches and templates of new apps. |
 | [`knowledge`](#knowledge) | object | No | Whether the prompts get the knowledge section. |
+| [`failureAdvice`](#failureadvice) | boolean | No | Whether a failure of the machine gets the model's advice. On by default. |
 | [`modernization`](#modernization) | object | No | The old application's run profile, the pins and the repair rounds. |
 | `pkb` | object | No | The PKB service that the `codelead pkb` commands go through: `url`, such as `"http://127.0.0.1:7415"`, and `project`, the project they ask. A key in it is refused: the key goes in `CODELEAD_PKB_KEY`. See [How the commands find the service](../cli/codelead-pkb-serve.md#how-the-commands-find-the-service). |
 
@@ -366,6 +367,25 @@ Example:
 
 ```json
 "knowledge": { "contextInPrompts": true }
+```
+
+## failureAdvice
+
+Optional. A boolean. It is on when the key is absent.
+
+Sometimes a gate entry fails because of the machine, not the code. For example, a program is missing, or a tool has the wrong version. CodeLead first says what it knows for sure. When those words cannot say how to fix it, CodeLead asks the repair role's model once for steps a person can do. With no repair role, it asks the default model. The steps appear under the question or the stage's card, as advice that CodeLead did not check. See [Advice from the model](../chat-commands/modernize.md#advice-from-the-model).
+
+| Value | What happens |
+|---|---|
+| `true`, or no key | The advice is asked by itself, in approve and in unattended mode. |
+| `false` | No advice is asked. The question and the card show only CodeLead's own words. |
+
+`CODELEAD_FAILURE_ADVICE` wins over the key: `1`, `true` or `yes` turns it on; `0`, `false` or `no` turns it off.
+
+Example, to turn it off:
+
+```json
+"failureAdvice": false
 ```
 
 ## modernization

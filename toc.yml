@@ -336,6 +336,8 @@
       href: cli/codelead-modernize-stop.md
     - name: "codelead modernize skip"
       href: cli/codelead-modernize-skip.md
+    - name: "codelead modernize mode"
+      href: cli/codelead-modernize-mode.md
     - name: "codelead modernize source"
       href: cli/codelead-modernize-source.md
     - name: "codelead pkb"

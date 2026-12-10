@@ -130,6 +130,15 @@ A stop by `codelead modernize stop` while `Apply this patch?` waits keeps the pa
    - The recordings stage waits until you say that the recordings are made: [`codelead modernize continue`](../cli/codelead-modernize-continue.md).
 3. When a stage must stay behind, go past it with your reason: [`codelead modernize skip`](../cli/codelead-modernize-skip.md) `<stage> --reason <why>`. The stage ends `skipped`, by the person, and `next` goes on.
 
+When the next stage starts, the program first checks what an earlier run left. Each thing that it does is one line that starts with `Before the stage:`:
+
+- A stop file of the rebuild that an earlier `codelead modernize stop` left, with no rebuild run alive, is taken away.
+- A landing that is not committed gets the commit question, once in the run. Only its own files are committed.
+- Changes that belong to no landing are named. Before the Pin and Transform in place stages, you are asked once in a run: go on, or stop. An unattended run names them and goes on.
+- A patch that a stopped transform left applied is named: the stage goes on from it, and runs its gate first.
+
+Nothing is restored, stashed, cleaned or reset. See [Before each stage](../extension/modernize-wizard.md#before-each-stage).
+
 See [The modernization program](../modernization/the-program.md).
 
 ## Continue an unattended run

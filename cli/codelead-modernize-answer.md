@@ -42,11 +42,13 @@ The program takes nine keys, from one table:
 | `dataAccess` | stored | `port` or `same-library` | `port` for an old application on Entity Framework 6 | When you want the rebuild to reference the old data library instead of porting it to EF Core. |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
+| `gateSetAside` | act | a reason | | Only while a stage waits or failed on a gate entry that could not be started, or that failed before any change. |
 
 - **A stored answer** is kept under `answers` in `.codelead/modernization.json`. You can give it at any time, whatever stage waits. A stage reads it when it runs.
 - **An act** acts on its stage, and is never kept. At any other time, it is refused.
   - `pins=enough` marks the Pin stage `done` with the coverage as it stands, and you go on.
   - `rebuild=enough` marks the Rebuild stage `done` with what is built, and you go on to the audit pack. The program's evidence record of the answer keeps what the stage waited for. The audit pack then lists each part that is not accepted, with the plan's reason. See [The rebuild as it stands](../modernization/audit-pack.md#the-rebuild-as-it-stands).
+  - `gateSetAside=<reason>` sets aside, for the next run of that stage, the gate entry that its problem names. The stage's gate runs without it. The landing's evidence record keeps your reason, and the entry stays declared for later landings. For example: `codelead modernize answer gateSetAside=the scan runs on the release machine`, then `codelead modernize run in-place`.
 
 What the values mean:
 
@@ -196,7 +198,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
   <!-- described, not captured -->
   ```output
-  Refused: nonsense: not an answer the program takes (rebuildFolder=<folder>, template=<name|path>, framework=net10.0|net8.0, identity=keep|drop, database=<connection name>|sample-seed, pinsDatabase=done|env:<NAME>|<copy's path>, security=fix-none|fix-all|decided, dataAccess=port|same-library, pins=enough, rebuild=enough). Nothing was recorded.
+  Refused: nonsense: not an answer the program takes (rebuildFolder=<folder>, template=<name|path>, framework=net10.0|net8.0, identity=keep|drop, database=<connection name>|sample-seed, pinsDatabase=done|env:<NAME>|<copy's path>, security=fix-none|fix-all|decided, dataAccess=port|same-library, pins=enough, rebuild=enough, gateSetAside=<reason>). Nothing was recorded.
   ```
 
 ## Exit codes

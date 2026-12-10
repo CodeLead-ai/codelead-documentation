@@ -108,6 +108,22 @@ When the request asks to fix a bug and the preflight does not find its cause, th
 
 The facts name the applied files, the validation, and the evidence record: `Applied: src/tasks.js, test/tasks.test.js`, `Validation: 2 commands passed`, `Evidence record: ev-20261120043124-90r192`. When the model's reply was cut at its cap, the facts give each attempt with its counts.
 
+Sometimes the validation fails because of the machine, not the code. For example, a tool is missing, or the build needs another .NET SDK. Then no repair is offered. CodeLead first says what it knows for sure, with the one step that fixes it when it knows one. For example, a tool of the project can be missing because its dependencies are not installed. CodeLead then says to run `npm install` in the project's folder, then `/validate`. When it knows no fix, the repair role's model gives steps once, under the failure:
+
+<!-- described, not captured -->
+```output
+build exited 1: Web/Web.csproj : error MSB4236: The SDK 'Microsoft.NET.Sdk.Web' specified could not be found.
+
+Advice from the model (qwen/qwen3.6-35b-a3b). CodeLead did not check it:
+  1. Run dotnet --list-sdks in the project's folder.
+  2. Install the .NET SDK that the project names, then run /validate.
+
+Next:
+- Declare the commands that build and test this scope in .codelead/validation.json …
+```
+
+CodeLead never runs a command because of the advice. See [Advice from the model](modernize.md#advice-from-the-model). The advice comes only for an `/implement` that you type, never for the increments of a new app.
+
 ## Examples
 
 - Make a change, and accept each recommended answer with Enter:
