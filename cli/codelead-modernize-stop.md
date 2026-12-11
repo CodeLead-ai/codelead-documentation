@@ -29,8 +29,9 @@ Run `stop` from a second terminal, while `start`, `next`, `run` or `continue` ru
 
 - The stage that is running ends **failed**, with the reason "stopped by the person".
 - No further stage runs.
-- A rebuild run stops after the part that is running. Its own stop file, `.codelead/STOP` in the rebuild, is written for that.
+- A rebuild run stops after the part that is running. Its own stop file, `.codelead/STOP` in the rebuild, is written for that. That part can take minutes, and the rebuild folder still changes meanwhile. So **Build and verify** is not marked stopped at once: it stays `running`, and its progress says `stopping: true` until the run ends it. The line says: `Stopping: Build and verify finishes the part in work, then ends (stopped by the person); no further part or stage is run. Until then its progress says stopping.`
 - When CodeLead started the old application for the stage, the run that started it stops it.
+- Once the run has ended, its process ends too. A program that a gate started can leave a child that keeps the process's pipes open, as a build's worker does. So a few seconds after the run's last write, the process ends anyway, when nothing of CodeLead's is still in flight. One line on standard error says what held it.
 
 Nothing else is stopped. `stop` never kills a process that CodeLead did not start.
 

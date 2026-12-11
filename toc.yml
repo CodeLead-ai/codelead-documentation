@@ -338,6 +338,8 @@
       href: cli/codelead-modernize-skip.md
     - name: "codelead modernize waive"
       href: cli/codelead-modernize-waive.md
+    - name: "codelead modernize reopen"
+      href: cli/codelead-modernize-reopen.md
     - name: "codelead modernize mode"
       href: cli/codelead-modernize-mode.md
     - name: "codelead modernize source"

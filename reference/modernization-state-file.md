@@ -190,10 +190,11 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `interrupted` | object | Only on a stage that a stop interrupted, once the next run marked it failed: `at`, `words` (the one line, for example `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'.`), `question`, and the last safe point's `step` and `command` (`null` when there was none). Gone when the stage runs again. |
 | `ways` | list | Only on a stage that you skipped: its one way on, **Run this stage now**. See [A skipped stage](#a-skipped-stage). |
 | `gateSetAside` | object | Only while a gate entry that you set aside waits for the stage's next run: `entry` (its label), `reason` (your words), `at`. Gone when that run ends. See [Answers](#answers). |
-| `details` | object | Only when the stage's last run left something its card needs. Today: `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). |
+| `details` | object | Only when the stage's last run left something its card needs. `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). `rebuild`, on the Build and verify stage: its last run's progress when the run ended. See [A rebuild run's progress](#a-rebuild-runs-progress). |
 | `securityDecisions` | list | The Transform in place stage only, once you fixed or left open a single finding: what you decided for each one. Kept across the stage's runs. See [A stage's card details](#a-stages-card-details). |
+| `progress` | object | The Build and verify stage only, while its run goes on. Gone when the stage ends. See [A rebuild run's progress](#a-rebuild-runs-progress). |
 
-`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside`, `details` and `securityDecisions` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
+`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside`, `details`, `securityDecisions` and `progress` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
 
 ### Statuses
 
@@ -245,6 +246,14 @@ The problem of the Observe stage, which waits for your recordings:
 }
 ```
 
+### Installed capabilities
+
+`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress"]`. These describe the installed program, not the version that wrote the state file. A missing features list means none of these capabilities is advertised.
+
+A page that sees `answers-page` starts runs with `--answers page`. Otherwise it keeps using `--answers channel`. A page that sees `run-go-on` may append `--go-on` to the last command of a way with `goOn: true`: `then` when present, otherwise `command`. The earlier command of a two-command way never gets the flag. This includes a page-created **See what this stage needs now** way for a problem written by an earlier CodeLead. Keep **Run only this stage** without the flag. The unmodified command continues to work on older installations.
+
+The waiting first-build card uses `command: "codelead modernize answer rebuildStart=yes"`, `then: "codelead modernize run rebuild"` and `goOn: true`. `answers.rebuildStart` is an optional, one-use `"yes"` accepted only while that card waits. The next first-build run consumes it before starting, so pressing **Start Build and verify** does not ask the same question twice. A stale card cannot grant another run consent.
+
 ### The ways on
 
 A person on the wizard's page needs nothing from outside the page. So each problem names its ways on as data, and each way runs one of the program's own commands. A file written by an older CodeLead has no `ways`: the page then shows `fix` and `retry`, as before.
@@ -258,6 +267,7 @@ A person on the wizard's page needs nothing from outside the page. So each probl
 | `loses` | What you lose by it. |
 | `safe` | `true` on exactly one way, and that way is first. It takes nothing back, loses no work and spends nothing by itself: a skip, an answer, or a run of a stage that calls no model. |
 | `recommended` | `true` on the way that CodeLead recommends, when there is one. |
+| `goOn` | Optional `true` when the way's last command runs a stage again. Keep both commands unchanged for older pages. A capable page appends `--go-on` to `then` if present, otherwise to `command`. It never appends it to the first command of a two-command way. After the final stage ends done, the next stages and their usual questions follow. |
 | `needsReason` | `true` on a skip: the page asks for a sentence and passes it after `--reason`. |
 | `needsValue` | `{ "words", "choices" }`: the page asks for a value (one of `choices` when given) and adds it to the command's last word. |
 | `then` | A second program command, run when the first one succeeds. For example, an answer, then the stage again. |
@@ -434,6 +444,43 @@ Example: a card with four findings, after a waiver, a fix and an open. A real ru
 
 **What the stage does with the decisions.** A finding's own decision wins over the answer for all of them at once, for that finding. The stage fixes the findings marked fix. With `security=fix-all`, it also fixes the ones without a decision of their own. It names them by their ids, or by their class when the answer alone decides them all. It leaves the open ones. It never touches a waived one. It waits while a finding has neither its own decision nor an answer for all of them.
 
+## A rebuild run's progress
+
+While **Build and verify** runs, its stage has `progress`. The program writes it from the run's own summary each time a part starts and each time a part's session ends. It never writes it on a timer, so a part that takes long writes nothing new until its session ends. `at` changes at every write.
+
+| Key | What it holds |
+|---|---|
+| `at` | When it was written. |
+| `working` | The part in work: `part` (its id), `title`, `since`. Absent between parts. |
+| `parts` | `total`: the parts with work left when the run started. `taken`: the parts that the run has tried; the part in work counts once one of its sessions has ended, so it is never counted as tried and not accepted while its first session runs. `accepted`: of those taken, the parts accepted. `parked`: of those taken, the parts left for a person. |
+| `parked` | Each part left for a person, with its `reason`. |
+| `sessions`, `calls` | The sessions and the model calls so far. |
+| `costUsd` | The cost so far, in dollars, when the calls are priced. |
+| `asks` | What waits on a person: `words`, and `ways` as the ways of a problem. A parked part, or one that landed and was not accepted, has **Reopen <part>**: `codelead modernize reopen <part> --reason`, with `needsReason`. See [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md). |
+| `report` | The run's live report, `run-report.html`, as the stage's outputs are written: relative to this folder, such as `../store-rebuild/.codelead/run-report.html`. |
+| `stopping` | `true` after `codelead modernize stop`, while the run finishes the part in work. The stage stays `running` until the run has stopped and ended it. |
+
+Example: the first part's session has ended, and one part is parked. A test's run wrote it; the way's words are shortened here.
+
+<!-- described, not captured -->
+```json
+"progress": {
+  "at": "2026-12-10T19:42:00.000Z",
+  "parts": { "total": 43, "taken": 3, "accepted": 1, "parked": 1 },
+  "parked": [{ "part": "shell:menu", "reason": "parked after 2 attempts that did not land" }],
+  "sessions": 5,
+  "calls": 15,
+  "costUsd": 0.2311,
+  "asks": [
+    { "words": "shell:menu: parked after 2 attempts that did not land",
+      "ways": [{ "command": "codelead modernize reopen shell:menu --reason", "label": "Reopen shell:menu", "does": "Plans shell:menu again with your reason …", "leaves": "…", "loses": "…", "needsReason": true }] }
+  ],
+  "report": "../store-rebuild/.codelead/run-report.html"
+}
+```
+
+When the stage ends, `progress` goes. Its last copy stays on the stage as `details.rebuild`, without `working` and `stopping`. So the card can still show the parts, the parked ones, the cost and the report.
+
 ## Answers
 
 [`codelead modernize answer`](../cli/codelead-modernize-answer.md) records answers as `key=value` pairs. Nothing runs. There are three kinds:
@@ -454,6 +501,8 @@ Example: a card with four findings, after a waiver, a fix and an open. A real ru
 | `securityFix` | decision on one finding | a finding's id, such as `S-004` | The stage's next run fixes that finding on purpose. It wins over `security` for that finding. |
 | `securityOpen` | decision on one finding | a finding's id | The stage leaves that finding as it is, and the audit pack lists it as open. It wins over `security` for that finding. |
 | `rebuildModels` | `source` is an act; `keep` is stored, once given | `source` or `keep` | `source`: the rebuild's `.codelead/config.json` gets the old application's model settings now, and the keys' variables go into the rebuild's git-ignored `.env`. It is never kept. `keep`: the rebuild keeps its own model settings, and the check before its stages does not ask again. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages). |
+| `sampleSeed` | stored, once given | `make`, `copy` or `mine` | With `database=sample-seed` and an old application that keeps no SQL script: `make` uses the scripts that CodeLead writes from the schema read from the code (made-up rows); `copy` uses CodeLead's schema and the rows of the pins' SQLite copy of the old database (git-ignored, never committed); `mine` means that you put the scripts in the API project's `SampleSeed` folder yourself. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts). |
+| `blockedParts` | stored, once given | `go-on` | Parts of the rebuild wait on what only a person can give: the rebuild builds the parts that do not wait on it. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
 | `gateSetAside` | act | a reason | Sets aside, for the next run of a stage, the gate entry that the stage's problem names (`gateEntry`). The stage's gate runs without it, and the landing's evidence record keeps your reason. Taken only while a stage waits or failed on such an entry. |
@@ -562,9 +611,11 @@ A stage can stop and wait for a person in the middle of its run. For example, Tr
 The question is written when the run can be answered from outside:
 
 - the run reads a terminal, so a person can type the answer there; or
-- the run was started with `--answers channel`, for example by a page that answers its questions.
+- the run was started with `--answers channel` or `--answers page`, for example by a page that answers its questions.
 
-A run with no terminal and without `--answers channel` writes no question. It declines its questions, as before.
+A run with no terminal and without either channel mode writes no question. It declines its questions, as before.
+
+With `--answers page`, the question always has `terminal: false`; no typed input is read. Only the channel can answer it. The output says `Asked on the wizard's page: <question>` and `Answered on the page: <label>`, without prompts or options. In unattended mode no page answer is awaited: an unguarded stage question declines. `--answers channel` retains its terminal behavior.
 
 An example, while Transform in place waits:
 

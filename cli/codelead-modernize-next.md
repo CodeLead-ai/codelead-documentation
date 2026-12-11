@@ -19,7 +19,7 @@ date: 2026-11-20
 ## Synopsis
 
 ```console
-codelead modernize next [--no-install] [--answers terminal|channel]
+codelead modernize next [--no-install] [--answers terminal|channel|page]
 codelead modernize next -h|--help
 ```
 
@@ -43,15 +43,17 @@ Use `next` after you gave an answer with [`codelead modernize answer`](codelead-
 
 The command is part of the modernization program, which is in CodeLead's Pro plan. In a folder without the Pro plan, it is refused before anything runs, with exit code 2. See [Licence and plans](../concepts/licence-and-plans.md).
 
+In approve mode, the first Build and verify asks one question, **Start Build and verify now?**. The rebuild's ground is checked before it: its sample database, blocked parts and reset. The question then lists the planned parts. The run can take a long time and may call paid models when a remote role is configured. **Start it now** is recommended. **Not now: stop here** keeps the plan and completed work and leaves the stage waiting; `codelead modernize run rebuild --go-on` brings the question back. With no terminal and no channel in approve mode, the build waits for go-ahead and does not start. The waiting card's **Start Build and verify** records `rebuildStart=yes` and runs the stage; that run takes the answer once and does not ask again. Unattended runs and resumes of a rebuild already started do not ask it.
+
 ## Options
 
 - **`--no-install`**
 
   The rebuild's initialization does not run `npm install`.
 
-- **`--answers terminal|channel`**
+- **`--answers terminal|channel|page`**
 
-  Where the run's questions are answered. `terminal` is the default: a question is asked in the terminal, as before. It is also written to `.codelead/question.json`, and `codelead modernize answer --question <ID> <VALUE>` can answer it from elsewhere. With no terminal, a question is declined. `channel` is the same, except with no terminal: an approve-mode run then waits for that answer. Use `channel` when another process starts the run with no terminal, and answers its questions. See [The open question](../reference/modernization-state-file.md#the-open-question).
+  Where the run's questions are answered. `terminal` is the default: a question is asked in the terminal, as before. It is also written to `.codelead/question.json`, and `codelead modernize answer --question <ID> <VALUE>` can answer it from elsewhere. With no terminal, a question is declined. `channel` is the same, except with no terminal: an approve-mode run then waits for that answer. Use `page` for a wizard run: only the page answers, even if a terminal is attached. It reads no typed input and prints no prompt or options. The output says `Asked on the wizard's page: <question>` and `Answered on the page: <answer label>`. It omits closing `Next:` and `Then:` command instructions. In unattended mode, `page` declines a stage question instead of waiting for an answer. `channel` keeps the older behavior. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
 ## Examples
 

@@ -90,7 +90,9 @@ See [Record a journey](../analyst/record-a-journey.md).
 The program's own words say what each answer does, so you need nothing from outside the page. They are on the answer's way, in `needsValue.words` of the state file:
 
 - **`keep`**: the new API keeps the old application's accounts and signs users in with ASP.NET Core Identity over the old user tables. **`drop`**: the rebuild has no sign-in, and the old application's account features are dropped from its plan.
-- **`sample-seed`**: the new API starts on a SQLite sample database that it makes and seeds at start-up. The database file is never committed. CodeLead copies the old application's schema and seed scripts (`.sql`) into the rebuild for it, when it finds them. Before every journey of the walk, the seed is put back. The old application's database is not used or changed.
+- **`sample-seed`**: the new API starts on a SQLite sample database that it makes and seeds at start-up. The database file is never committed. Before every journey of the walk, the seed is put back. The old application's database is not used or changed. The sample database needs a schema script and a seed script. The words say which case you are in, before you choose:
+  - The old application keeps SQL scripts. The words then say that CodeLead copies them into the rebuild, and name them: "(it found `Database/schema.sql` and `Database/seed.sql`)".
+  - It keeps none, as an application whose data Entity Framework made. The words then say that CodeLead writes the scripts itself, from the schema read from its code: "(4 tables, made-up rows)". CodeLead shows you what it made, and asks your yes before the rebuild uses them. You can give your own. See [The sample database's scripts](#the-sample-databases-scripts).
 - **A connection name**: the new API reads the database through the connection string of that name. You give the connection string to the new API in the rebuild's environment or its user secrets. CodeLead copies no connection string, and none is written in the repository.
 
 CodeLead offers the connection names that it found in the old application's `Web.config`, `App.config` or `appsettings.json` as the answer's choices (`needsValue.choices`), with `sample-seed` first. Only the names reach the state file, never a connection string. For example, the choices `sample-seed`, `AuditDb`, `PantryDb`. When it finds none, the answer has no choices, and you type the name.
@@ -108,6 +110,17 @@ The step says `The program runs the remaining stages in order and stops when it 
 - **Build and verify** (`rebuild`). See [The rebuild](../modernization/rebuild.md).
 
 A click on an evidence id opens the record's page. When `.codelead/rebuild-report.html` exists in the project's folder, the step shows the rebuild report under the list.
+
+While **Build and verify** runs, its card shows the run's progress, from the state file's `progress` (see [Modernization state file](../reference/modernization-state-file.md#a-rebuild-runs-progress)). The program writes it when a part starts and when a part's session ends:
+
+- the part in work, and since when;
+- the parts: accepted, taken and the total with work left when the run started;
+- the parts that were parked, each with its reason;
+- the model calls, the sessions and the cost;
+- what waits on a person, each with its button, such as **Reopen shell:menu** (it asks for your reason, then runs [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md));
+- a link to the run's live report.
+
+After **Stop**, the card says that the run is stopping: it finishes the part in work first, then ends. The stage is shown stopped once the run has ended it.
 
 Under **Pin the contracts**, a muted line says: "When the project has no narration, the stage asks whether to write one first. Yes is recommended."
 
@@ -256,6 +269,43 @@ Enter gives no answer, and neither does a closed input: the stage then waits wit
 - **A remote model needs your yes.** The rebuild's runs are unattended. When a role goes to a remote provider and your privacy settings ask before each remote call, the program asks you on the page. Your yes goes into the rebuild's run profile. CodeLead never gives it for you. An unattended program waits with the button **Answer it on this page**.
 
 The button **Use the old application's model settings** runs `codelead modernize answer rebuildModels=source`, then the stage again. See [`codelead modernize answer`](../cli/codelead-modernize-answer.md).
+
+### The rebuild's own ground
+
+The program checks three things of the rebuild itself. It checks them at the end of **Initialize the rebuild**, and again before **Build and verify** makes any model call. A rebuild that cannot succeed is not run for hours.
+
+1. **The sample database's scripts**, with `database=sample-seed`. See [The sample database's scripts](#the-sample-databases-scripts).
+2. **No part waits on what only a person can give.** For example, 20 endpoints need the part `data-access`. It is blocked: the old database is SQL Server, and a sample database is a SQLite file. The program asks one question, with two answers: **Build the parts that do not wait on it**, or **Stop here: nothing is built**. The first answer is kept as `blockedParts=go-on`.
+3. **The walk's reset runs.** The program runs the reset once, the same command that the walk runs before every journey. When it fails, the stage waits. The card's title is "The rebuild cannot be judged", and its reason names the real fault. For example:
+
+```output
+The rebuild cannot be judged: the reset before each journey fails: node scripts/reset-sample-seed.mjs: node exited with 1: … No walk can run, so no part could be accepted. Nothing was built.
+```
+
+A run that finds out later that no walk can run stops at once, with what it built kept. Its card is titled "The rebuild run stopped: no walk can run". See [The rebuild](../modernization/rebuild.md#when-no-walk-can-run).
+
+### The sample database's scripts
+
+An old application whose data Entity Framework made often keeps no SQL script. Its data are in database files, such as LocalDB `.mdf` files. Then CodeLead writes the two scripts itself, with no model and no database:
+
+- **`schema.sql`**: a `CREATE TABLE` for each table of the schema read from the code (`docs/codelead/rebuild/schema.json` of the old application), in SQLite's words.
+- **`seed.sql`**: made-up rows, five for each table, written as [`codelead seed`](../cli/codelead-seed.md) writes them. No real row is ever copied.
+
+It shows what it made, and what it only inferred, then asks one question:
+
+"The old application keeps no SQL script for its database (sample-seed needs one to make the sample database). CodeLead wrote them from the schema read from its code. Use them for the rebuild's sample database?"
+
+| Answer | Does | Leaves | You lose |
+|---|---|---|---|
+| **Use these scripts** (recommended) | Puts the two scripts in the API project's `SampleSeed` folder, with a note that CodeLead wrote them, and commits them alone. The stage goes on. | The old application. The scripts are yours to change later. | Nothing of the old data: the rows are made up, and what was inferred is not confirmed against a real database. |
+| **Use the rows of the pins' copy instead** | Only when the pins stage kept a SQLite copy of the old database. CodeLead's schema, and the copy's rows in `SampleSeed/seed.local.sql`, which is git-ignored and never committed. | The pins' copy and the old application. | A seed that a clone of the rebuild has: the rows stay on this machine. |
+| **I will give the scripts myself** | Writes nothing into the rebuild's code. The stage waits until `SampleSeed/schema.sql` and `SampleSeed/seed.sql` are there. Then CodeLead takes them as they are, with its note beside them. | CodeLead's drafts in the rebuild's `.codelead/sample-seed` folder, to start from. | The rebuild waits until the scripts are there. |
+| **Use a connection instead** | Records `database=<name>`. The new API reads the connection string of that name, which you give the rebuild yourself. | The old database is used: make it a copy, never the one people work in. | The sample database that CodeLead puts back before every journey. |
+| **Stop here: nothing is changed** | Ends the run here. | The drafts; the stage waits with its card. | Nothing. |
+
+Enter gives no answer, and neither does a closed input: the stage then waits with a card that has the same choices as buttons. An unattended program uses CodeLead's scripts, because they hold made-up rows only, and says so in one line.
+
+The pins stage may have kept a LocalDB copy of the old database (`.mdf`). Then the question says so. Only SQL Server's own engine can read that file, and CodeLead does not run it. So the seed is the made-up one.
 
 ### Words that an earlier CodeLead stored
 

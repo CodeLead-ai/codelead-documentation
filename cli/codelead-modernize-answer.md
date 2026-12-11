@@ -28,7 +28,7 @@ codelead modernize answer -h|--help
 
 Some decisions only a person can make. A stage that needs one waits, and its problem names the answer to give. You give it with `answer`, then run the line that the problem names, often [`codelead modernize next`](codelead-modernize-next.md).
 
-The program takes fourteen keys, from one table:
+The program takes sixteen keys, from one table:
 
 | Key | Kind | Values | Default | When it is needed |
 |---|---|---|---|---|
@@ -43,6 +43,8 @@ The program takes fourteen keys, from one table:
 | `securityOpen` | finding | A finding's id | | To leave one of those findings open. See [Decide one finding](#decide-one-finding). |
 | `dataAccess` | stored | `port` or `same-library` | `port` for an old application on Entity Framework 6 | When you want the rebuild to reference the old data library instead of porting it to EF Core. |
 | `rebuildModels` | `source`: act; `keep`: stored | `source` or `keep` | | When the rebuild's model settings differ from the old application's. Refused while Initialize the rebuild or Build and verify runs. |
+| `sampleSeed` | stored | `make`, `copy` or `mine` | | With `database=sample-seed`, when the old application keeps no SQL script for its database. |
+| `blockedParts` | stored | `go-on` | | When parts of the rebuild wait on what only a person can give, and you want the rest built. |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
 | `gateSetAside` | act | a reason | | Only while a stage waits or failed on a gate entry that could not be started, or that failed before any change. |
@@ -61,6 +63,9 @@ What the values mean:
 - `pinsDatabase=done`: you wrote the connection in the pins' git-ignored connections file. `env:<NAME>`: an environment variable holds it. See [Pins](../modernization/pins.md#the-pins-own-database).
 - `security=decided`: you waived or fixed each finding yourself. `fix-all`: the stage fixes them all. `fix-none`: they stay open. Each covers only the findings without a decision of their own. See [Waive a security finding](../how-to/waive-a-security-finding.md).
 - `dataAccess=port`: the rebuild ports the data access to EF Core inside the new API. `same-library`: the new API references the old data library. The Initialize the rebuild stage writes it into the manifest. See [The data access](../modernization/rebuild.md#the-data-access).
+- `database=<name>` given after the rebuild was made: the next run of Initialize the rebuild writes it into the rebuild's manifest as its database decision. It takes CodeLead's sample reset out of the run profile, and commits the manifest alone.
+- `sampleSeed=make`: CodeLead writes the sample database's scripts from the schema read from the code, with made-up rows, and the rebuild uses them. `copy`: CodeLead's schema, and the rows of the pins' SQLite copy of the old database, in a git-ignored file that is never committed. `mine`: you put `schema.sql` and `seed.sql` in the API project's `SampleSeed` folder yourself. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts).
+- `blockedParts=go-on`: the rebuild builds the parts that do not wait on what only a person can give. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground).
 - `rebuildModels=source`: the rebuild's `.codelead/config.json` gets the old application's model settings now: its providers, roles, repair role and privacy settings. The keys' variables go from the old application's `.env` into the rebuild's git-ignored `.env`. No value is shown. When the rebuild's configuration had no other change, CodeLead commits it alone. The answer is never kept. `rebuildModels=keep`: the rebuild keeps its own settings, and the check before its stages does not ask again. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages).
 
 > [!NOTE]

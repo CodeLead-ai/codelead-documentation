@@ -442,7 +442,9 @@ How the part works depends on the manifest's decision `dataAccess`. There are tw
 
 - an EF Core context of the API's own, the port of the old one, such as `api/Api/Data/StoreContext.cs`. It holds an entity for each table that the plan's endpoints reach. Each entity is mapped to its real table with `ToTable`. The entities go in the folder `api/Api/Data`, one file each or beside the context, as the model writes them;
 - the EF Core provider's package, and the context's registration in `Program.cs`;
-- with `sample-seed`, the sample database, made at start-up from copies of the old application's schema and seed scripts.
+- with `sample-seed`, the sample database, made at start-up. It is made from copies of the old application's schema and seed scripts. When the old application keeps none, CodeLead writes them (see below).
+
+An old application whose data Entity Framework made often keeps no SQL script. Then CodeLead writes the two scripts itself, from the schema read from the code. `schema.sql` has a `CREATE TABLE` for each table, in SQLite's words. `seed.sql` has made-up rows, as [`codelead seed`](../cli/codelead-seed.md) writes them. CodeLead shows them and asks your yes first. With your yes, they go in the same folder, `SampleSeed`. A note there says that CodeLead wrote them (`made: "codelead"`). The plan's part `data-access` then no longer waits on a person. You can also give your own scripts there, or use a connection instead. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts).
 
 The copies live in the rebuild, in the API project's folder `SampleSeed`, so the new application builds without the old repository beside it. `codelead rebuild init` makes them. For a rebuild made before, CodeLead makes them when it composes `data-access`, and the part's landing commits them. A note beside them, `copied.json`, keeps where each came from and its hash. The copies keep the statements and leave the comments out. Some seeds write a password in clear text in a statement. Such a seed is not copied: the part waits, and its words say what a person must do. When the old script changes later, the plan says so:
 
@@ -672,6 +674,21 @@ Sometimes nothing planned has its needs met, and the planned parts wait on a par
 
 The run stops at the end of the plan, at a cap, when the file `.codelead/STOP` appears, or on Ctrl+C. The part that is running finishes first.
 
+### When no walk can run
+
+Some walks cannot run for a reason of the machine, not of a part. For example, the reset before the first journey fails, or the browser driver is missing. A server that does not start is not such a reason: the tree's code can be its cause. Then no part can be accepted. The run stops after that session, with its reason, and what it built so far is kept:
+
+<!-- described, not captured -->
+```output
+The run stops: no walk can run (walk failed): the reset before the journey clients-list failed (run.reset.command): node exited with 1: No note of the sample database's scripts at api/Api/SampleSeed/copied.json: nothing to put back. No part can be accepted until a walk runs: the run stops here, and what it built so far is kept.
+```
+
+The Rebuild stage then waits with the card "The rebuild run stopped: no walk can run". Its safe button is **Go on with what is built**. When the sample database has no scripts, the recommended button is **Write the sample database's scripts**. A walk that ran and failed on the part's own work is not such a stop: that is the part's judgement, as before.
+
+Before a run starts, the program also checks the rebuild's own ground. It checks the sample database's scripts and the parts that wait on what only a person can give. It runs the walk's reset once. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground).
+
+The run's builds reuse no MSBuild worker process: the run sets `MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_USE_MSBUILD_SERVER=0`, unless your machine sets them. A worker that lives on keeps the build's output pipes open, and with them the run's own process.
+
 > [!WARNING]
 > The run calls models for every part, and answers `Apply this patch?` itself. With a paid provider, every part costs money. The caps of a new rebuild are 12 parts, 20 US dollars and 480 minutes, with 8 repair rounds for each session. In an earlier rebuild of another application, one part cost about 0.55 US dollars to compose and accept.
 
@@ -800,6 +817,8 @@ parked after 1 attempt that did not land (the last: ev-<ID>, the model found not
 ```
 
 ### Reopen a part
+
+In the [Modernize wizard](../extension/modernize-wizard.md#5-rebuild), each part that waits on you has a button, such as **Reopen shell:menu**. It asks for your reason, then runs [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md) in the old application's folder. It does what the chat's line below does, and you need no chat. While a run goes on, the run takes the part again at its next part.
 
 Sometimes you want a part composed again, although it holds work already. For example, its request was composed from an older reading of the System Model, and the plan warns with `composed-older-reading`. Reopen the part, with your reason:
 
