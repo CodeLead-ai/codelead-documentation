@@ -19,7 +19,7 @@ date: 2026-11-20
 ## Synopsis
 
 ```console
-codelead board set <ID>... --as <PARTICIPANT> [--title <TEXT>] [--body <MARKDOWN> | --body-file <PATH>] [--type <TYPE>] [--tag <TAG>]... [--untag <TAG>]... [--relate <KIND:ID>]... [--unrelate <KIND:ID>]... [--attach <PATH[:LINES]>]... [--status <TEXT>] [--color <HEX|NAME|none>] [--field <NAME=VALUE>]... [--unset-field <NAME>]... [--if-updated <TIME>] [--rewrite-paths] [--board <DIR>] [--json]
+codelead board set <ID>... --as <PARTICIPANT> [--title <TEXT>] [--body <MARKDOWN> | --body-file <PATH>] [--type <TYPE>] [--tag <TAG>]... [--untag <TAG>]... [--relate <KIND:ID>]... [--unrelate <KIND:ID>]... [--attach <PATH[:LINES]>]... [--copy] [--large] [--detach <PATH[:LINES]>]... [--status <TEXT>] [--color <HEX|NAME|none>] [--field <NAME=VALUE>]... [--unset-field <NAME>]... [--if-updated <TIME>] [--rewrite-paths] [--board <DIR>] [--json]
 codelead board set -h|--help
 ```
 
@@ -43,6 +43,10 @@ The person records a decision with `--field decided=<option>`. The board adds wh
 ### Attachments
 
 `--attach` adds a path to the card's attachments, with lines when needed: `webapp/Controllers/OrdersController.cs:10-40`. A file of another repository of the workspace is `<repository>:<path>`. The board does not check that the file exists. A path that is attached already is not added again.
+
+An attachment is a link by default: the card keeps the path, not the file. Add `--copy` to copy the file into the board instead, under `attachments/<id>/`. The copy is committed with the board, so another machine has it too. A copy is at most 25 MB. A copy of 5 MB or more needs `--large` as well. A text file is checked for secrets before it is copied.
+
+`--detach` takes an attachment off the card. Name it as the card keeps it. When the attachment is a copy in the board, the copy is removed with it. A link's own file is never touched.
 
 ### Colours
 
@@ -99,6 +103,18 @@ The commands refuse three changes by an agent, and write nothing: a decision (`d
 - **`--attach <PATH[:LINES]>`**
 
   Attaches a file, such as `docs/plan.md:40-60` or `<repository>:<path>`. Repeat it for several.
+
+- **`--copy`**
+
+  Copies each `--attach` file into the board, under `attachments/<id>/`, instead of linking to it. At most 25 MB. Give it with one card.
+
+- **`--large`**
+
+  Confirms a copy of 5 MB or more.
+
+- **`--detach <PATH[:LINES]>`**
+
+  Takes an attachment off, named as the card keeps it. A copy in the board is removed with it. Repeat it for several.
 
 - **`--status <TEXT>`**
 
@@ -267,7 +283,7 @@ The commands refuse three changes by an agent, and write nothing: a decision (`d
 
   ```output
   --title gives one card its title; give it with one id, not several.
-  set needs something to change: --title, --body, --body-file, --type, --tag, --untag, --relate, --unrelate, --attach, --status, --color, --field or --unset-field.
+  set needs something to change: --title, --body, --body-file, --type, --tag, --untag, --relate, --unrelate, --attach, --detach, --status, --color, --field or --unset-field.
   ```
 
 ## Exit codes
@@ -280,7 +296,7 @@ The commands refuse three changes by an agent, and write nothing: a decision (`d
 
 ## Files
 
-`set` changes each card's file in `items/` and appends `tag.added`, `tag.removed`, `relation.added`, `relation.removed`, `attachment.added` or `item.updated` to `events.jsonl`. See [Files and events](../files-and-events.md#every-event-kind).
+`set` changes each card's file in `items/` and appends `tag.added`, `tag.removed`, `relation.added`, `relation.removed`, `attachment.added`, `attachment.removed` or `item.updated` to `events.jsonl`. See [Files and events](../files-and-events.md#every-event-kind).
 
 ## See also
 

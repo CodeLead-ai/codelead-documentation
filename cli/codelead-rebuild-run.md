@@ -91,7 +91,51 @@ An accepted part whose own steps changed since its walk is a note too. The run j
 Note: <PART_ID> is accepted before, its steps changed since (<RECORD>): the run judges it again by itself, with no model call, before anything that needs it; if its own steps fail, it is planned again, to be revised in place.
 ```
 
-A part that the run judges again by itself is said as `<PART_ID> (<TITLE>), part <N> of <M>: judged again by itself, with no model call (…).` The run never makes the same judgement twice. When the plan asks for it again, the part is passed by for the rest of the run, and listed for a person.
+A part that the run judges again by itself is said as `<PART_ID> (<TITLE>), part <N> of <M>: judged again by itself, with no model call (…).` The run never makes the same judgement twice. When the plan asks for it again, the part is set aside for the rest of the run, and listed for a person.
+
+### A part set aside
+
+Sometimes a part's session writes no record about it, or the session refuses. Then the run sets the part aside for the rest of the run, and goes on. The reason is the refusal's own words, never the session's last line:
+
+<!-- described, not captured -->
+```output
+… shell:menu: set aside (0.2 min): the project could not be read Nothing is needed from you now: the run passed it by for the rest of this run, and the next run takes it again.
+```
+
+Only the run can settle such a part. The run's summary lists it under **Set aside by the run**, not under the asks.
+
+A part set aside is yours in these cases. Then it is an ask, with its ways on the page:
+
+- **Its reason names what you decide**, such as reopening it.
+- **Changes CodeLead has no record of making** are in the rebuild folder, such as an edit of yours. CodeLead checks a finished part again only on code that is saved in a commit, so the part waits on them. The run asks you once, for every part that waits: **Leave them as they are**, **Commit them as they are**, or **Stop the run**. Meanwhile it goes on with the parts that do not need them. It takes your answer at its next part. **Commit them as they are** commits only the files that the ask showed. A change made after the ask is not committed: it stays an open ask.
+- **CodeLead could not save the run's work as a commit**, for example because a pre-commit hook of the rebuild refused it. The ask says what to fix, and where: in the rebuild folder. The next run then commits it and checks these parts again. Then come git's own words, quoted.
+- **The run is set not to save its work as commits**, because the run profile or the machine sets `CODELEAD_CHECKPOINT_COMMITS` to another value than `1`. The ask says where that setting is.
+- **The run before set the same part aside for the same cause.** The ask says how many runs in a row: `set aside in 2 runs in a row, for the same cause: …`. A part is never set aside a third time without a word to you. The count goes back to the last run that took the part. A run in between that did not take it does not end the count.
+
+The two asks about commits have **Let the run go on** as their first way, recommended. Nothing changes, the run goes on, and the parts wait for the next run. The ask is not raised again in that run: its parts show as set aside, with the reason. **Stop the run** is the other way.
+
+### Each landing is committed
+
+The run commits each part when it lands: only the files that its patches changed or created, and CodeLead's own records. A repair round after the landing commits every file that the part's patches changed since its last commit. So a round whose commit failed is not lost: the next round's commit holds its files too. When the run cannot tell those files, it commits nothing, and one line says so. It never commits the whole folder.
+
+A file of yours in the folder is never in such a commit, and it does not stop the commit. A file that `.gitignore` ignores is never forced into a commit: it may hold a secret. A file inside a repository of its own in the folder cannot be committed. Both are named in one line. When git refuses the commit, for example a pre-commit hook, its words are said, and your staged files stay as they were.
+
+git commits a file whole. You may have edited a file and not committed the edit. When a part then changes that same file, your edit goes into the part's commit. The run names the file in one line, in the commit's message, and in the part's evidence record (`edits_before`):
+
+<!-- described, not captured -->
+```output
+Committed together with edits that were already in it, not yet committed: web/src/App.tsx.
+```
+
+A record names a checkpoint commit only when its own round made that commit.
+
+The run sets `CODELEAD_CHECKPOINT_COMMITS=1` and `CODELEAD_CHECKPOINT_BRANCH=0` for itself, unless the machine or the run profile sets them. So the commits land on the branch that the rebuild is on. On a detached HEAD, the run says so in one line, because its commits then go on no branch.
+
+An older run left its landings uncommitted. Once the run has passed its checks and holds the clone, it commits them first, in one commit that names each part. Then it can judge them again by itself. See [A landing's commit](../modernization/rebuild.md#a-landings-commit).
+
+### The states of a part
+
+The run says each part's state with one plain word: `accepted`, `present`, `landed`, `waiting`, `parked`, `not accepted`, `set aside` or `not settled`. The lines, the summary and the wizard's card use the same word. See [The states of a part](../reference/modernization-state-file.md#the-states-of-a-part).
 
 The run judges a part again by itself in these cases:
 
@@ -254,7 +298,7 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
 |---|---|
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest and the run profile. |
 | `docs/codelead/rebuild/rebuild-plan.json`, `.md` | Reads the plan, and writes the claims and the parts' states. |
-| `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome, its cost, and the accepted parts whose work no longer holds in the code. |
+| `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome and its state's word, its cost, the asks for a person, the parts set aside, and the accepted parts whose work no longer holds in the code. It is written each time a part's session ends, never while a part is in work. |
 | `.codelead/STOP` | Stops the run after the part that is running when this file appears. The run removes it. |
 | `.codelead/evidence/ev-*.json` | Each part's session writes its evidence records. |
 | `docs/codelead/parity/` | The walks write their reports here. |

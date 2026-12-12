@@ -204,7 +204,9 @@ Read a chain from its last record back along `follows`. The last record says how
 | `model_unreachable` | object | A model call that never got an answer: `call`, `role`, `provider` and `address`. |
 | `nothing_to_change` | object | A rebuild part's attempt that found nothing to change. Its patch check refused only an answer with no diff, or a patch that changes nothing. `no_op` and `no_diff` count them. `said` is the model's sentence that no change is needed, when it wrote one. The plan then judges the part by the walk of the tree as it stands. |
 | `conventions` | object | `conformance_warnings`, and `formatting`: the formatter that ran on apply, its `status` and its `files`. |
-| `checkpoint_commit` | string | The commit that holds the landing, when checkpoint commits are on. |
+| `checkpoint_commit` | string | The commit that holds the landing, when checkpoint commits are on. Only a commit that this record's own round made: a repair round whose commit failed names none, never the session's earlier commit. |
+| `landed_files` | object | Only on a rebuild part's landing that was not committed when it landed. Each file of the landing, with the hash of what it held then: every file that the part's patches changed since its last commit. A later commit of the landing takes a file only while it still holds that. A file changed since is someone else's, and is left out. When two landings name the same file, the newer one decides. |
+| `edits_before` | list | On a rebuild part's landing: the files that already held an edit nobody had committed when the part's first patch changed them. git commits a file whole, so the part's commit holds that edit too. The run says so in one line and in the commit's message. |
 | `checkpoint_branch` | string | The work branch of that commit, such as `codelead/…`. |
 
 Each repair round of `repair_rounds`:

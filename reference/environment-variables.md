@@ -137,8 +137,8 @@ A relative path is read from the project's folder. See [Files and folders](files
 | Variable | Values | What it does |
 |---|---|---|
 | `CODELEAD_SKIP_PREFLIGHT` | `1` | `/implement` goes from the request straight to the patch call. |
-| `CODELEAD_CHECKPOINT_COMMITS` | `1` | Commits each landed increment. The commit message starts with `codelead: /implement`. |
-| `CODELEAD_CHECKPOINT_BRANCH` | `0` | With checkpoint commits on, commits on the current branch. By default the commit lands on a `codelead/…` work branch. |
+| `CODELEAD_CHECKPOINT_COMMITS` | `1` | Commits each landed increment. The commit message starts with `codelead: /implement`. [`codelead rebuild run`](../cli/codelead-rebuild-run.md#each-landing-is-committed) sets it for itself when neither the machine nor the run profile sets it. |
+| `CODELEAD_CHECKPOINT_BRANCH` | `0` | With checkpoint commits on, commits on the current branch. By default the commit lands on a `codelead/…` work branch. `codelead rebuild run` sets `0` for itself when neither the machine nor the run profile sets it. |
 | `CODELEAD_EDIT_FORMAT` | `search_replace` | Asks the model for search and replace blocks in place of a unified diff. |
 | `CODELEAD_WHOLE_FILE_SMALL` | `1` | Lets the model write a small file whole. |
 | `CODELEAD_FORMAT_ON_APPLY` | `0` | Stops the repository's formatter from running on the files that a patch changed. |

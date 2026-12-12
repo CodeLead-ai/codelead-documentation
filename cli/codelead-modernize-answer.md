@@ -47,11 +47,15 @@ The program takes sixteen keys, from one table:
 | `blockedParts` | stored | `go-on` | | When parts of the rebuild wait on what only a person can give, and you want the rest built. |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
+| `rebuildChanges` | act | `commit` or `leave` | | Only while the card of Build and verify asks about changes CodeLead has no record of making in the rebuild folder. Given alone. |
+| `rebuildGoOn` | act | `commit-failed` or `commits-off` | | Only while the card of Build and verify asks about the run's commits: CodeLead could not save the run's work as a commit, or the run is set not to. Given alone. |
 | `gateSetAside` | act | a reason | | Only while a stage waits or failed on a gate entry that could not be started, or that failed before any change. |
 
 - **A stored answer** is kept under `answers` in `.codelead/modernization.json`. You can give it at any time, whatever stage waits. A stage reads it when it runs.
 - **An act** acts on its stage, and is never kept. At any other time, it is refused.
   - `pins=enough` marks the Pin stage `done` with the coverage as it stands, and you go on.
+  - `rebuildChanges=commit` or `rebuildChanges=leave` answers the rebuild run's ask about changes CodeLead has no record of making. Nothing is committed by the answer itself. The run takes it at its next part, or the next run takes it before its first part. When the stage reads `running` but no run is alive behind it, the words say that the next run takes it. `commit` commits exactly the files the ask showed when you answered, as they are then, and the parts that waited on them are checked again. A change made after the ask is not committed: it stays an open ask. `leave` keeps them as they are, and those parts are set aside for the rest of the run. The ask leaves the card at once.
+  - `rebuildGoOn=commit-failed` or `rebuildGoOn=commits-off` is **Let the run go on**, for the rebuild run's ask of that kind. Nothing changes. The ask is not raised again in that run, and its parts are set aside with the reason. The next run checks them again.
   - `rebuild=enough` marks the Rebuild stage `done` with what is built, and you go on to the audit pack. The program's evidence record of the answer keeps what the stage waited for. The audit pack then lists each part that is not accepted, with the plan's reason. See [The rebuild as it stands](../modernization/audit-pack.md#the-rebuild-as-it-stands).
   - `gateSetAside=<reason>` sets aside, for the next run of that stage, the gate entry that its problem names. The stage's gate runs without it. The landing's evidence record keeps your reason, and the entry stays declared for later landings. For example: `codelead modernize answer gateSetAside=the scan runs on the release machine`, then `codelead modernize run in-place`.
 - **A decision on one finding** (`securityFix`, `securityOpen`) is kept on the Transform in place stage. You can give it at any time, except while that stage runs. See [Decide one finding](#decide-one-finding).

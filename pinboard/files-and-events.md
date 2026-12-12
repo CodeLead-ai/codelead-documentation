@@ -32,6 +32,9 @@ docs/codelead/board/
     0001-show-the-stock-on-the-order-form.md
     0002-must-a-client-see-the-orders-of-other.md
     …
+  attachments/          copies of attached files, when a card has one
+    0001/
+      order-form.png
   cursors/              not in git
     sam.json
     claude.json
@@ -186,7 +189,8 @@ Each line is one JSON object, with its keys in this order: `at`, `by`, `item`, `
 | `relation.removed` | `kind`, `to`. |
 | `tag.added` | `tag`. Also `rewritten`. |
 | `tag.removed` | `tag`. |
-| `attachment.added` | `path`, and `lines` when given. Also `rewritten`. |
+| `attachment.added` | `path`, and `lines` when given. Also `rewritten`. For a copy in the board: `copy: true` and the size. |
+| `attachment.removed` | `path`, and `lines` when given. |
 
 Real lines for a decision, a landing and a tag:
 

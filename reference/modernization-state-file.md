@@ -193,8 +193,9 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `details` | object | Only when the stage's last run left something its card needs. `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). `rebuild`, on the Build and verify stage: its last run's progress when the run ended. See [A rebuild run's progress](#a-rebuild-runs-progress). |
 | `securityDecisions` | list | The Transform in place stage only, once you fixed or left open a single finding: what you decided for each one. Kept across the stage's runs. See [A stage's card details](#a-stages-card-details). |
 | `progress` | object | The Build and verify stage only, while its run goes on. Gone when the stage ends. See [A rebuild run's progress](#a-rebuild-runs-progress). |
+| `earlierRuns` | object | Only while the stage runs, when earlier runs left outputs or evidence: `outputs` and `evidence`, how many of each list, from its start, are earlier runs'. A run adds its own only when it ends, so while it runs, all of them are earlier runs'. Gone when the stage ends. |
 
-`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside`, `details`, `securityDecisions` and `progress` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
+`coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside`, `details`, `securityDecisions`, `progress` and `earlierRuns` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
 
 ### Statuses
 
@@ -207,7 +208,7 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `failed` | The stage could not do its job. | Fix what `problem.reason` names, then run `problem.retry`, or skip the stage. |
 | `skipped` | The program went past the stage: you skipped it, or a stub stood in for it. | The program goes on. |
 
-A stage that starts again becomes `running`: its times reset, its problem and its skip fields go. Its earlier `outputs` and `evidence` are kept.
+A stage that starts again becomes `running`: its times reset, its problem and its skip fields go. Its earlier `outputs` and `evidence` are kept, and `earlierRuns` says how many of them there are. So a page never shows an earlier run's file or record as the running run's.
 
 ## The problem
 
@@ -452,13 +453,52 @@ While **Build and verify** runs, its stage has `progress`. The program writes it
 |---|---|
 | `at` | When it was written. |
 | `working` | The part in work: `part` (its id), `title`, `since`. Absent between parts. |
-| `parts` | `total`: the parts with work left when the run started. `taken`: the parts that the run has tried; the part in work counts once one of its sessions has ended, so it is never counted as tried and not accepted while its first session runs. `accepted`: of those taken, the parts accepted. `parked`: of those taken, the parts left for a person. |
-| `parked` | Each part left for a person, with its `reason`. |
+| `parts` | `total`: the parts with work left when the run started. `taken`: the parts that the run has tried; the part in work counts once one of its sessions has ended, so it is never counted as tried and not accepted while its first session runs. `accepted`: of those taken, the parts accepted. `parked`: of those taken, the parts left for a person. `setAside`: of those taken, the parts that only the run can settle. Absent when there are none. |
+| `parked` | Each part left for a person, with its `reason` and its `state` in one word (see [The states of a part](#the-states-of-a-part)). |
+| `setAside` | Each part that the run set aside, and that only the run can settle: `part`, `reason`, and `next`: "Nothing is needed from you now: the run passed it by for the rest of this run, and the next run takes it again." Never an ask. Absent when there are none. |
 | `sessions`, `calls` | The sessions and the model calls so far. |
 | `costUsd` | The cost so far, in dollars, when the calls are priced. |
-| `asks` | What waits on a person: `words`, and `ways` as the ways of a problem. A parked part, or one that landed and was not accepted, has **Reopen <part>**: `codelead modernize reopen <part> --reason`, with `needsReason`. See [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md). |
+| `byModel` | The calls and cost by model, the most calls first. Each has `label` (`local model`, `repair model`, …), `model`, `provider`, `where` (`local`, `remote` or `unknown`, as the configuration says), `calls`, `costUsd` (when the provider priced its calls), `costWords` and `roles`. `costWords` is `$1.07`, `no charge` for a local provider that reports no cost, or `cost not reported`. Each role has `role`, `roleNamed`, `calls` and `costUsd`. With `roleNamed: false`, the call named no role, and `role` is what it served, such as `preflight`. See [A model's cost](rebuild-run-summary.md#a-models-cost). |
+| `asks` | Only what a person can settle: `words`, `part`, `state`, `forYou: true`, `kind`, and `ways` as the ways of a problem. A parked part, or one that landed and was not accepted, has **Reopen <part>**: `codelead modernize reopen <part> --reason`, with `needsReason`. See [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md). An ask without `forYou` was written by an older CodeLead. See [The kinds of an ask](#the-kinds-of-an-ask). A parked part's ask also has `detail` (the gate's own last words), `record` (its last attempt's evidence record) and `advice` (two lines: is a reopen likely to help now, and is anything lost by waiting). Its `words` are one plain sentence by cause. See [A parked part's words](../modernization/rebuild.md#a-parked-parts-words). |
 | `report` | The run's live report, `run-report.html`, as the stage's outputs are written: relative to this folder, such as `../store-rebuild/.codelead/run-report.html`. |
+| `summaryFile` | This run's own summary, `.codelead/rebuild-run-<stamp>.md`, once it is written. The run writes it when a part's session ends. Never an earlier run's. |
+| `writtenWhen` | `part-start-and-end`: the run writes `progress` when a part starts and when a part's session ends, and its report and summary when a session ends. Nothing is written while a part is in work. So "updated 13 minutes ago", during a long part, is normal. |
 | `stopping` | `true` after `codelead modernize stop`, while the run finishes the part in work. The stage stays `running` until the run has stopped and ended it. |
+
+### The states of a part
+
+Each part that the run took has one state, said with one plain word. The run's lines, its summary (`word`), its report and `progress` use the same word.
+
+| Word | What it means | Waits on you? |
+|---|---|---|
+| `accepted` | A walk accepted it. | No. |
+| `present` | Nothing was to change, and the walk of the tree as it stands passes its own steps. | No. |
+| `landed` | It landed, and no walk judged it yet. The run judges it again by itself once a walk can reach it. | No. |
+| `waiting` | It is accepted on what regresses. Its own steps wait on a page that another part builds. | No. |
+| `parked` | The run stopped trying it. You reopen it. | Yes: **Reopen**. |
+| `not accepted` | It landed, and its walk did not accept it after its repair rounds. You reopen it. | Yes: **Reopen**. |
+| `set aside` | The run passed it by for the rest of this run. The next run takes it again. | Only when only you can unblock it, or when the run before set it aside for the same cause. Then it is an ask, with its ways. |
+| `not settled` | The run stopped before it was settled. | No. |
+
+### The kinds of an ask
+
+| `kind` | When | Its other keys | Its ways |
+|---|---|---|---|
+| `parked`, `not-accepted`, `repairs-left`, `ladder-ask`, `set-aside` | One part waits on you. | | **Reopen <part>** |
+| `changes` | The rebuild folder holds changes CodeLead has no record of making, and parts wait on them. One ask a run, for every part. | `parts`, `files` | **Leave them as they are** (recommended), **Commit them as they are** (`codelead modernize answer rebuildChanges=leave` or `=commit`), **Stop the run** |
+| `commit-failed` | CodeLead could not save what an earlier landing left uncommitted as a commit. The words say what to fix and where, then quote git's own words, such as a pre-commit hook's. | `parts`, `files` | **Let the run go on** (recommended, `codelead modernize answer rebuildGoOn=commit-failed`), **Stop the run** |
+| `commits-off` | The run is set not to save its work as commits: the run profile or the machine sets `CODELEAD_CHECKPOINT_COMMITS` to another value than `1`. The words say where the setting is. | `parts`, `files` | **Let the run go on** (recommended, `codelead modernize answer rebuildGoOn=commits-off`), **Stop the run** |
+| `again` | The run before set the same part aside for the same cause. | `runs`: in how many runs in a row | **Reopen <part>**, **Stop the run** |
+
+Each way carries what it does, what it leaves and what you lose. An answer given while the run goes on is taken at its next part. The stage may read `running` with no run alive behind it. Then the answer is kept for the next run, which takes it before its first part. The words say so.
+
+The ways' own words:
+
+| Way | Does | Leaves | Loses |
+|---|---|---|---|
+| **Leave them as they are** | The run goes on over them: it builds the parts that do not need a check again; the parts that wait on them are set aside for the rest of this run | These changes as they are, uncommitted | The waiting parts are not checked again in this run; the next run asks again while the changes are there. If a part later changes one of these files, these changes go into that part's commit; the run names the file when it does. |
+| **Commit them as they are** | Commits exactly the files the ask showed, as they are, in one commit that says CodeLead has no record of making them; the run takes the answer at its next part and checks the waiting parts again. A change that is not in this list is not committed | Every other file as it is | Nothing: the files stay as they are; the commit only records them |
+| **Let the run go on** | Nothing changes: the run goes on, and these parts wait for the next run | Everything as it is | These parts are not checked again in this run |
 
 Example: the first part's session has ended, and one part is parked. A test's run wrote it; the way's words are shortened here.
 
@@ -466,20 +506,29 @@ Example: the first part's session has ended, and one part is parked. A test's ru
 ```json
 "progress": {
   "at": "2026-12-10T19:42:00.000Z",
-  "parts": { "total": 43, "taken": 3, "accepted": 1, "parked": 1 },
-  "parked": [{ "part": "shell:menu", "reason": "parked after 2 attempts that did not land" }],
+  "parts": { "total": 43, "taken": 4, "accepted": 1, "parked": 1, "setAside": 1 },
+  "parked": [{ "part": "shell:menu", "reason": "CodeLead could not read the model's answer for this part, twice in a row.", "state": "parked" }],
+  "setAside": [{ "part": "identity-seam", "reason": "The rebuild folder holds changes CodeLead has no record of making (notes.txt). … You chose to leave those changes as they are.", "next": "Nothing is needed from you now: the run passed it by for the rest of this run, and the next run takes it again." }],
   "sessions": 5,
   "calls": 15,
   "costUsd": 0.2311,
   "asks": [
-    { "words": "shell:menu: parked after 2 attempts that did not land",
+    { "words": "shell:menu: CodeLead could not read the model's answer for this part, twice in a row.", "part": "shell:menu", "state": "parked", "forYou": true, "kind": "parked",
+      "detail": "the patch check refused the same change twice: CodeLead file marker <<<FILE path=\"web/src/App.tsx\" … cannot be read: …",
+      "record": "ev-20261210194100-x2k9qa",
+      "advice": [
+        "Trying again now will likely end the same way: the same model wrote an answer CodeLead could not read, twice. What would change that: a newer CodeLead, another model on the repair row, or a change to the plan.",
+        "Nothing is lost by waiting: the part stays as it is. 3 parts that need it wait with it."
+      ],
       "ways": [{ "command": "codelead modernize reopen shell:menu --reason", "label": "Reopen shell:menu", "does": "Plans shell:menu again with your reason …", "leaves": "…", "loses": "…", "needsReason": true }] }
   ],
-  "report": "../store-rebuild/.codelead/run-report.html"
+  "report": "../store-rebuild/.codelead/run-report.html",
+  "summaryFile": "../store-rebuild/.codelead/rebuild-run-20261210T184535Z.md",
+  "writtenWhen": "part-start-and-end"
 }
 ```
 
-When the stage ends, `progress` goes. Its last copy stays on the stage as `details.rebuild`, without `working` and `stopping`. So the card can still show the parts, the parked ones, the cost and the report.
+When the stage ends, `progress` goes. Its last copy stays on the stage as `details.rebuild`, without `working`, `writtenWhen` and `stopping`. So the card can still show the parts, the parked ones, the cost and the report.
 
 ## Answers
 
@@ -505,6 +554,8 @@ When the stage ends, `progress` goes. Its last copy stays on the stage as `detai
 | `blockedParts` | stored, once given | `go-on` | Parts of the rebuild wait on what only a person can give: the rebuild builds the parts that do not wait on it. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
+| `rebuildChanges` | act | `commit` or `leave` | The answer to the rebuild run's ask of kind `changes`. It is written for the run, which takes it at its next part (or for the next run, before its first part). The answer keeps the files that the ask showed: `commit` commits only those. The ask leaves the card at once. |
+| `rebuildGoOn` | act | `commit-failed` or `commits-off` | **Let the run go on**, for the rebuild run's ask of that kind. Nothing changes; the ask is not raised again in that run, and its parts are set aside with the reason. Taken as `rebuildChanges` is. |
 | `gateSetAside` | act | a reason | Sets aside, for the next run of a stage, the gate entry that the stage's problem names (`gateEntry`). The stage's gate runs without it, and the landing's evidence record keeps your reason. Taken only while a stage waits or failed on such an entry. |
 
 An answer that the program always writes is `null` until you give it. An optional one appears only once given.

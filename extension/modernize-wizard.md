@@ -272,11 +272,23 @@ The button **Use the old application's model settings** runs `codelead modernize
 
 ### The rebuild's own ground
 
-The program checks three things of the rebuild itself. It checks them at the end of **Initialize the rebuild**, and again before **Build and verify** makes any model call. A rebuild that cannot succeed is not run for hours.
+The program checks these things of the rebuild itself. It checks them at the end of **Initialize the rebuild**, and again before **Build and verify** makes any model call. A rebuild that cannot succeed is not run for hours.
 
-1. **The sample database's scripts**, with `database=sample-seed`. See [The sample database's scripts](#the-sample-databases-scripts).
-2. **No part waits on what only a person can give.** For example, 20 endpoints need the part `data-access`. It is blocked: the old database is SQL Server, and a sample database is a SQLite file. The program asks one question, with two answers: **Build the parts that do not wait on it**, or **Stop here: nothing is built**. The first answer is kept as `blockedParts=go-on`.
-3. **The walk's reset runs.** The program runs the reset once, the same command that the walk runs before every journey. When it fails, the stage waits. The card's title is "The rebuild cannot be judged", and its reason names the real fault. For example:
+1. **The rebuild's own changes are committed.** An older run could leave its landings uncommitted. The program commits them first, their files alone, and says so in one line. A change CodeLead has no record of making, such as an edit of yours, is never committed on its own. CodeLead checks a finished part again only on code that is saved in a commit. So the program asks you one question about it, with three buttons:
+
+   | Button | What it does | What it leaves | What you lose |
+   |---|---|---|---|
+   | **Leave them as they are** (recommended) | The stage goes on over them. | These changes, uncommitted. | A part that the run would check again waits until they are committed or gone. The next run asks again. If a part later changes one of these files, these changes go into that part's commit; the run names the file when it does. |
+   | **Commit them as they are** | Commits exactly these files, in one commit, then the stage goes on. | Every other file as it is. | Nothing: the files stay as they are. |
+   | **Stop here: nothing was changed** | Ends the run before any model call. | Nothing is changed. The stage waits with its card. | |
+
+   **Leave them as they are** is kept for the run: it does not ask again. An answer you gave on the card, and that no run has taken yet, is not asked again either. An unattended program does not ask here. It leaves them as they are, and says so in one line. When a part waits on them later, the run asks you once, on the card of **Build and verify**. Its ways are the same, with **Stop the run** in place of **Stop here**. It takes your answer at its next part.
+
+   When the run cannot save its work as a commit, or is set not to, the card asks you too. Its first button is **Let the run go on** (recommended): nothing changes, and those parts wait for the next run. See [A part set aside](../cli/codelead-rebuild-run.md#a-part-set-aside).
+
+2. **The sample database's scripts**, with `database=sample-seed`. See [The sample database's scripts](#the-sample-databases-scripts).
+3. **No part waits on what only a person can give.** For example, 20 endpoints need the part `data-access`. It is blocked: the old database is SQL Server, and a sample database is a SQLite file. The program asks one question, with two answers: **Build the parts that do not wait on it**, or **Stop here: nothing is built**. The first answer is kept as `blockedParts=go-on`.
+4. **The walk's reset runs.** The program runs the reset once, the same command that the walk runs before every journey. When it fails, the stage waits. The card's title is "The rebuild cannot be judged", and its reason names the real fault. For example:
 
 ```output
 The rebuild cannot be judged: the reset before each journey fails: node scripts/reset-sample-seed.mjs: node exited with 1: … No walk can run, so no part could be accepted. Nothing was built.

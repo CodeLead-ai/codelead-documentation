@@ -261,7 +261,7 @@ What [`codelead rebuild run`](../cli/codelead-rebuild-run.md) reads. Every key i
 | `maxParts` | whole number, 1 to 500 | The most parts that the run takes. |
 | `maxCostUsd` | number above 0, at most 1000 | The most that the run's model calls may cost, in dollars, where the provider prices its calls. A local model costs nothing here. |
 | `maxMinutes` | whole number, 1 to 10080 | The longest that the run may go on. |
-| `cleanTree` | boolean | `true` refuses to start on a tree with uncommitted changes to its code. |
+| `cleanTree` | boolean | `true` refuses to start on a tree with uncommitted changes to its code. What an earlier run landed and left uncommitted is the run's own: the run commits it first, when its commits are on. With its commits off, the run is refused at its checks. When that commit fails, or the tree still holds changes after it, the run stops before any model call (`tree-not-clean`). |
 | `repairsPerSession` | whole number, 0 to 20 | The most repair rounds that one session takes. The default is 8. |
 | `credentials` | string | The file that the walk reads the accounts' passwords from, outside the repository. `~/` is your home folder. |
 | `env` | object | CodeLead's own switches for the run, `CODELEAD_*` names only. A name that holds `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY` or `PRIVATE` is refused, because the profile is committed. |

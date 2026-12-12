@@ -502,7 +502,42 @@ The sample database file itself, such as `api/Api/sample-seed.db`, is never trac
 Note: The sample database api/Api/sample-seed.db was tracked, and every walk changes it (its journeys write, and the day reset puts the seed back before each one): CodeLead ignores it in .gitignore and took api/Api/sample-seed.db out of the index, in a commit of its own (…); the file on disk stays.
 ```
 
+#### A landing's commit
+
 A part's landing commits what its patches changed or created, and CodeLead's own files, and nothing else. A file that the gate made, such as a test run's results, is left out of the commit. The line names it: `Left out of the commit: api/Api.Tests/TestResults, which the gate made (not the patch's): …`.
+
+`codelead rebuild run` commits each landing when it lands. You do not need to set anything: the run turns this on for itself, unless the machine or the run profile sets `CODELEAD_CHECKPOINT_COMMITS`. The commit is on the branch that the rebuild is on. A file of yours in the rebuild folder is never in it, and does not stop it. A repair round after the landing commits every file that the part's patches changed since its last commit, never the whole folder. So a round whose commit failed is not lost: the next round's commit holds its files too. An evidence record names a checkpoint commit only when its own round made that commit.
+
+git commits a file whole. You may have edited a file and not committed the edit. When a part then changes that same file, your edit goes into the part's commit. The run says so, in its line, in the commit's message, and in the part's evidence record (`edits_before`):
+
+<!-- described, not captured -->
+```output
+Committed together with edits that were already in it, not yet committed: web/src/App.tsx.
+```
+
+An older run did not commit its landings. The next run commits them once it has passed its checks and holds the clone, before its first part, in one commit of CodeLead's. The commit names each part. It holds what each landing's own commit would have held:
+
+- its patches' files;
+- the lock files its install rewrote;
+- the files CodeLead wrote for it;
+- CodeLead's records.
+
+One line says so:
+
+<!-- described, not captured -->
+```output
+Note: Committed what an earlier run landed and left uncommitted: identity-seam, home.about:endpoint (36 files, commit 5e1a2b3, as the folder holds them now: no record says what they held when they landed). CodeLead checks a finished part again only on code that is saved in a commit.
+```
+
+The records of an older run do not keep what each file held when it landed. So those files are committed as the folder holds them now, and the line and the commit's message say so. A landing recorded since keeps it: a file that you changed after it landed is then left out, and named. When two landings name the same file, the newer one decides: a later repair round of a part landed over the earlier one.
+
+Once committed, a landing stays settled. A later edit of its files is a change CodeLead has no record of making: it is never committed under the landing's name.
+
+CodeLead checks a finished part again only on code that is saved in a commit. So the run can then check again, by itself, a part that landed in the older run and that no walk judged. It never tells you to commit or discard what CodeLead itself made.
+
+A change CodeLead has no record of making, such as an edit of yours, is never committed by CodeLead on its own. Before **Build and verify**, in approve mode, the program asks you about it on the page. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). When nothing was answered, a part that the run would check again may wait on such a change. Then the run asks you once, on the page: leave them, commit exactly them as they are, or stop. See [A part set aside](../cli/codelead-rebuild-run.md#a-part-set-aside).
+
+If you leave them, and a part later changes one of these files, these changes go into that part's commit. The run names the file when it does.
 
 A lock file is the one exception. When the patch changes a `package.json`, the gate runs `npm install`, which rewrites the lock file beside it. That lock file belongs to the landing, so it is committed with it. CodeLead commits it only when git tracks it and the install rewrote it. The line says so:
 
@@ -815,6 +850,30 @@ The plan then judges the part by the stored walk of the tree as it stands, with 
 ```output
 parked after 1 attempt that did not land (the last: ev-<ID>, the model found nothing to change ("…both files already satisfy every requirement…"), and the walk of the tree as it stands (<TIME>) does not pass its own step: products.create-post-5 fails (on /products/index, expected ^/products/create$ (clicked "Add the product"))): a later rule or a person reopens it
 ```
+
+#### A parked part's words
+
+The line above is the plan's own: its table and the run's lines keep it whole. On the page, and in the ask of the run's summary, a parked part says what happened in one plain sentence first. It never shows a model's raw output, or an evidence id, in that sentence. By its cause:
+
+| Cause | The sentence |
+|---|---|
+| The check could not read the model's answer, the same way twice | CodeLead could not read the model's answer for this part, twice in a row. |
+| The check refused the same change twice | The check refused the same change twice. |
+| The change did nothing, twice | The change did nothing, twice. |
+| The model found nothing to change | The model found nothing to change in this part. |
+| Its build or tests failed | Its build or tests failed, 3 attempts in a row. |
+| The check refused its change | The check refused its change, 3 attempts in a row. |
+| A block could not be placed | CodeLead could not place its change in the files, 3 attempts in a row. |
+| Nothing more is known | Its 3 attempts did not land. |
+
+The gate's own last words are kept beside it, as `detail`, and the last attempt's record as `record`. The page folds them behind **Details**.
+
+Two lines of advice follow, as `advice`:
+
+- **Is a reopen likely to help now?** The last two attempts may have ended the same way, with the same model. Then the line says so, for example: `Trying again now will likely end the same way: the same model wrote an answer CodeLead could not read, twice`. It also says what would change that: a newer CodeLead, another model on the repair row, or a change to the plan.
+- **Is anything lost by waiting?** `Nothing is lost by waiting: the part stays as it is. 3 parts that need it wait with it.` The count is of the parts whose need this part provides. It is left out when it cannot be counted.
+
+The ask's **Reopen** button says what a reopen does, leaves and loses.
 
 ### Reopen a part
 

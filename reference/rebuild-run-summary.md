@@ -58,14 +58,21 @@ A part its walk accepted whose endpoint, screen's route or tests are no longer i
 
 None.
 
-## Cost per rung
+## Cost by model
 
-| Rung | Calls | Priced | Prompt tokens | Completion tokens | Cost |
+- local model qwen/qwen3.6-35b-a3b (lmstudio): 22 calls, no charge. By role: architect 13, preflight 9.
+- repair model anthropic/claude-sonnet-4.5 (openrouter): 9 calls, $1.07. By role: repair 9.
+
+## Cost per rung of the model ladder
+
+A rung is a step of the model ladder: compose, the repair rung, intervene. A repair round inside a session is counted in that session's row; the column "Of them, repair rounds" counts those calls apart.
+
+| Rung of the ladder | Calls | Of them, repair rounds | Priced | Prompt tokens | Completion tokens | Cost |
 …
 
 ## Parts
 
-| Part | Outcome | Sessions | Repair rounds | Interventions | Minutes | Cost | Compose / repair / intervene |
+| Part | Outcome | Sessions | Repair rounds | Interventions | Minutes | Cost | Compose / repair rung / intervene |
 …
 
 ## Sessions
@@ -146,6 +153,8 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `settings` | object | `ladder`, `repairsPerSession`, `cleanTree`, `env`, `reset`, `passwords`, `acceptance`: the run's settings, in words. Never a password. |
 | `totals` | object | The counts of the numbers table. |
 | `cost`, `costByRung` | object | The cost of all calls, and of each rung: `compose`, `repair`, `intervene`. |
+| `repairRoundsByRung` | object | Of each rung's calls, those of repair rounds inside a session: a repair round inside a compose session is counted in the `compose` row of `costByRung`, and here apart. Absent in an older summary. |
+| `costByModel` | list | The calls and cost by model, the most calls first. See [A model's cost](#a-models-cost). Absent in an older summary. |
 | `asks` | list | Every part that the run leaves for a person. |
 | `parts` | list | Each part that the run took. |
 | `sessions` | list | Each session. |
@@ -166,6 +175,19 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `pricedCalls` | The calls whose provider gives a price. A local model's calls are not priced. |
 | `promptTokens`, `completionTokens` | The tokens, as the provider counted them. |
 | `costUsd` | The cost in dollars of the priced calls. |
+
+### A model's cost
+
+| Key | What it holds |
+|---|---|
+| `label` | `local model`, `remote model`, or `<role> model` for a remote model whose calls all served one role, such as `repair model`. `model` when the configuration does not say where it is. |
+| `model` | The model as the call named it: the configuration's model for its role. `model not recorded` when the call named none. |
+| `provider` | The provider as the configuration names it, such as `lmstudio` or `openrouter`. |
+| `where` | `local` or `remote`, as the configuration says (`providers.<name>.isRemote`). It is never guessed from a name. `unknown` when the configuration does not say. |
+| `calls`, `pricedCalls`, `promptTokens`, `completionTokens`, `costUsd` | As in a cost. |
+| `costWords` | The cost in words: `$1.07` when the provider priced the calls. `no charge` only for a local provider that reports no cost. Otherwise `cost not reported`. |
+| `words` | One line, such as `local model qwen/qwen3.6-35b-a3b (lmstudio): 22 calls, no charge`. |
+| `roles` | Per role, in the order first seen: `role`, `roleNamed`, `calls`, `pricedCalls`, `costUsd`. `roleNamed` is `false` when the call named no role: `role` is then what the call served, such as `preflight`, or `role not recorded`. |
 
 ### A part
 
@@ -204,10 +226,13 @@ The outcomes of a part:
 | Key | What it holds |
 |---|---|
 | `part` | The part. |
-| `kind` | `ladder-ask`, `refused`, `repairs-left`, `parked` or `not-accepted`. |
+| `kind` | `ladder-ask`, `set-aside`, `repairs-left`, `parked`, `not-accepted`, `changes`, `commit-failed`, `commits-off` or `again`. A summary written by an older CodeLead may hold `refused`: it is read as a part set aside. |
+| `word` | The part's state in one plain word. |
 | `where` | Where the ask is: a card on the board, or a line of the plan. |
-| `why` | Why, in words. |
-| `record` | The evidence record of the ask, when there is one. |
+| `why` | Why, in words. For a `parked` part, one plain sentence by its cause, such as "CodeLead could not read the model's answer for this part, twice in a row." It never holds a model's raw output or an evidence id. |
+| `detail` | For a `parked` part: the gate's own last words, as the plan's table says them. The page folds them behind the person's words. |
+| `record` | The evidence record of the ask, when there is one. For a `parked` part, its last attempt's record. |
+| `advice` | For a `parked` part: two lines. Is a reopen likely to help now, and is anything lost by waiting. See [A parked part's words](../modernization/rebuild.md#a-parked-parts-words). |
 
 ### A session
 
@@ -238,6 +263,8 @@ The outcomes of a part:
 | `port-held` | Another process holds a server's port. | 1 |
 | `no-progress` | A session made no progress. | 1 |
 | `plan-refused`, `branch-refused` | The plan, or the lane's branch, was refused. | 1 |
+| `no-walk` | No walk can run, so no part can be accepted. What the run built so far is kept. | 1 |
+| `tree-not-clean` | The run profile asks for a clean tree (`run.unattended.cleanTree`), and the run could not make it clean: its commit of an earlier run's landings failed, or the tree still holds changes. The run stops before any model call. The words name what holds the tree, and the way out. | 1 |
 
 The caps stop the run between sessions: the session in flight always finishes. See [Run profile](run-profile.md#rununattended) and [Exit codes](exit-codes.md).
 
