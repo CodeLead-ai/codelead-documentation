@@ -276,6 +276,7 @@ A person on the wizard's page needs nothing from outside the page. So each probl
 | `recommended` | `true` on the way that CodeLead recommends, when there is one. |
 | `goOn` | Optional `true` when the way's last command runs a stage again. Keep both commands unchanged for older pages. A capable page appends `--go-on` to `then` if present, otherwise to `command`. It never appends it to the first command of a two-command way. After the final stage ends done, the next stages and their usual questions follow. |
 | `needsReason` | `true` on a skip: the page asks for a sentence and passes it after `--reason`. |
+| `reason` | With `needsReason`, optional: the sentence the page puts in the box first. The person may change it. A reopen of a part whose page lacks what another part's steps click carries one: what those steps click there. A page that does not read it asks for the sentence as before. |
 | `needsValue` | `{ "words", "choices" }`: the page asks for a value (one of `choices` when given) and adds it to the command's last word. |
 | `needsLimits` | `true` on **Go on with other limits…**: its command ends with the empty pairs `rebuildParts= rebuildHours= rebuildCost=`. The page shows its limits panel and fills each pair from it. |
 | `more` | `true` on a way that is neither the safe one nor the recommended one, on a card of Build and verify. The page may fold it under the others. |
@@ -516,7 +517,7 @@ Each step also has `since`, when it began. It may have `role` and `model`, `roun
 | `ready` | Of those left, the parts a run can take now. |
 | `parked` | Of those left, the parked parts. |
 | `waitingOnPerson` | Of those left, the other parts that wait on you. |
-| `waitingAfterRun` | While a run goes on: of those, the parts no button acts on now (no walk could judge it, it reads no data, its journey needs a correction). They wait for you after this run. Absent when there are none. |
+| `waitingAfterRun` | While a run goes on: of those, the parts no button acts on now (no walk could judge it, it reads no data, its journey needs a correction, or it waits on you to reopen another part whose page lacks what its steps click). They wait for you after this run. Absent when there are none. |
 | `waitingOnParts` | Of those left, the parts that wait on a part that is not built yet. |
 | `blocked` | Of those left, the parts that the plan's blockers hold. Absent when there are none. |
 | `setAside` | The parts this run set aside. Absent when there are none. |
@@ -578,6 +579,7 @@ Each part that the run took has one state, said with one plain word. The run's l
 | `commit-failed` | CodeLead could not save what an earlier landing left uncommitted as a commit. The words say what to fix and where, then quote git's own words, such as a pre-commit hook's. | `parts`, `files` | **Let the run go on** (recommended, `codelead modernize answer rebuildGoOn=commit-failed`), **Stop the run** |
 | `commits-off` | The run is set not to save its work as commits: the run profile or the machine sets `CODELEAD_CHECKPOINT_COMMITS` to another value than `1`. The words say where the setting is. | `parts`, `files` | **Let the run go on** (recommended, `codelead modernize answer rebuildGoOn=commits-off`), **Stop the run** |
 | `again` | The run before set the same part aside for the same cause. | `runs`: in how many runs in a row | **Reopen <part>**, **Stop the run** |
+| `reopen-page` | The part's own steps pass through another part's page, which stood and lacked what they click. Reopening this part does not help. | `detail` | **Reopen <the other part>**, with `reason` filled with what the steps click there |
 
 Each way carries what it does, what it leaves and what you lose. An answer given while the run goes on is taken at its next part. The stage may read `running` with no run alive behind it. Then the answer is kept for the next run, which takes it before its first part. The words say so.
 

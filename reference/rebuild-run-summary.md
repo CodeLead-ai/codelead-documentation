@@ -187,7 +187,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 
 ### totals
 
-`partsTaken`, `acceptedAtFirstWalk`, `acceptedAfterRepair`, `acceptedOnRepairRung`, `acceptedByIntervention`, `landedNotWalked`, `asks`, `unsettled`, `repairRounds`, `interventions`, `interventionsAccepted` and `sessions`. Each is a whole number. Two more keys are there only when the count is more than 0: `acceptedJudgedAgain` and `waitsOnPages`. Two more are there when the run accepted a part: `acceptedByOwnSteps` and `acceptedOnWhatRegresses`. `asks` counts this run's asks; `asksFromEarlierRuns` counts those an earlier run left, when there are any.
+`partsTaken`, `acceptedAtFirstWalk`, `acceptedAfterRepair`, `acceptedOnRepairRung`, `acceptedByIntervention`, `landedNotWalked`, `asks`, `unsettled`, `repairRounds`, `interventions`, `interventionsAccepted` and `sessions`. Each is a whole number. Two more keys are there only when the count is more than 0: `acceptedJudgedAgain` and `waitsOnPages`. Two more are there when the run accepted a part: `acceptedByOwnSteps` and `acceptedOnWhatRegresses`. `acceptedOnOwnOutcomes` is there when a part was accepted on what is its own. `asks` counts this run's asks; `asksFromEarlierRuns` counts those an earlier run left, when there are any.
 
 `asks` is the honest number of a run: every part that a person must look at.
 
@@ -222,7 +222,7 @@ The calls by model and by rung (`costByModel`, `costByRung`) also count a failed
 | `id`, `title`, `kind` | The part, as the plan names it, such as `clients.index:endpoint`. |
 | `outcome` | What the part came to. See below. |
 | `words` | The outcome in words. |
-| `acceptedBy` | For an accepted part: `own-steps`, or `what-regresses` when no step of the journeys covered its request. |
+| `acceptedBy` | For an accepted part: `own-steps`, or `what-regresses` when no step of the journeys covered its request. `own-outcomes` means its own steps passed on what is their own: outcomes on a page that no part of the plan builds were not counted. |
 | `state` | The part's state in the plan after the run: `planned`, `accepted`, `parked`, and so on. |
 | `sessions`, `repairRounds`, `interventions`, `minutes` | The counts for the part. |
 | `cost`, `costByRung` | Its cost, in all and by rung. |
@@ -239,7 +239,7 @@ The outcomes of a part:
 | `accepted-judged-again` | The run judged it again by itself, with no model call, and accepted it. Its walk had failed only on a step whose control is on another part's page, and that part was accepted since. |
 | `present-by-walk` | The model found nothing to change: the tree already held what the part asks for. The walk of the tree as it stands passed its own steps, so it is satisfied, with no landing. |
 | `landed-not-walked` | It landed, and no walk judged it. It is not finished. Its `words` say which steps of which part its own steps wait on. The run judges it again by itself once they pass. |
-| `waits-on-page` | It landed, and is accepted on what regresses. Its own steps wait on the page that another part builds. The run judges it again once that part is accepted. It is not an ask. |
+| `waits-on-page` | It landed, and is accepted on what regresses. Its own steps wait on the page that another part builds. The run judges it again once that part is accepted. It is not an ask, unless that part's page stood and lacked what the steps click. Then a person reopens that part, and the summary holds a `reopen-page` ask. |
 | `asked` | The ladder asked a person. |
 | `refused` | The composition was refused. The run passes the part by for the rest of the run. |
 | `repairs-left` | It landed, and its repair rounds were left when the session ended. |
@@ -252,7 +252,8 @@ The outcomes of a part:
 | Key | What it holds |
 |---|---|
 | `part` | The part. |
-| `kind` | `ladder-ask`, `set-aside`, `repairs-left`, `parked`, `not-accepted`, `changes`, `commit-failed`, `commits-off` or `again`. A summary written by an older CodeLead may hold `refused`: it is read as a part set aside. |
+| `kind` | `ladder-ask`, `set-aside`, `repairs-left`, `parked`, `not-accepted`, `changes`, `commit-failed`, `commits-off`, `again` or `reopen-page`. A summary written by an older CodeLead may hold `refused`: it is read as a part set aside. |
+| `reopen` | For `reopen-page`: each part to reopen, with `why` and `state`. The part's own steps pass through that part's page. The page stood (`state`: `accepted`, `satisfied` or `not-walked`) and lacked what the steps click. `why` says what it lacked. It is the reason that reopen is offered with. Reopening the waiting part does not help. |
 | `word` | The part's state in one plain word. |
 | `where` | Where the ask is: a card on the board, or a line of the plan. |
 | `why` | Why, in words. For a `parked` part, one plain sentence by its cause, such as "CodeLead could not read the model's answer for this part, twice in a row." It never holds a model's raw output or an evidence id. |

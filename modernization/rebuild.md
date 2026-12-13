@@ -212,7 +212,14 @@ landed (ev-<ID>), and its acceptance was not judged (own-steps-unreachable): its
 
 Such a part is not finished, and the run counts it as work left. Once the stored walk of the tree reaches its steps, the run judges it again by itself, with no model call. When the plan cannot tell which part owns the step, it says so. A page and a step follow one rule: a part that another part keeps from being judged waits on that part.
 
-When the plan cannot tell which page a step acts on, it warns with `step-page-unknown`. A title that names the control's place, or a `covers` list in the journey, settles it. See [Journeys format](../reference/journeys-format.md#steps).
+When the plan cannot tell which page a step acts on, it warns with `step-page-unknown`. Any of these settles it:
+
+- an `open` before the click;
+- a step before it that expects where it ends;
+- a title that names the control's place;
+- a `covers` list in the journey.
+
+See [Journeys format](../reference/journeys-format.md#steps).
 
 A step with no action of its own can never pass, when it expects to reach another page. The draft writes such a step only when it can name nothing that the walk can find. See [Steps a person completes](../reference/journeys-format.md#steps-a-person-completes). No part is judged on such a step:
 
@@ -220,6 +227,99 @@ A step with no action of its own can never pass, when it expects to reach anothe
 - The part's `Steps` line says `for a person to complete (no action of its own, not judged): <STEP>`.
 - A part that waits behind such a step says so, and names the way out.
 - A landed part whose walk failed only on such a step is judged again by the run itself, with no model call.
+
+#### The path of a step
+
+A link's text is often data. For example, the home page lists the latest orders. Each order number is a link to that order's details, written as `@Html.ActionLink(order.OrderNumber, "Details", "Orders", …)`. No old view writes "ORD-00004", so the old code cannot say where that link is. So the plan reads the step itself first:
+
+- A step starts on the address it opens. Without one, it starts where the step before it ended.
+- Each click happens on the page that the action before it reached.
+- The last click reaches the address that the step expects. A click in the middle can be learned from other steps. Such a step is by the same user, and does the same clicks from the same address. The click reaches the page where that step ends. Every such step must agree. When they disagree, the landing stays unknown.
+- A label of the old menu belongs to the menu. The menu is on every page.
+
+A step opens `/`, clicks "ORD-00004", and expects `/Orders/Details/4`. It passes through the home page. So the details screen needs the home screen, and the plan builds the home screen first.
+
+The plan reads the old views only when the path says nothing. When the two disagree, the plan follows the path and warns with `step-page-path`. When neither can place a click, it warns with `step-page-unknown`.
+
+#### When the walk stops on another part's page
+
+A failure is the part's own, unless two sides agree that it lies elsewhere:
+
+- the step's own path puts the click on a page that another part builds, and
+- the walk stood on that very page when the click found nothing.
+
+When both agree, no change to this part can fix the step. The acceptance line says that the step was not reached:
+
+<!-- described, not captured -->
+```output
+explore.visitor.orders-details-4.1 (not reached: nothing to click named "ORD-00004" on the home page, which another part builds and is not built yet: the home screen (/home/index, planned))
+```
+
+Any doubt keeps the failure the part's own, and it gets its repair rounds as before. Some examples:
+
+- The click is on the part's own page.
+- The walk stood somewhere else, for example because the part's page sent the visitor to `/`.
+- Several controls share the label, such as "Save changes" on two forms.
+- The label belongs to the old menu.
+- The link is written in a shared fragment, such as a partial view of recent orders. Another part may build that fragment.
+- The step passes in one walk after the change and fails in the other. It is flaky, and stays the part's own.
+- The two walks after the change stopped at different actions of the step. They disagree, so it stays the part's own.
+
+A failure that this change caused is always the part's own. The walk before the change tells, compared action by action with the walk after it. A step can click the same name twice, such as "More" and "More" again. Each `clicked "More"` in the walk's words counts one of them.
+
+The walk before got past the click when it went further than the walk after. The control was there before, so this change took it away. The part gets its repair rounds. Any of these shows it:
+
+- It passed the step.
+- Its words say it clicked that control, such as `(clicked "ORD-00004"; clicked "Edit order")`.
+- It failed at a later action of the step: a click, a field to fill, a choice, a drag.
+- It failed on a page that the step reaches only after that click.
+- It failed only on what the step expects.
+
+What else decides depends on the page's part:
+
+- **The page's part stands.** It is accepted, present in the code, or landed with no walk that judged it. A control missing there now is suspect. The failure lies elsewhere only when the walk before stopped at that same action on that same page. In every other case it is the part's own, with a repair round. This holds when the walk before passed or went further, and when its words do not say where it failed. It holds when the walk before did not run the step, and when there was no walk before.
+- **The page's part is not built yet, or not accepted.** Then the two sides decide. This holds when the walk before stopped at the same action or an earlier one. It also holds when its words do not say where, and when it did not run the step. Two cases differ:
+  - **There was no walk before.** The failure is still named as that part's, but a repair round is offered. Nothing shows what the change did.
+  - **That part's page is in the code, but not accepted yet.** The wait lasts until that part is accepted. Then the run judges this part again, and a failure that remains is its own.
+
+When the step was not reached, no repair round is offered. The part is accepted on what regresses, and it waits. The plan says:
+
+<!-- described, not captured -->
+```output
+accepted on what regresses (ev-<ID>): it waits on the home screen (/home/index, planned), which its steps pass through (its own steps explore.visitor.orders-details-4.1, …), with no repair round; walked once the home screen (/home/index) is accepted, when the run judges it again by itself
+```
+
+For a page that the step's path places, the plan waits only when the walk's judgement said so. A page that only the old views place still makes the part wait, as before this rule. Once the home screen is accepted, the run judges the waiting part again by itself, with no model call. When the plan drops the home screen later, the wait ends. The step is then no part's own, and the run judges the part again on the steps it has left.
+
+The page's part can stand and still lack what the step clicks. It may be accepted, present in the code, or landed with no walk that judged it. Then reopening the waiting part does not help. The part waits on you, not on the run:
+
+- The run takes neither part.
+- The plan's standing counts the part among those waiting on a person, never as ready.
+- The run's summary holds a `reopen-page` ask. The card offers **Reopen** for the page's part. The reason is filled in with what the steps click there, and you can change it.
+- The plan warns with `page-lacks` about the page's part, and names the command that reopens that part.
+- The run and the dry run say why they leave the part:
+
+<!-- described, not captured -->
+```output
+Not taken: orders.details:screen waits on a person: home.index:screen is accepted, and its page lacks what the own steps of orders.details:screen pass through: nothing to click named "ORD-00004" on the home page; reopening home.index:screen, not orders.details:screen, plans home.index:screen again with this reason, and the run composes its page again; orders.details:screen is judged again by itself once home.index:screen is accepted again: /modernize --transform T9 --reopen home.index:screen --reason "its page lacks what the own steps of orders.details:screen pass through: nothing to click named "ORD-00004" on the home page"
+```
+
+A reopen does not promise that the steps then pass. It plans the page's part again with the reason, and the run composes it again. Once you reopen the page's part, or it changes in any other way, the waiting part waits on it plainly. It is no longer your turn. When that part is accepted again, the run judges the waiting part again by itself.
+
+#### A page that no part builds
+
+Some pages have no part in the plan. For example, a decision replaces the old sign-in pages, so no part builds `/Account/Login`. A step can expect text that only such a page shows. No model can make that pass. The plan warns with `step-not-built`:
+
+<!-- described, not captured -->
+```output
+the menu of the shell …: its step explore.visitor.account-login.1 expects the Log in screen (/Account/Login), which no part of this plan builds (authentication is replaced by a decision): no model can make that pass, so it is not this part's own; the part is judged on the rest of the step (the control it clicks and the address it reaches). …
+```
+
+The walk then judges the part on the rest of the step. In this example, the menu's link must be there and must reach `/Account/Login`. The line says that the step passes on what is its own, and how many outcomes were not counted. It also lists what was set aside, under **Not this part's**. Some steps are no part's own step:
+
+- a step with nothing else of its own;
+- a step that clicks on such a page, even a menu's label;
+- a step that does nothing itself and expects to be at such a page.
 
 ### What the old shell shows
 

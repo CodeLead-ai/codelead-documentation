@@ -259,6 +259,8 @@ A limit's stop says which limit, in its own words:
 
 The dry run prints the same notes as the run, such as `Note: <PART_ID> is accepted no more …`. Its `First:` line names the part that the run takes first. A part that waits to be judged again by itself comes first.
 
+Some parts wait on you to reopen another part. Their steps pass through that part's page, which stands and lacks what the steps click. The dry run names each such part on a `Not taken:` line, with the part to reopen and the command, its reason filled in. A run that ends at the queue's end says the same, and its summary holds the part as a `reopen-page` ask. See [When the walk stops on another part's page](../modernization/rebuild.md#when-the-walk-stops-on-another-parts-page).
+
 > [!WARNING]
 > A real run calls models for each part. With a paid provider, keep a cost limit. Set it on the page, or with `--max-cost-usd` for one run.
 
