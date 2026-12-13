@@ -85,6 +85,7 @@ See [Record a journey](../analyst/record-a-journey.md).
 - **Rebuild folder** and **Template** are read only. The program fills them: `../<folder>-rebuild` and `dotnet-next-shadcn` by default.
 - **Identity**: **Keep** keeps the old application's accounts. **Drop** drops the sign-in. With **Keep**, no part of the rebuild's plan builds the directory that checks a password outside Development and the tests. The plan says so in a note, and a person adds it. See [The rebuild](../modernization/rebuild.md#the-manifest).
 - **Database**: a list. It holds `sample-seed`, and the names of the connection strings that CodeLead found in the old application. Under the list, the page says what each choice does. With `sample-seed`, the new API starts on a sample database that it makes and fills itself; the old database is not used or changed. With a connection's name, the new API reads the database through that connection string, which you give it yourself; CodeLead copies no connection string.
+- **Stronger model**, in approve mode: `source` (the old application's repair model, when it has one), `none`, or `<provider>:<model>`. See [The stronger model](#the-stronger-model). It is a setting of Build and verify, so it is answered in a command of its own: `codelead modernize answer rebuildStronger=<value>`.
 - **Save** runs `codelead modernize answer identity=<keep|drop> database=<name>`, then `codelead modernize next`.
 
 The program's own words say what each answer does, so you need nothing from outside the page. They are on the answer's way, in `needsValue.words` of the state file:
@@ -136,6 +137,8 @@ A run of **Build and verify** stops at the first of three limits: parts, hours a
 - **A change while it runs** counts from the next part. The part in work finishes as it is.
 
 The numbers of a new rebuild: all parts, 8 hours, $20 in paid calls. A rebuild made by an earlier CodeLead keeps its numbers.
+
+The panel shows the stronger model too, and you change it there. See [The stronger model](#the-stronger-model).
 
 When a limit stops the run, the card says which one, and gives the ways on as buttons:
 
@@ -329,6 +332,48 @@ Enter gives no answer, and neither does a closed input: the stage then waits wit
 
 The button **Use the old application's model settings** runs `codelead modernize answer rebuildModels=source`, then the stage again. See [`codelead modernize answer`](../cli/codelead-modernize-answer.md).
 
+### The stronger model
+
+Sometimes the first model cannot finish a part. The part parks after its tries, or its walk does not accept it after its repair rounds. A stronger model then takes it over by itself: 2 more tries, then one longer try with tools, at most $5. Only then is the part left for you. Without a stronger model, such a part waits for you, and so does every part that needs it.
+
+When the rebuild is set up, the program asks you once, on the page:
+
+"Which stronger model takes over a part the first model cannot finish?"
+
+A rebuild made by an earlier CodeLead with no stronger model gets the same question before its next run.
+
+| Answer | Does | Leaves | You lose |
+|---|---|---|---|
+| **Use** the old application's repair model (recommended) | Sets the old application's repair model as the rebuild's stronger model. | The first model and the rest of the rebuild's settings. | Paid calls for those parts, within the run's cost limit. A local model costs only its time. |
+| **Another model…** | You choose a provider of the rebuild's settings and one of its models. CodeLead checks that the model answers. | The first model and the rest of the rebuild's settings. | Paid calls for those parts, when the model is a remote one. |
+| **No stronger model** | The run uses the first model only. CodeLead does not ask again. | The rebuild's settings as they are. | A part that the first model cannot finish waits for you, and so does every part that needs it. |
+
+- **The default** is the repair model of the old application's settings. Its button names the provider and the model, so taking it is one click. When the old application has no repair model, nothing is recommended, and the card says why. When its repair model has the same name as the first model, on any provider, nothing is recommended either. Its button then says `(the same model as the first)`.
+- **A paid model** is said so. The card names the run's cost limit, which stops the run in any case.
+- **Never a key.** **Another model…** offers the providers that the settings already hold, with their key's state. When a key is not set, the card links to the Settings page. CodeLead then copies the key into the rebuild's git-ignored `.env`. No value is shown.
+- **The models to choose from.** Before the question, and before Build and verify's start question, CodeLead asks each provider for its list of models. It asks only a provider that needs no key, or whose key is set, and waits at most 15 seconds for each. The field then offers those models. When a provider gives no list, its line says so.
+- **With nobody to ask**, an unattended program takes the old application's repair model only on two conditions. First, the rebuild already calls it for its repair rounds, or it is local. Second, a cost limit is set, or it is local. Otherwise the rebuild has no stronger model, and one line says why. The stage is never held by it.
+- **When the stronger model does not answer**, the stage goes on without it, and one line says so. The run says the same: the stronger model is off for that run, and the next run checks it again.
+- **You can change it** with the limits, on Build and verify's card. A change counts from the next part.
+
+Some causes are never the part's:
+
+- changes in the rebuild folder that CodeLead has no record of making;
+- commits that fail, or are off;
+- a busy provider, or a model that refuses its calls.
+
+Such a cause never uses up the stronger model's tries, and never writes an ask about the part. The part stays on its model, and its cause's own card or wait covers it. Once the cause is gone, the run takes the part again on the same model. The next run does the same, whatever ended the run before.
+
+An intervention that a provider cuts short has spent what it used. The run takes it again once. If it is cut short again, the part is set aside for that run, and one line says why. The next run takes the same intervention again, or you take it from its card.
+
+When a rebuild gets a stronger model, its parts that landed with their repair rounds unused go to the stronger model first. The run says how many in one line, before it starts. For example: `3 parts that landed with repair rounds unused are now taken by the stronger model first.`
+
+While a part is on the stronger model, the running card says so. For example: `On the stronger model (remote-provider big-model): it parked on the first model.`
+
+The card also shows the calls and the cost of each model: the first model, the stronger model and the intervention. A local model that reports no cost says `no charge`, and a model that made no call says `not used`. Beside the cost limit, the card shows what the run paid, and the stronger model's share of it, such as `of which the stronger model: $2.28`.
+
+When the stronger model you chose does not answer, a parked part's card does not offer it again. Its advice says that the stronger model does not answer now, and that the next run checks it again.
+
 ### The rebuild's own ground
 
 The program checks these things of the rebuild itself. It checks them at the end of **Initialize the rebuild**, and again before **Build and verify** makes any model call. A rebuild that cannot succeed is not run for hours.
@@ -359,7 +404,9 @@ After a run that built parts, the card says first what that run built, and names
 2 parts accepted and 1 landed in the last run (12-12 06:26Z to 20:24Z), over 14 h 2 min. Then: the reset that runs before each journey did not finish: it was stopped after 120 seconds, 3 times. Its own words are under Details. No walk can run, so no part could be accepted. Nothing more was built: this check stops before any model call.
 ```
 
-The card of that run stays on the stage. Its `run` key says which run it is about.
+The card of that run stays on the stage. Its `run` key says which run it is about. The parts that the run left waiting for you are rows of this card, each with its **Reopen** button under **More**. They are never cards of their own above it.
+
+A reset that was stopped for taking too long most often passes the next time. Then **Run the reset again** is recommended: it makes no model call, so nothing is lost by trying. A reset that ended with its own error has no recommended way: its words, under Details, say what to put right.
 
 A run that finds out later that no walk can run stops at once, with what it built kept. Its card is titled "The rebuild run stopped: no walk can run". See [The rebuild](../modernization/rebuild.md#when-no-walk-can-run).
 

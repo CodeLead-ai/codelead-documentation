@@ -76,6 +76,8 @@ A rung is a step of the model ladder: compose, the repair rung, intervene. A rep
 | Rung of the ladder | Calls | Of them, repair rounds | Priced | Prompt tokens | Completion tokens | Cost |
 …
 
+With the ladder on, a last column, `Model`, names each rung's model: the first model, the stronger model, the intervention's.
+
 ## Parts
 
 | Part | Outcome | Sessions | Repair rounds | Interventions | Minutes | Cost | Compose / repair rung / intervene |
@@ -89,6 +91,9 @@ A rung is a step of the model ladder: compose, the repair rung, intervene. A rep
 ## Settings
 
 - Ladder: …
+  - First model (with its repair rounds): …
+  - Stronger model: …
+  - Intervention: …
 - Acceptance: …
 - The walk's passwords: …
 - The day reset: …
@@ -157,7 +162,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `afterRun` | object | What failed after the run, in the stage around it: its walk, parity or its report. `at` and `words`. The markdown says it under the stop, as **Then**. Absent when nothing failed after the run. |
 | `options` | object | The command's options: `lane`, `parts`, `until`, `maxParts`, `maxCostUsd`, `maxMinutes`, `untilFinished`, `scope`. `maxParts` may be `all`; `maxCostUsd` and `maxMinutes` may be `none`. |
 | `limits` | object | The limits in effect: `parts`, `minutes`, `costUsd` (a number, `all` or `none`), `untilFinished`, `fixed` (the limits that the command line fixed), `window` (`since`, `runs`, `paidUsdBefore`: the go-ahead that the time and the paid calls count from) and `changes` (each change the run took: `at`, `words`). Absent in an older summary. |
-| `paid` | object | The paid calls as the cost limit counts them: `usd`, `unpricedCalls` (paid calls that reported no cost) and `unpricedModels`. A local model's calls never count. Absent in an older summary. |
+| `paid` | object | The paid calls as the cost limit counts them: `usd`, `unpricedCalls` (paid calls that reported no cost) and `unpricedModels`. A local model's calls never count. `strongerUsd`: of them, the stronger model's and its intervention's, while the ladder is on. Absent in an older summary. |
 | `working` | object | While the run goes on, the part in work: `part`, `title`, `since` and `step`, as on the card. See [The step inside a part](modernization-state-file.md#the-step-inside-a-part). Absent between parts and once the run ended. |
 | `plan` | object | The whole plan as this summary was written: the same keys as the card's. See [The whole plan on the card](modernization-state-file.md#the-whole-plan-on-the-card). Absent in an older summary. |
 | `lanes` | list | The lanes that the run took, in order: `lane`, `parts`, `claimed`, `released`, `branch`, `from`. |
@@ -167,7 +172,9 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `waits` | list | Parts that still wait on a part of another lane: `part`, and `on` with each part, lane and state. |
 | `contractsBroken` | list | Every part that an evidence record accepted and whose endpoint, screen's route or tests are no longer in the code, as the run's last plan read it: `part`, `record` (the record that accepted it), `words`, and `by`, the part whose landing removed it, when the commits tell. Empty when every accepted part holds. The plan plans each one again. |
 | `reopened` | list | Every part that a person reopened, as the run's first plan and its last read them: `part`, `record` (the reopen), `at`, `reason`, `from` (the state before), `landing`, and `now`, where the part stands when the run ends. Present only when there is one. |
-| `settings` | object | `ladder`, `repairsPerSession`, `cleanTree`, `env`, `reset`, `passwords`, `acceptance`: the run's settings, in words. Never a password. |
+| `settings` | object | `ladder`, `repairsPerSession`, `cleanTree`, `env`, `reset`, `passwords`, `acceptance`: the run's settings, in words. Never a password. In `env`, a name that says it holds a secret (such as `…_KEY` or `…_TOKEN`) shows `<set>` or `<empty>`, never its value. With the ladder on, `rungs`: each rung (`compose`, `repair`, `intervene`) with its `model` and `words`. `ladderOff` (`model`, `why`) when the stronger model did not answer at the run's start, so the ladder is off for that run. `strongerSource` when no stronger model is chosen and the old application has a repair model: the card then offers **Use the stronger model**. A stronger model chosen that does not answer is never offered again: the parked part's advice says that it does not answer now. `landedFirst` (`count`, `words`): the parts that landed with their repair rounds unused, which the stronger model takes first in this run. See [Ladder words](#ladder-words). |
+| `ladderChanges` | list | Each change of the stronger model that the run took while it went on: `at`, `words`. Absent when there was none. |
+| `held` | list | The parts held on their model when the summary was written. A provider cut their last try short. The next run takes the same try again, whatever ended this run. Absent when there was none. |
 | `totals` | object | The counts of the numbers table. |
 | `cost`, `costByRung` | object | The cost of all calls, and of each rung: `compose`, `repair`, `intervene`. |
 | `repairRoundsByRung` | object | Of each rung's calls, those of repair rounds inside a session: a repair round inside a compose session is counted in the `compose` row of `costByRung`, and here apart. Absent in an older summary. |
@@ -268,6 +275,20 @@ The outcomes of a part:
 | `log` | The session's console, as a person would have read it. |
 | `sessionDir` | The session log's folder. |
 
+### Ladder words
+
+`settings.ladder` is the line after `Ladder:`. It has three forms:
+
+- **On**: `on. First model: lab-server coder-model; its repair rounds on remote-provider big-model. Stronger model: remote-provider big-model (the old application's repair model): 2 tries for a part the first model cannot finish, then one intervention on it (effort high; at most 40 turns, $5, 60 minutes), then a person`.
+- **Off**: `off: no stronger model. A part the first model cannot finish is left for a person, and so is every part that needs it`.
+- **Off for this run**: `off for this run: the stronger model (remote-provider big-model) does not answer (…). A part the first model cannot finish is left for a person; the next run checks the stronger model again`.
+
+When the stronger model takes a part, the run's line says so. For example: `taken by the stronger model (remote-provider big-model): it parked on the first model.`
+
+A summary that an older CodeLead wrote says the ladder in its own words.
+
+An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model and its intervention did, in a person's words. Its `detail` keeps the ladder's own first line. A cause of the tree, the commits or a model never makes such an ask. That cause's own ask covers the part, and the part keeps its place on the ladder.
+
 ## Stop reasons
 
 | `stopped.reason` | Meaning | Exit code |
@@ -326,6 +347,8 @@ A gap under 10 minutes can also be the clock set right by a time service. It is 
 ```output
 The clock jumped 3 minutes at 09:58Z: not counted.
 ```
+
+The time limit's words on the card say the sum. When it holds a jump of the clock and a standstill, they say both: `not counting 2 h 36 min the machine stood still or its clock jumped`.
 
 Each entry of `standstills` has `kind`: `standstill`, or `clock-jump` under 10 minutes. A line never names a time before the run's start.
 

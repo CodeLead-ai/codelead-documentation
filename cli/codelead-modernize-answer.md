@@ -49,6 +49,7 @@ The program takes twenty-two keys, from one table:
 | `rebuildParts` | setting | A whole number from 1 to 500, or `all` | `all` | At any time. See [Set Build and verify's limits](#set-build-and-verifys-limits). |
 | `rebuildHours` | setting | Hours from 0.25 (15 minutes) to 168, or `none` | `8` | At any time. |
 | `rebuildCost` | setting | Dollars from 1 to 1000, or `none` | `20` | At any time. |
+| `rebuildStronger` | setting | `source`, `none`, or `<provider>:<model>` | `source` when the old application has a repair model | At any time. See [Set Build and verify's stronger model](#set-build-and-verifys-stronger-model). |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
 | `rebuildChanges` | act | `commit` or `leave` | | Only while the card of Build and verify asks about changes CodeLead has no record of making in the rebuild folder. Given alone. |
@@ -63,7 +64,7 @@ The program takes twenty-two keys, from one table:
   - `rebuild=enough` marks the Rebuild stage `done` with what is built, and you go on to the audit pack. The program's evidence record of the answer keeps what the stage waited for. The audit pack then lists each part that is not accepted, with the plan's reason. See [The rebuild as it stands](../modernization/audit-pack.md#the-rebuild-as-it-stands).
   - `gateSetAside=<reason>` sets aside, for the next run of that stage, the gate entry that its problem names. The stage's gate runs without it. The landing's evidence record keeps your reason, and the entry stays declared for later landings. For example: `codelead modernize answer gateSetAside=the scan runs on the release machine`, then `codelead modernize run in-place`.
 - **A decision on one finding** (`securityFix`, `securityOpen`) is kept on the Transform in place stage. You can give it at any time, except while that stage runs. See [Decide one finding](#decide-one-finding).
-- **A setting** (`rebuildParts`, `rebuildHours`, `rebuildCost`) is written in the rebuild's settings. See [Set Build and verify's limits](#set-build-and-verifys-limits).
+- **A setting** (`rebuildParts`, `rebuildHours`, `rebuildCost`, `rebuildStronger`) is written in the rebuild's settings. See [Set Build and verify's limits](#set-build-and-verifys-limits).
 
 What the values mean:
 
@@ -110,6 +111,35 @@ The last line names the settings' file, for a reader of the terminal.
 A wrong value is refused with its words, such as `rebuildParts=0: a whole number of parts from 1 to 500, or all`. Nothing is recorded then.
 
 In the [Modernize wizard](../extension/modernize-wizard.md#build-and-verifys-limits), the limits are a panel on the card, so you do not type this.
+
+### Set Build and verify's stronger model
+
+The stronger model takes over a part that the first model cannot finish. You choose it with one answer:
+
+```console
+codelead modernize answer rebuildStronger=source
+```
+
+<!-- described, not captured -->
+```output
+Build and verify's stronger model is now remote-provider big-model (the old application's repair model). A run going on takes it at its next part.
+Saved in the rebuild's settings, and committed alone (…), with this machine's git user.
+File: docs/codelead/rebuild/rebuild.json.
+```
+
+- **`source`** is the old application's repair model. It is refused when the old application has none.
+- **`<provider>:<model>`** is another model. The provider must be one of the rebuild's settings or the old application's. CodeLead splits the value at the first colon, because a model's name may hold one. The answer checks the form and the provider only. The next check before the stage asks the provider whether it lists the model.
+- **`none`** means no stronger model. A part that the first model cannot finish waits for you, and so does every part that needs it. CodeLead keeps this answer, so it does not ask again. It takes only the stronger model and its intervention out of `run.models`. Keys you wrote there yourself, such as `compose` or `escalate`, stay, and a line names them:
+
+```output
+No stronger model. A run going on takes this at its next part.
+Saved in the rebuild's settings, and committed alone (…), with this machine's git user.
+Taken out of the rebuild's model ladder: its stronger model (repair) and its intervention (intervene). Kept as written: compose, escalate. So the ladder stays on, with no stronger model: a part the first model cannot finish is taken again on the first model that compose names (its tries, then one intervention), then left for you.
+```
+
+The answer goes with the limits, or alone, never with other answers. Before the rebuild exists, it is kept with the answers, and Initialize the rebuild writes it into the rebuild's settings. After that, CodeLead writes it in the manifest, as `run.models`, and commits that file alone, as it does the limits. When the model's provider is not in the rebuild's settings yet, CodeLead adds it. It copies the provider's key from the old application's `.env` into the rebuild's git-ignored `.env`. No value is ever shown.
+
+A key is never an answer. When a provider's key is not set, set it on the Settings page of the extension, then choose again.
 
 ### Decide one finding
 

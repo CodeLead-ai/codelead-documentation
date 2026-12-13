@@ -251,9 +251,11 @@ The problem of the Observe stage, which waits for your recordings:
 
 ### Installed capabilities
 
-`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits"]`. These describe the installed program, not the version that wrote the state file. A missing features list means none of these capabilities is advertised.
+`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model"]`. These describe the installed program, not the version that wrote the state file. A missing features list means none of these capabilities is advertised.
 
 `run-limits` says that the program writes Build and verify's [limits](#build-and-verifys-limits), and takes the answers `rebuildParts`, `rebuildHours` and `rebuildCost`. A page without it shows no limits panel.
+
+`stronger-model` says that the view holds the [stronger model](#the-stronger-model-in-the-view), and that a question may have `form: "stronger-model"`. It also says that the progress holds `ladder`, `byRung` and `plan.stronger`, and that the program takes the answer `rebuildStronger`. A page without it shows no stronger model's field: the question's text form asks instead.
 
 A page that sees `answers-page` starts runs with `--answers page`. Otherwise it keeps using `--answers channel`. A page that sees `run-go-on` may append `--go-on` to the last command of a way with `goOn: true`: `then` when present, otherwise `command`. The earlier command of a two-command way never gets the flag. This includes a page-created **See what this stage needs now** way for a problem written by an earlier CodeLead. Keep **Run only this stage** without the flag. The unmodified command continues to work on older installations.
 
@@ -478,6 +480,12 @@ While **Build and verify** runs, its stage has `progress`. The program writes it
 | `needsYou` | `false` when no ask for you is open: nothing is needed from you now. `true` when an ask in `asks` is for you. Absent when an older CodeLead wrote it. |
 | `standstills` | Each time the machine stood still while the run went on: `from`, `to`, `minutes` and `words`. The time is not counted in any minutes of the run. See [When the machine stands still](rebuild-run-summary.md#when-the-machine-stands-still). Absent when it never did. |
 | `stopping` | `true` after `codelead modernize stop`, while the run finishes the part in work. The stage stays `running` until the run has stopped and ended it. |
+| `ladder` | The run's stronger model in words: `on`, `words`, `model`, and `off.why` when it is off for this run because it does not answer. Absent when an older CodeLead wrote it. |
+| `byRung` | The calls and cost of each model of the ladder: `rung`, `label` (`First model (with its repair rounds)`, `Stronger model`, `Intervention`), `calls`, `costUsd` when priced, `costWords` and `words`. The cost words are those of `byModel`: dollars when priced, `no charge` for a local model, `cost not reported` for another. A rung with no call says `not used`. Present when the ladder is on, or a model above the first was called. |
+
+While a part is on the stronger model, `working.ladder` says so: `rung` (`repair` or `intervene`) and `words`. For example: `On the stronger model (remote-provider big-model): it parked on the first model.`
+
+The whole plan's `plan.stronger` counts the parts that the stronger model takes over next. Its `words` say it first: `(2 for the stronger model, …)`. Those parts are in no other group, so the groups add up to the parts left.
 
 ### The step inside a part
 
@@ -531,7 +539,7 @@ When the stage ends, `details.rebuild.plan` keeps the last one.
 | `since`, `runs` | When the go-ahead was, and how many runs went since. |
 | `parts` | `taken` and `limit`, a number or `all`. |
 | `minutes` | `gone` and `limit`, a number or `none`. `gone` counts the minutes worked. `stoodStill` is the time the machine stood still, which is not counted. It is absent when the machine never stood still. |
-| `cost` | `paidUsd`, `limit` (a number or `none`), `warnAt` (80 percent of the limit), `near: true` once the paid calls reach it, and `notReported` (`calls`, `models`) for paid calls that report no cost. Absent when every model is local. |
+| `cost` | `paidUsd`, `limit` (a number or `none`), `warnAt` (80 percent of the limit), `near: true` once the paid calls reach it, and `notReported` (`calls`, `models`) for paid calls that report no cost. `stronger` (`usd`, `words`): of the paid calls, the stronger model's, while the ladder is on. Absent when every model is local. |
 | `fixed` | The limits that the run's command line fixed. A change on the page does not apply to them. |
 | `changed` | The last change the run took: `at` and `words`. |
 | `waiting` | While the run waits for a model server: `since` and `until` (ISO times), `words` (the server by its role and its provider, with no time and no address), and `detail` (its address). |
@@ -655,14 +663,35 @@ It stays across the stage's runs. A file without it keeps its bytes.
 | `from` | `rebuild`: the rebuild's settings. `answers`: the answers kept until the rebuild exists. |
 | `parts` | `value` (a number or `all`), `set` (said on purpose), `recommended` (`all`), `max`, `words`, `why`. |
 | `hours` | `value` (hours or `none`), `minutes`, `set`, `recommended`, `max`, `min`, `words`, `why`. |
-| `cost` | `value` (dollars or `none`), `set`, `recommended`, `max`, `min`, `words`, `why`, `paidModels`, and `notReported` when a paid model reported no cost in the last run. Absent when every model is local. |
+| `cost` | `value` (dollars or `none`), `set`, `recommended`, `max`, `min`, `words`, `why`, `paidModels`, and `notReported` when a paid model reported no cost in the last run. `stronger`: of the paid calls of the run going on (else the last run), the stronger model's, with `usd` and `words`, such as `of which the stronger model: $2.28`. `paidUsd` beside it is all that run's paid calls: the whole the share is of. Absent when every model is local. |
 | `local` | Present when every model is local: `Every model of this rebuild is local: its calls cost nothing, and no cost limit is needed.` |
 | `untilFinished` | `true` when there is no limit on parts and none on time. |
 | `pace` | `known: true` with `parts`, `minutesPerPart`, `paidUsdPerPart` and `words`, or `known: false` with `words: "not known yet"`. The pace is read from the runs' summaries, over the last 20 parts. It is known after 3 parts. |
 | `plan` | `left`, `forRun`, `estimate` (`minutes`, `paidUsd`) when the pace is known, and `words`. |
 | `implications` | For each limit and each direction (`raise`, `lower`, and `all` or `none`): `does`, `leaves`, `loses`. |
 | `warnings` | `untilFinished` and `noCostLimit`, each with `words` and the box's words, `accept`. `notReported` when a paid model reported no cost. |
-| `other` | The numbers the run uses that the page names and does not change: `repairs`, `parking`, `notBuiltInARow`, `waitForModels`, each with `value` and `words`. |
+| `other` | The numbers the run uses that the page names and does not change: `repairs`, `parking`, `notBuiltInARow`, `waitForModels`, each with `value` and `words`. Once a stronger model is chosen, `ladder` too: "A part the first model cannot finish gets 2 tries on the stronger model, then one intervention of at most $5." |
+| `stronger` | The stronger model, shown and changed with the limits. See [The stronger model in the view](#the-stronger-model-in-the-view). Absent when an earlier CodeLead wrote the view. |
+
+### The stronger model in the view
+
+`limits.stronger` holds the model that takes over a part that the first model cannot finish. See [The stronger model](../extension/modernize-wizard.md#the-stronger-model).
+
+| Key | What it holds |
+|---|---|
+| `choice` | `source` (the old application's repair model), `model` (another model you chose), `none`, `not-chosen`, or `env` (an environment variable sets it for every run). |
+| `model` | The model in force: `provider`, `model`, `where` (`local`, `remote` or `unknown`) and `words`. |
+| `from` | Where it comes from, in words, such as `the old application's repair model`. |
+| `source` | The old application's repair model, when it has one: `provider`, `model`, `where`, `address`, `words`, and `repairRoleAlready` (the rebuild already calls it for its repair rounds). `same: true` when it has the first model's name, on any provider. |
+| `recommended`, `why` | `source` when the old application has a repair model that is not the first model itself, else `null`. |
+| `words` | One line, such as `Stronger model: remote-provider big-model (the old application's repair model)`. |
+| `tries`, `intervention` | The tries a part gets on it (2), and the intervention after them: `maxCostUsd`, `maxTurns`, `maxMinutes` and `words`. |
+| `paid` | `true` when the model is a remote one. |
+| `implications` | For `source`, `model` and `none`: `does`, `leaves`, `loses`. An answer of the limits alone says them again with the new cost limit, and leaves the rest as it was. |
+| `candidates` | The providers another model may be chosen from: `provider`, `where`, `address`, `key` (`variable` and `set`, never a value, or `null` when it needs none), `models` when the provider was asked for its list, and `words`. |
+| `problem` | When the stronger model does not answer, or its key is not set: `words`, and `settings` (`provider` and `variable`) for the link to the Settings page. |
+| `fixed` | Why a change here does not apply: a variable of this machine sets it. |
+| `counts` | `from the next part`. |
 
 The recommended values come from the plan and the pace:
 
@@ -698,6 +727,7 @@ When a limit stops a run, the stage waits with a card that names the limit. See 
 | `rebuildModels` | `source` is an act; `keep` is stored, once given | `source` or `keep` | `source`: the rebuild's `.codelead/config.json` gets the old application's model settings now, and the keys' variables go into the rebuild's git-ignored `.env`. It is never kept. `keep`: the rebuild keeps its own model settings, and the check before its stages does not ask again. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages). |
 | `sampleSeed` | stored, once given | `make`, `copy` or `mine` | With `database=sample-seed` and an old application that keeps no SQL script: `make` uses the scripts that CodeLead writes from the schema read from the code (made-up rows); `copy` uses CodeLead's schema and the rows of the pins' SQLite copy of the old database (git-ignored, never committed); `mine` means that you put the scripts in the API project's `SampleSeed` folder yourself. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts). |
 | `blockedParts` | stored, once given | `go-on` | Parts of the rebuild wait on what only a person can give: the rebuild builds the parts that do not wait on it. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). |
+| `rebuildStronger` | setting | `source`, `none` or `<provider>:<model>` | Build and verify's stronger model. Before the rebuild exists, it is kept here, and Initialize the rebuild writes it. After that, it goes into the rebuild's settings and is not kept, except `none`: kept so that CodeLead does not ask again. See [The stronger model](../extension/modernize-wizard.md#the-stronger-model). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
 | `rebuildChanges` | act | `commit` or `leave` | The answer to the rebuild run's ask of kind `changes`. It is written for the run, which takes it at its next part (or for the next run, before its first part). The answer keeps the files that the ask showed: `commit` commits only those. The ask leaves the card at once. |
@@ -864,7 +894,7 @@ An example, while Transform in place waits:
 | `terminal` | `true` when a line typed in the run's terminal answers it too. |
 | `askedAt`, `host`, `pid` | When it was asked, and the machine and process that wait for the answer. |
 | `advice` | Only on a question about a failure of the machine whose fix CodeLead's own words cannot name: the model's advice, with `source`, `model`, `lines` and `at`, as in [The model's advice](#the-models-advice). It is never one of the answers. An older page ignores it. A terminal prints it under the question: `Advice from the model (<model>). CodeLead did not check it:`, then the lines, indented. |
-| `form` | `rebuild-limits` on "Start Build and verify now?": the page shows its limits panel with the question, from the stage's [limits](#build-and-verifys-limits). The answers stay `start` and `later`. `about` says the same in words: the pace, the estimate and the limits. An older page ignores it. |
+| `form` | `rebuild-limits` on "Start Build and verify now?": the page shows its limits panel with the question, from the stage's [limits](#build-and-verifys-limits). The answers stay `start` and `later`. `about` says the same in words: the pace, the estimate and the limits. `stronger-model` on "Which stronger model takes over a part the first model cannot finish?": the page shows the stronger model's field, from the view's [stronger model](#the-stronger-model-in-the-view). For **Another model…**, the page first sends `codelead modernize answer rebuildStronger=<provider>:<model>`, then the answer `other`. An older page ignores the form. |
 | `answers[].stops` | `true` on an answer that is itself the way to stop here, such as `later`, "Not now: stop here". The page then shows no second Stop beside it. |
 
 The file holds no secret. The question's words, its `about` lines and the advice's lines go through the same secret rules as the audit pack. A remote model's consent names the provider and the model, never a key.

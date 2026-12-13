@@ -22,6 +22,7 @@ date: 2026-11-20
 codelead rebuild init --out <FOLDER> [--source <FOLDER>] [--template <NAME|PATH>]
                       [--framework <TFM>] [--identity keep|drop]
                       [--database <CONNECTION_NAME>|sample-seed] [--data-access port|same-library]
+                      [--stronger-model source|none|<PROVIDER>:<MODEL>]
                       [--no-install] [--no-commit] [--json]
 codelead rebuild init -h|--help
 ```
@@ -72,6 +73,25 @@ A yes to a remote model is your decision, and CodeLead never gives it. The rebui
 
 > [!NOTE]
 > **New to this?** A *role* is a job that a model does for CodeLead, such as the default role or the repair role. Each role names a provider and a model. See [Configuration](../reference/configuration.md).
+
+### The stronger model
+
+Sometimes the first model cannot finish a part: the part parks after its tries, or its walk does not accept it after its repair rounds. A **stronger model** then takes the part over by itself. It gets 2 more tries, then one longer try with tools (an intervention, at most $5). Only then is the part left for you.
+
+By default, `init` sets the old application's repair model as the rebuild's stronger model. It writes it into the run profile as `run.models`. The line says it:
+
+<!-- described, not captured -->
+```output
+Stronger model: remote-provider big-model, the old application's repair model: it takes over a part the first model cannot finish (2 tries, then one intervention of at most $5), then a person.
+```
+
+`--stronger-model` chooses another answer:
+
+- `source`: the old application's repair model. It is refused when the old application has no repair model.
+- `<PROVIDER>:<MODEL>`: another model. The provider must be one of the old application's settings. `init` copies that provider and its key's variable into the rebuild, as it copies the roles.
+- `none`: no stronger model. A part that the first model cannot finish waits for you, and so does every part that needs it.
+
+When the old application has no repair model and you give no answer, there is no stronger model, and the line says why. In the modernization program, the wizard asks this question on its page before the rebuild is made. See [The stronger model](../extension/modernize-wizard.md#the-stronger-model).
 
 ### The ports
 
@@ -172,6 +192,10 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 - **`--database <ANSWER>`**
 
   The name of the connection string that the new API reads, or `sample-seed`. Needed when the old application reaches a database.
+
+- **`--stronger-model <CHOICE>`**
+
+  The model that takes over a part that the first model cannot finish. `source` is the old application's repair model. `<PROVIDER>:<MODEL>` is a provider of the old application's settings, and one of its models. `none` is no stronger model. The default is `source` when the old application has a repair model, else `none`. See [The stronger model](#the-stronger-model).
 
 - **`--no-install`**
 

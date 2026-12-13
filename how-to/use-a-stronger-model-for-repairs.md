@@ -82,6 +82,24 @@ To turn them on in the file:
 
 `CODELEAD_POLISH_ON_REPAIR` and `CODELEAD_REVIEW_PASS_AFTER_BUILD` win over the file. Each takes `1`, `true` or `yes` for on, and `0`, `false` or `no` for off. When the review pass does not land, the build still counts as complete, and CodeLead says why.
 
+## A rebuild's stronger model
+
+A [rebuild](../modernization/rebuild.md) uses the repair role in one more way. When the first model cannot finish a part, a **stronger model** takes the part over: 2 more tries, then one longer try with tools. When a rebuild is set up, CodeLead asks which model that is. The default answer is the repair role of the old application's settings. So when you set a repair role there, the rebuild gets it with one click.
+
+- In the [Modernize wizard](../extension/modernize-wizard.md#the-stronger-model), the question is on the page: **Use** the old application's repair model, **Another model…** or **No stronger model**.
+- With `codelead rebuild init`, it is `--stronger-model`. See [The stronger model](../cli/codelead-rebuild-init.md#the-stronger-model).
+- Later, you change it on Build and verify's card, or with `codelead modernize answer rebuildStronger=…`.
+
+The question never asks for a key. A remote model's key goes on the Settings page, and CodeLead copies it into the rebuild's git-ignored `.env`.
+
+When you choose **Another model…**, CodeLead asks each provider for its list of models. It asks with the keys the rebuild's runs have, its own `.env` included. A provider that refuses its key is said so, by the key's variable:
+
+```output
+remote-provider refused the key REMOTE_PROVIDER_KEY: 401 Unauthorized. Check the key on the Settings page, then choose again.
+```
+
+Some providers repeat the key in their answer. CodeLead removes a key's value from every provider error it stores or shows, and writes `<redacted>` in its place. A key shorter than 6 characters is not replaced: use keys as the provider issues them.
+
 ## Check that it worked
 
 1. Run [`codelead config`](../cli/codelead-config.md). The list of roles ends with the repair role:

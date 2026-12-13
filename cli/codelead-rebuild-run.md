@@ -36,6 +36,18 @@ The rebuild's plan is a queue of **parts**: an endpoint of the new API, a screen
 
 When a check fails, the **model ladder** decides what comes next. First a repair round, then an intervention by a stronger model, as the run profile allows. A part that the ladder gives up on is **parked** for a person, with the reason. The run continues with the next part.
 
+The **stronger model** takes a part that the first model cannot finish. Such a part parks, or its walk does not accept it after its repair rounds. The stronger model gets 2 tries, then one intervention. A rebuild gets one by default when it is made: the old application's repair model. See [The stronger model](codelead-rebuild-init.md#the-stronger-model). The run's first line says the ladder:
+
+<!-- described, not captured -->
+```output
+Ladder: on. First model: lab-server coder-model. Stronger model: remote-provider big-model (the old application's repair model): 2 tries for a part the first model cannot finish, then one intervention on it (effort high; at most 40 turns, $5, 60 minutes), then a person.
+```
+
+- **A part that an earlier run parked** is taken by the stronger model by itself, before any new part. Nobody reopens it by hand.
+- **Before each part**, the run reads the stronger model again. A change on the page counts from the next part, once its model answers. A model that does not answer is kept out, and said once.
+- **A stronger model that does not answer** never refuses the run. The run says `Ladder: off for this run: …`, and its sessions climb no rung. The next run checks it again.
+- **No stronger model**: `Ladder: off: no stronger model. A part the first model cannot finish is left for a person, and so is every part that needs it.`
+
 Before any patch lands, the patch check refuses a patch that breaks what an accepted part built: an endpoint, a screen's route or a test. The refusal tells the model how to add its change beside that work. See [The rebuild](../modernization/rebuild.md#what-an-accepted-part-built-stays-built).
 
 A part whose own step clicks a control on another part's page can land before that page is accepted. The part is then accepted on what regresses, and waits. Once the page's part is accepted, the run judges the waiting part again by itself, with no model call, before it composes anything else. See [A step has two ends](../modernization/rebuild.md#a-step-has-two-ends).

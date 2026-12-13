@@ -264,6 +264,14 @@ The model ladder of a rebuild run. A part climbs from the compose rung to the re
 
 A provider is a name of the `providers` of the rebuild's [configuration](configuration.md#providers). The `CODELEAD_LADDER_*` variables override each field for one run. See [Environment variables](environment-variables.md#the-model-ladder).
 
+You do not write this block by hand. [`codelead rebuild init`](../cli/codelead-rebuild-init.md#the-stronger-model) writes it from the stronger model: by default the old application's repair model. The page, or `codelead modernize answer rebuildStronger=…`, changes it later. Both write the repair rung and an intervention at effort high:
+
+```json
+"models": { "repair": { "provider": "remote-provider", "model": "big-model" }, "intervene": { "effort": "high" } }
+```
+
+The run reads the block again before each part, as it reads the limits. A change counts from the next part, once its stronger model answers. A stronger model that does not answer at the run's start never refuses the run. The ladder is off for that run, and the next run checks it again. A part that landed with its repair rounds unused climbs too, as one whose rounds ran out.
+
 ### run.unattended
 
 What [`codelead rebuild run`](../cli/codelead-rebuild-run.md) reads. Every key is optional.
