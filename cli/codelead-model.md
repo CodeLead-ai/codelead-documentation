@@ -51,6 +51,20 @@ A model whose gate does not pass is written all the same. It is the evidence tha
 
 Everything is made in memory first. Files are written only when all of them were made. An extraction that read nothing of the application writes nothing, and a model stored before stays as it was.
 
+### The feature map's gaps
+
+Some things the feature map cannot say of a feature. A screen or a command may have no fact from the narration. A form's `POST` may show no change in its body. The plan would then build the feature from nothing. The command says the first five such **gaps** after the files that it wrote. The gate's report lists them all under `The feature map's gaps (shown, never blocking)`. On the Basic Store sample, with its narration made before every action had its own unit:
+
+<!-- described, not captured -->
+```output
+Feature map: 8 gaps for a person, shown and never blocking (extraction-gate.md lists each):
+- clients.create-post has no facts: the narration has a unit for another declaration of ClientsController.Create and none for this one (ClientsController.Create (POST), at WebApplication1/Controllers/ClientsController.cs:63), as a narration made before every declaration had a unit of its own. The plan would build it from nothing. Narrate again, then extract again; or confirm what it does before its part is built.
+…
+… and 3 more: extraction-gate.md lists each.
+```
+
+A gap never changes the gate's verdict or the exit code. See [Gaps](../modernization/system-model.md#gaps).
+
 ### The journeys draft
 
 The journeys draft, `journeys.draft.json`, holds journeys drafted from the code. A drafted journey signs its user in as the old application did. On a site with a sign-in form of its own, the user is an account that the walk is given, such as the placeholder `walk-user-1@example.com`. When the old application sent a visitor to its sign-in page, the journey starts as that visitor. It opens `/`, expects the sign-in page, then signs in with `{user.account}` and `{user.password}`. The draft never holds a password. See [The journeys draft](../modernization/system-model.md#the-journeys-draft).

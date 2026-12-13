@@ -14,6 +14,7 @@ The System Model is CodeLead's map of an old application, read from its source c
 - You know what the System Model holds, and what CodeLead reads to make it.
 - You know what the extraction gate checks, and how to explain one of its findings.
 - You know what the feature map is, and why the rebuild plans from it.
+- You know how a form's two actions become a screen and a command, and what a gap of the map is.
 - You know how the journeys draft signs users in, and what to do when a stored model is older than CodeLead's reading.
 
 ## Why it exists
@@ -121,13 +122,91 @@ Any other finding is yours: the stage asks you about it, as above, and records t
 
 After the gate passes, CodeLead writes the **feature map**: `docs/codelead/rebuild/feature-map.md` and `.json`. It lists every controller action as a feature, in the order of the rebuild's increments. For each feature it gives the old route, the view, the live triggers, and the facts and pins that anchor it. It also says what replaces the feature: an endpoint of the new API, a screen of the new web application, or both.
 
-On the Basic Store sample the map holds `63 features — 22 screens, 0 fragments, 16 commands, 5 content screens, 20 authentication actions`. One row reads:
+On the Basic Store sample the map holds `63 features — 20 screens, 0 fragments, 18 commands, 5 content screens, 20 authentication actions`. One row reads:
 
 ```output
 | 7 | clients.details | `GET /Clients/Details (int? id)` | screen | Clients/Details (0 / 0 / 0) | ClientsController.cs:74, ClientsController.cs:119, Delete.cshtml:12, +8 | 0 (0) | 0 | `GET /api/clients/details` + screen `/clients/details` |
 ```
 
 The map also names the decisions that come before some features. On the sample: `Authentication: the old app's membership and external logins are not ported action by action; the new API needs an identity scheme …`. That is the `identity` answer of [Set up the rebuild](rebuild.md).
+
+### The kind of a feature
+
+Each feature has a **kind**. The kind decides what replaces it:
+
+- **screen**: a page that shows data. It becomes a screen of the new web application and a `GET` endpoint that gives it its data.
+- **command**: an action that changes something. It becomes an endpoint of its own, with the old action's verb (`POST`, `PUT` or `DELETE`).
+- **content screen**: a page with no data. It becomes a screen and no endpoint.
+- **fragment**: a small piece of a page that other pages fetch. It becomes a `GET` endpoint.
+- **authentication**: signing in and managing an account. It waits for the identity decision.
+
+A form is two actions with one name. The `GET` action shows the form. The `POST` action handles what the person sent. On the Basic Store sample, the form for a new client is `ClientsController.Create` twice:
+
+| Feature | Old action | Kind | Replaced by |
+|---|---|---|---|
+| `clients.create-get` | `GET /Clients/Create` | content screen | screen `/clients/create` |
+| `clients.create-post` | `POST /Clients/Create (Client client)` | command | `POST /api/clients/create` |
+
+The empty form needs no data, so its `GET` is a content screen. When a form shows data, its `GET` is a screen, and the `POST` gets the same route with the other verb. For example, the change-password form: `GET /api/manage/change-password` for the screen, `POST /api/manage/change-password` for the command.
+
+CodeLead knows the `POST` action by its shape, not by the words in its code. It has a `GET` twin of the same name, and that twin shows the view of their name: the form. So the `POST` action is **the form's submission**, a command. Its note says what CodeLead saw in its body:
+
+```output
+the form's submission of clients.create-get: it redirects on one path and shows the form again on another (post, redirect, get); it calls Clients.Add, which the map reads as a write by its name; …
+```
+
+- **it redirects on one path and shows the form again on another**: when the input is refused, the action shows the form again. When it is accepted, it changes something and sends the person to another page. This is the common pattern "post, redirect, get".
+- **it calls … which the map reads as a write**: a call whose name says that it writes, such as `Add`, `Update` or `Delete`. A name is a weak sign, so the note gives the calls as CodeLead read them. A call on the page's own state is no sign: `ModelState.AddModelError` adds a message to the form, and changes no data. The same holds for `ViewData`, `ViewBag` and `TempData`.
+- **no change was recognised in its body: confirm what it does**: CodeLead saw neither sign. The feature stays a command, and the extraction says it as a gap (see below).
+
+A `POST` action that shows a page and has no `GET` twin stays a screen. For example, a search form that posts its words and shows a list of results: the new screen reads its data from a `GET` endpoint.
+
+### Facts for each action of a form
+
+The facts of a feature come from the [narration](dossier.md#the-narration). The narration has one unit for each declaration of an action. So the `GET` and the `POST` of a form are two units, and each feature gets the facts of its own code. The `POST` unit holds the checks and the change that the `GET` unit does not.
+
+A unit goes to an action of a form only when its lines are exactly that action's lines. They run from its first attribute to its closing brace, in the same file. A narration made today also keeps a digest of each unit's text, so the same lines with other text do not count either. Spaces at the end of a line, line endings and a byte order mark do not change the digest. When the code changed after the narration, the units of the form match neither action, and neither action gets a fact from them.
+
+An older narration has no digest, and its unit may start at the action's first line of code, below an attribute. Such a unit still goes to the action when it ends at the action's closing brace. There is one risk with an older narration. The two actions of a form may change places in the file after the narration. The unit's lines may then fit the other action: the same lines, or the same lines below that action's attribute. In that case an older narration gives the unit to the other action. Narrating again removes this risk.
+
+An action with no twin of its name gets the units of its name, whatever their line numbers say. So an edit to the code after the narration, such as an attribute added above an action, takes no fact away. There is one exception: a unit whose lines are exactly another method with the same name, such as a helper. That unit describes the helper's code, so the action does not take it, and the extraction says so as a gap. Line numbers only tell the two actions of a form apart.
+
+A narration made before this rule has one unit for the name: the first declaration's, usually the `GET`. Read today, it still gives that unit to the `GET` feature, and the `POST` feature has no fact. The extraction says so as a gap. To give the `POST` its facts, narrate again (see [Narrate the code before you pin it](../how-to/narrate-before-pins.md#narrate-again-after-a-change)), then extract again.
+
+### Gaps
+
+Some things the map cannot say of a feature. Then the plan would build the feature from nothing, so CodeLead says it to you. A gap is always about what CodeLead read:
+
+- **Not read**: CodeLead did not read the action's own code. For example, the survey lists a `POST` action that the source files no longer hold. The feature gets no fact and no sign of a change. CodeLead never gives it the facts of its `GET` twin. When no file of a controller was read at all, this is one line for the controller.
+- **Narration failed**: the model call for the action's unit failed. The gap gives the reason.
+- **Narration out of date**: the units of a form's actions match no declaration of their name in the files that CodeLead reads now. Neither action gets a fact from them. The gap says why for each unit:
+  - the file changed after the narration, for example a method was added above the form, or its two actions changed places;
+  - or an older narration read the block in another way;
+  - or the unit was narrated from another copy of the controller, and the gap names that copy.
+
+  Narrate again.
+- **No facts**: the narration has no fact for a screen or a command. The gap says why:
+  - the unit stated nothing;
+  - or the narration has a unit only for another declaration of the name, such as the action's twin or a helper method;
+  - or the narration has no unit at all.
+- **No change**: a form's submission in whose body CodeLead recognised no change.
+- **Not narrated**: the narration gives no fact for a whole controller, for example when every model call failed. This is one line for the whole map, not one gap for each feature.
+
+**Not read** is said with or without a narration. **Narration failed**, **Narration out of date**, **No facts** and **Not narrated** are said only when the map read a narration of the project. **No change** is said only about a body that CodeLead read. Sometimes the narration would leave an action out again, for example for a reason in the source files. Then the gap says that reason, and does not ask you to narrate again.
+
+A gap never fails the extraction, never holds the gate, and never stops a run. CodeLead says it in three places:
+
+- in the extraction gate's report, `extraction-gate.md`, under `The feature map's gaps (shown, never blocking)`;
+- in the words of `codelead model`, after the files that it wrote;
+- in the Model stage's summary.
+
+Each gap names the feature, the old action and its file and line, why it matters, and what you can do. The Basic Store sample with its narration made before every action had its own unit has 8 gaps: the `POST` of 8 forms. The stage's summary ends `the feature map written, with 8 gaps for a person, never blocking (the extraction gate's report lists each: clients.create-post, manage.add-phone-number-post and manage.change-password-post, …)`. One gap reads:
+
+```output
+- manage.change-password-post has no facts: the narration has a unit for another declaration of ManageController.ChangePassword and none for this one (ManageController.ChangePassword (POST), at WebApplication1/Controllers/ManageController.cs:227), as a narration made before every declaration had a unit of its own. The plan would build it from nothing. Narrate again, then extract again; or confirm what it does before its part is built.
+```
+
+What to do: narrate again, then extract again. Or read the old action's body, and say what it does in its part before the part is built.
 
 ## The journeys draft
 

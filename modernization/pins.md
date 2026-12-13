@@ -201,7 +201,7 @@ The pins take their facts from the [narration](dossier.md#the-narration). When t
 
 <!-- described, not captured -->
 ```output
-Narration first: the pins take their facts from it, and webapp has none. CodeLead narrates it (/modernize --narrate --project webapp): a model call for each of its 51 units; how long it takes is not known yet (no narration here has recorded its time per unit).
+Narration first: the pins take their facts from it, and webapp has none. CodeLead narrates it (/modernize --narrate --project webapp): a model call for each of its 65 units; how long it takes is not known yet (no narration here has recorded its time per unit).
 Narrate webapp now? [Y/n]
 ```
 

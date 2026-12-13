@@ -98,12 +98,14 @@ On the Basic Store sample, these are `Microsoft.AspNet.Mvc` and `EntityFramework
 
 The narration is optional, and it calls a model. For each unit that the survey found (a controller action, a handler, a data context), a model writes what the code does in plain statements. Each statement is anchored to the lines that it rests on. CodeLead drops a statement whose lines fall outside the unit.
 
+Each declaration of an action is a unit. The `GET` that shows a form and the `POST` that handles it have one name, and they are two units: `webapp/ClientsController.Create` and `webapp/ClientsController.Create-2`. So the feature map gives each of them the facts of its own code. See [Facts for each action of a form](system-model.md#facts-for-each-action-of-a-form).
+
 The narration adds two things:
 
 - **The facts that the pins prove.** Each rule or output statement becomes a fact. The [pins](pins.md) decide the level of each fact, and count their coverage in facts. When there is no narration, the program's Pin stage offers to make one first. Without it, the stage runs the in-memory pins once, and nothing counts the facts.
 - **A base for people's knowledge.** [`/modernize --testimony`](../chat-commands/modernize.md#--testimony) matches what people wrote about the application against the narration.
 
-Run it in the chat with [`/modernize --narrate`](../chat-commands/modernize.md#--narrate). It makes one model call for each unit. On the Basic Store sample, after a build on Windows, it narrated 51 units in about 11 minutes on a local model.
+Run it in the chat with [`/modernize --narrate`](../chat-commands/modernize.md#--narrate). It makes one model call for each unit. On the Basic Store sample, after a build on Windows, it narrated 51 units in about 11 minutes on a local model. That run had one unit for each name. With one unit for each declaration, the sample has 65 units.
 
 ## Details
 

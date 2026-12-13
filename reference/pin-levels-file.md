@@ -134,7 +134,7 @@ The ledger of the Basic Store sample's web project, after one in-memory incremen
 
 | Key | Type | What it holds |
 |---|---|---|
-| `id` | string | `<narration unit id>#<n>`: the n-th statement of the unit, from 1. It stays stable while the narration does. |
+| `id` | string | `<narration unit id>#<n>`: the n-th statement of the unit, from 1. It stays stable while the narration does. The second declaration of an action of the same name has a unit id that ends in `-2`, for example `webapp/ClientsController.Create-2#1`. |
 | `type` | string | The class or module. |
 | `member` | string | The method, when there is one. |
 | `file` | string | The source file, relative to the repository. |

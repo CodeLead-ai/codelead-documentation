@@ -24,6 +24,12 @@ This guide writes the **narration** of a web project before its pins. The narrat
 > [!NOTE]
 > **New to this?** A *unit* is a part of the code that the survey found: a controller action, a handler or a data context. A *fact* is one statement about what a unit does, with the numbers of the lines that it describes.
 
+Each declaration of an action is a unit of its own. A form is often two actions with one name: the `GET` that shows it and the `POST` that handles it. They are two units, `webapp/ClientsController.Create` and `webapp/ClientsController.Create-2`. The first declaration keeps the name without a number, so the facts already pinned on it keep their names. The `POST` unit holds what the form does: the checks, the change and where it sends the person next.
+
+CodeLead matches each declaration to one action that the survey found, by the names of its parameters. When two declarations have the same names, their types decide, then their verbs. It never guesses between two declarations: one that matches no action in this way is not narrated. The narration's words then list it as not narrated, with its file and line. Code inside a comment is not a declaration, and a `[NonAction]` method is not an action. An action alone of its name is narrated from its declaration even when the survey wrote its parameters differently.
+
+A controller's own file is read first: `Controllers/<Name>Controller.cs`. When it declares the class `partial`, the other files that declare it `partial` are read too, sorted by their path. A second full copy of the class in another folder is not read, and the narration's words name it. So the same sources give the same unit names on every computer.
+
 ## Narrate by hand
 
 Use this way when you want the narration before you start the program, or to narrate again after a change.
@@ -39,13 +45,13 @@ Use this way when you want the narration before you start the program, or to nar
 
    <!-- described, not captured -->
    ```output
-   Narration: 51 units from the structural inventory (project webapp); one model call each.
-   [1/51] <unit>: 2 statements
+   Narration: 65 units from the structural inventory (project webapp); one model call each.
+   [1/65] <unit>: 2 statements
    …
-   Narration written: docs/codelead/dossier/functional-narration.md — <n> statements over 51 units (<n> rules, <n> data, <n> outputs), <n> discarded.
+   Narration written: docs/codelead/dossier/functional-narration.md — <n> statements over 65 units (<n> rules, <n> data, <n> outputs), <n> discarded.
    ```
 
-   On the Basic Store sample, a recorded run narrated 51 units in about 11 minutes on a local model.
+   On the Basic Store sample, a recorded run narrated 51 units in about 11 minutes on a local model. That run had one unit for each name. With one unit for each declaration, the sample has 65 units: 14 more, one for the `POST` of each form.
 
 When the survey listed no unit, nothing is narrated, and no model is called. Here with `--limit 2`:
 
@@ -63,13 +69,27 @@ Build the project, run the Read stage again ([`codelead modernize run`](../cli/c
 > [!TIP]
 > **For experienced users:** `--limit <N>` narrates the first N units only. Use it to see the cost and the quality of the statements on two or three units first.
 
+## Narrate again after a change
+
+A narration made before each declaration had its own unit has no unit for the `POST` of a form. The feature of that `POST` then has no fact, and the extraction says it as a gap of the feature map (see [Gaps](../modernization/system-model.md#gaps)).
+
+To give those features their facts:
+
+1. Narrate again with `/modernize --narrate --project webapp`.
+2. Extract again: `codelead modernize run model`, or `codelead model --source . --project webapp`.
+
+Know what this costs:
+
+- **Every unit is narrated again**, not only the new ones. On the Basic Store sample that is 65 model calls.
+- **The file is replaced**, and every statement starts as `Inferred` again, also a statement that the pins proved before. A statement is marked `Pinned` again only when a pin increment lands after the new narration.
+
 ## Let the Pin stage narrate
 
 The program's Pin stage checks for a narration before it pins. When the web project has none, it says what it will do, why, and how long it takes:
 
 <!-- described, not captured -->
 ```output
-Narration first: the pins take their facts from it, and webapp has none. CodeLead narrates it (/modernize --narrate --project webapp): a model call for each of its 51 units; how long it takes is not known yet (no narration here has recorded its time per unit).
+Narration first: the pins take their facts from it, and webapp has none. CodeLead narrates it (/modernize --narrate --project webapp): a model call for each of its 65 units; how long it takes is not known yet (no narration here has recorded its time per unit).
 Narrate webapp now? [Y/n]
 ```
 

@@ -110,7 +110,7 @@ The eight names above are the names of the stages. The program's files and comma
 - **What CodeLead does**: it runs [`codelead model`](../cli/codelead-model.md), with no model call. The extraction gate then checks that the map has no hole that nobody explained. Sometimes every open finding is an ASP.NET Identity page that nothing reaches. Then CodeLead records the reasons itself, and reads the model again. Last, it writes the feature map: the list of features that the rebuild carries.
 - **What you do**: nothing, unless the gate has other findings. Then you write a reason for each one, under its key, in `docs/codelead/rebuild/extraction-dispositions.json`.
 - **What it produces**: in `docs/codelead/rebuild/`: `system-model.json`, `model.md`, `extraction-gate.md`, `journeys.draft.json`, `truth.draft.json`, `schema.json`, `schema.md`, `feature-map.json`, `feature-map.md`, and `extraction-dispositions.json` when reasons were recorded.
-- **How you know it worked**: `Done: The System Model of webapp: the gate passed (36 Identity scaffold findings recorded as intended); the feature map written.`
+- **How you know it worked**: `Done: The System Model of webapp: the gate passed (36 Identity scaffold findings recorded as intended); the feature map written.` When the map has [gaps](system-model.md#gaps), the summary ends with them. On the sample with its narration made before every action had its own unit: `the feature map written, with 8 gaps for a person, never blocking (the extraction gate's report lists each: clients.create-post, manage.add-phone-number-post and manage.change-password-post, …)`. A gap never stops the stage.
 - **The command and the chat line**: `codelead modernize run model`, or `/modernize --run model`.
 
 ## 6. Set up the rebuild
