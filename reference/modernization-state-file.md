@@ -3,7 +3,7 @@ title: Modernization state file
 description: The format of .codelead/modernization.json, codelead.modernization/1 - the application, the mode, the answers, the eight stages with their statuses, problems and coverage, the fields of a skipped stage, and the open question a run waits on.
 kind: reference
 area: reference
-date: 2026-11-20
+date: 2026-12-11
 ---
 
 # Modernization state file
@@ -190,7 +190,7 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `interrupted` | object | Only on a stage that a stop interrupted, once the next run marked it failed: `at`, `words` (the one line, for example `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'.`), `question`, and the last safe point's `step` and `command` (`null` when there was none). Gone when the stage runs again. |
 | `ways` | list | Only on a stage that you skipped: its one way on, **Run this stage now**. See [A skipped stage](#a-skipped-stage). |
 | `gateSetAside` | object | Only while a gate entry that you set aside waits for the stage's next run: `entry` (its label), `reason` (your words), `at`. Gone when that run ends. See [Answers](#answers). |
-| `details` | object | Only when the stage's last run left something its card needs. `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). `rebuild`, on the Build and verify stage: its last run's progress when the run ended. See [A rebuild run's progress](#a-rebuild-runs-progress). |
+| `details` | object | Only when the stage's last run left something its card needs. `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). `rebuild`, on the Build and verify stage: its last run's progress when the run ended. See [A rebuild run's progress](#a-rebuild-runs-progress). `rebuildGround.lastRun`, when the check before Build and verify stopped an attempt after a run: the run its card speaks of, with `startedAt`, `endedAt`, `minutes`, `accepted`, `landed`, `words`, `summary` and its `stopped`. `afterRun`, when a step after the run failed: its `step` and `words`. |
 | `securityDecisions` | list | The Transform in place stage only, once you fixed or left open a single finding: what you decided for each one. Kept across the stage's runs. See [A stage's card details](#a-stages-card-details). |
 | `progress` | object | The Build and verify stage only, while its run goes on. Gone when the stage ends. See [A rebuild run's progress](#a-rebuild-runs-progress). |
 | `earlierRuns` | object | Only while the stage runs, when earlier runs left outputs or evidence: `outputs` and `evidence`, how many of each list, from its start, are earlier runs'. A run adds its own only when it ends, so while it runs, all of them are earlier runs'. Gone when the stage ends. |
@@ -221,7 +221,9 @@ Every stage that failed or waits carries a problem with four texts and its ways 
 | `fix` | What you can do. |
 | `retry` | The one line that goes on after the fix. |
 | `ways` | The ways on, each one a button for the wizard's page. See [The ways on](#the-ways-on). |
+| `parts` | Only on a card of Build and verify: the parts that wait on you, one row each. See [The parts that wait on you](#the-parts-that-wait-on-you). |
 | `gateEntry` | Only when the problem is a gate entry that could not be started, or that failed before any change: the entry's label. |
+| `detail` | Only when the problem keeps the machine's own words of what failed: an error as it was thrown, which may name a file's path. The page shows it folded, under Details. The reason then says what happened in plain words, and names no path. |
 | `advice` | Only for a failure of the machine whose fix CodeLead's own words cannot name: the model's advice. See [The model's advice](#the-models-advice). |
 | `by` | The build of the CodeLead that wrote the problem, as its `BUILD` stamp says it, for example `0.1.0+5285223a 2026-12-10T01:00:00.000Z`. Written whenever a stage ends with a problem and the build is known. Last in the problem. See [Which CodeLead wrote a problem](#which-codelead-wrote-a-problem). |
 
@@ -249,11 +251,13 @@ The problem of the Observe stage, which waits for your recordings:
 
 ### Installed capabilities
 
-`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress"]`. These describe the installed program, not the version that wrote the state file. A missing features list means none of these capabilities is advertised.
+`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits"]`. These describe the installed program, not the version that wrote the state file. A missing features list means none of these capabilities is advertised.
+
+`run-limits` says that the program writes Build and verify's [limits](#build-and-verifys-limits), and takes the answers `rebuildParts`, `rebuildHours` and `rebuildCost`. A page without it shows no limits panel.
 
 A page that sees `answers-page` starts runs with `--answers page`. Otherwise it keeps using `--answers channel`. A page that sees `run-go-on` may append `--go-on` to the last command of a way with `goOn: true`: `then` when present, otherwise `command`. The earlier command of a two-command way never gets the flag. This includes a page-created **See what this stage needs now** way for a problem written by an earlier CodeLead. Keep **Run only this stage** without the flag. The unmodified command continues to work on older installations.
 
-The waiting first-build card uses `command: "codelead modernize answer rebuildStart=yes"`, `then: "codelead modernize run rebuild"` and `goOn: true`. `answers.rebuildStart` is an optional, one-use `"yes"` accepted only while that card waits. The next first-build run consumes it before starting, so pressing **Start Build and verify** does not ask the same question twice. A stale card cannot grant another run consent.
+The waiting Build and verify card uses `command: "codelead modernize answer rebuildStart=yes"`, `then: "codelead modernize run rebuild"` and `goOn: true`. In approve mode the question is asked before every run of Build and verify, so that you see its limits each time. `answers.rebuildStart` is an optional, one-use `"yes"` accepted only while that card waits. The next run consumes it before starting, so pressing **Start Build and verify** does not ask the same question twice. A stale card cannot grant another run consent.
 
 ### The ways on
 
@@ -271,7 +275,10 @@ A person on the wizard's page needs nothing from outside the page. So each probl
 | `goOn` | Optional `true` when the way's last command runs a stage again. Keep both commands unchanged for older pages. A capable page appends `--go-on` to `then` if present, otherwise to `command`. It never appends it to the first command of a two-command way. After the final stage ends done, the next stages and their usual questions follow. |
 | `needsReason` | `true` on a skip: the page asks for a sentence and passes it after `--reason`. |
 | `needsValue` | `{ "words", "choices" }`: the page asks for a value (one of `choices` when given) and adds it to the command's last word. |
+| `needsLimits` | `true` on **Go on with other limits…**: its command ends with the empty pairs `rebuildParts= rebuildHours= rebuildCost=`. The page shows its limits panel and fills each pair from it. |
+| `more` | `true` on a way that is neither the safe one nor the recommended one, on a card of Build and verify. The page may fold it under the others. |
 | `then` | A second program command, run when the first one succeeds. For example, an answer, then the stage again. |
+| `confirm` | `{ "words", "accept" }`: the button stays off until you tick the box. `words` is a warning, such as no limit on cost; `accept` is the box's words. `loses` holds the warning too, for an older page. |
 
 A retry is a way only when something can change from the last run. For example, a patch that the check refused because of a path that it never allows has no retry: only the skip. A problem that a model's reply caused can be composed again.
 
@@ -447,23 +454,97 @@ Example: a card with four findings, after a waiver, a fix and an open. A real ru
 
 ## A rebuild run's progress
 
-While **Build and verify** runs, its stage has `progress`. The program writes it from the run's own summary each time a part starts and each time a part's session ends. It never writes it on a timer, so a part that takes long writes nothing new until its session ends. `at` changes at every write.
+While **Build and verify** runs, its stage has `progress`. The program writes it from the run's own summary. It writes it when a part starts, at each step inside the part, and when a part's session ends. While a part is in work, the run also writes a sign of life on a timer, at least every 30 seconds. `at` changes at every write.
 
 | Key | What it holds |
 |---|---|
 | `at` | When it was written. |
-| `working` | The part in work: `part` (its id), `title`, `since`. Absent between parts. |
-| `parts` | `total`: the parts with work left when the run started. `taken`: the parts that the run has tried; the part in work counts once one of its sessions has ended, so it is never counted as tried and not accepted while its first session runs. `accepted`: of those taken, the parts accepted. `parked`: of those taken, the parts left for a person. `setAside`: of those taken, the parts that only the run can settle. Absent when there are none. |
-| `parked` | Each part left for a person, with its `reason` and its `state` in one word (see [The states of a part](#the-states-of-a-part)). |
-| `setAside` | Each part that the run set aside, and that only the run can settle: `part`, `reason`, and `next`: "Nothing is needed from you now: the run passed it by for the rest of this run, and the next run takes it again." Never an ask. Absent when there are none. |
+| `run` | Which run the progress or the card is about: `startedAt`, `endedAt` once it ended, the `minutes` it worked, and `words`, such as `12-12 06:26Z to 20:24Z`. The stage's own `startedAt` and `finishedAt` are those of its last attempt. A later attempt that stops at its check keeps the last run's card, so the two can differ. Absent when an older CodeLead wrote it. |
+| `working` | The part in work: `part` (its id), `title`, `since`, and `step`: what the run does inside it now, and since when. See [The step inside a part](#the-step-inside-a-part). `titleWords` is the title as a person reads it, when it differs: a file's path in a title is said by the file's name, such as `the menu of the shell _Layout`. Absent between parts. |
+| `parts` | `total`: the parts with work left when the run started. `taken`: the parts that the run has tried; the part in work counts once one of its sessions has ended, so it is never counted as tried and not accepted while its first session runs. `accepted`: of those taken, the parts accepted. `parked`: the parts left for a person. `parkedEarlier`: how many of them an earlier run left so, and this run did not work on. `setAside`: of those taken, the parts that only the run can settle. Each is absent when there are none. These are this run's counts. The whole plan's are in `plan`. |
+| `parked` | Each part left for a person, with its `reason` and its `state` in one word (see [The states of a part](#the-states-of-a-part)). `from: "earlier-run"` marks a part that an earlier run left so. |
+| `setAside` | Each part that the run set aside, and that only the run can settle: `part`, `reason`, and `next`: "Nothing is needed from you now: the run passed it by for the rest of this run, and the next run takes it again." `cause`, when the run names one, such as `no-progress` or `model-refused`. Never an ask. Absent when there are none. |
 | `sessions`, `calls` | The sessions and the model calls so far. |
 | `costUsd` | The cost so far, in dollars, when the calls are priced. |
 | `byModel` | The calls and cost by model, the most calls first. Each has `label` (`local model`, `repair model`, …), `model`, `provider`, `where` (`local`, `remote` or `unknown`, as the configuration says), `calls`, `costUsd` (when the provider priced its calls), `costWords` and `roles`. `costWords` is `$1.07`, `no charge` for a local provider that reports no cost, or `cost not reported`. Each role has `role`, `roleNamed`, `calls` and `costUsd`. With `roleNamed: false`, the call named no role, and `role` is what it served, such as `preflight`. See [A model's cost](rebuild-run-summary.md#a-models-cost). |
-| `asks` | Only what a person can settle: `words`, `part`, `state`, `forYou: true`, `kind`, and `ways` as the ways of a problem. A parked part, or one that landed and was not accepted, has **Reopen <part>**: `codelead modernize reopen <part> --reason`, with `needsReason`. See [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md). An ask without `forYou` was written by an older CodeLead. See [The kinds of an ask](#the-kinds-of-an-ask). A parked part's ask also has `detail` (the gate's own last words), `record` (its last attempt's evidence record) and `advice` (two lines: is a reopen likely to help now, and is anything lost by waiting). Its `words` are one plain sentence by cause. See [A parked part's words](../modernization/rebuild.md#a-parked-parts-words). |
+| `asks` | Only what a person can settle: `words`, `part`, `state`, `forYou: true`, `kind`, and `ways` as the ways of a problem. A parked part, or one that landed and was not accepted, has **Reopen <part>**: `codelead modernize reopen <part> --reason`, with `needsReason`. See [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md). An ask without `forYou` was written by an older CodeLead. See [The kinds of an ask](#the-kinds-of-an-ask). A parked part's ask also has `detail` (the gate's own last words), `record` (its last attempt's evidence record) and `advice` (two lines: is a reopen likely to help now, and is anything lost by waiting). Its `words` are one plain sentence by cause. See [A parked part's words](../modernization/rebuild.md#a-parked-parts-words). `from: "earlier-run"` marks an ask that an earlier run left, which this run carries. Such a part is an ask while the run goes on too, with its reopen: the run takes the reopen at its next part. |
 | `report` | The run's live report, `run-report.html`, as the stage's outputs are written: relative to this folder, such as `../store-rebuild/.codelead/run-report.html`. |
-| `summaryFile` | This run's own summary, `.codelead/rebuild-run-<stamp>.md`, once it is written. The run writes it when a part's session ends. Never an earlier run's. |
-| `writtenWhen` | `part-start-and-end`: the run writes `progress` when a part starts and when a part's session ends, and its report and summary when a session ends. Nothing is written while a part is in work. So "updated 13 minutes ago", during a long part, is normal. |
+| `summaryFile` | This run's own summary, `.codelead/rebuild-run-<stamp>.md`, once it is written. The run writes it when a part starts, at each step and when a part's session ends. Never an earlier run's. |
+| `writtenWhen` | `each-step`: the run writes `progress`, its report and its summary when a part starts, at each step inside it, and when a part's session ends, and a sign of life in between. An older CodeLead wrote `part-start-and-end`: it wrote nothing while a part was in work, so "updated 13 minutes ago" was normal there. |
+| `limits` | How far the run is from its limits. See [The limits on the card](#the-limits-on-the-card). Absent when an earlier CodeLead wrote it. |
+| `plan` | The whole plan, first. See [The whole plan on the card](#the-whole-plan-on-the-card). Absent when an earlier CodeLead wrote it. |
+| `window` | When runs went on by themselves after your go-ahead: `runs`, and `partsTaken` and `accepted` over all of them. Absent for a single run. |
+| `alive` | The run's last sign of life: `at`, and `every`, how often one comes at most, in seconds (30). Each write is one. While a part is in work, the run writes one on a timer. When `at` is much older than `every`, the run gives no sign of life. Absent when an older CodeLead wrote it. |
+| `needsYou` | `false` when no ask for you is open: nothing is needed from you now. `true` when an ask in `asks` is for you. Absent when an older CodeLead wrote it. |
+| `standstills` | Each time the machine stood still while the run went on: `from`, `to`, `minutes` and `words`. The time is not counted in any minutes of the run. See [When the machine stands still](rebuild-run-summary.md#when-the-machine-stands-still). Absent when it never did. |
 | `stopping` | `true` after `codelead modernize stop`, while the run finishes the part in work. The stage stays `running` until the run has stopped and ended it. |
+
+### The step inside a part
+
+`progress.working.step` says what the run does inside the part in work. The run writes it at each change of step. A change inside a step, such as the walk's next journey, is written at most every few seconds.
+
+| `kind` | `words` |
+|---|---|
+| `preflight` | `Reading the part and its files` |
+| `composing` | `Writing the change`, with the model when it is known, and the repair round on a repair: `Writing the change (repair model …, repair round 2 of 8)` |
+| `checking` | `Checking the change` |
+| `validating` | `Building and testing`, with the gate's entry it runs: `Building and testing: dotnet test` |
+| `committing` | `Saving the change as a commit` |
+| `walking` | `Walking the application`, with `: journey 3 of 12` when the walk says which |
+| `judging` | `Judging the walk` |
+
+Each step also has `since`, when it began. It may have `role` and `model`, `round` (`at`, `of`), `entry` (the gate's entry), and `journey` (`at`, `of`). A detail that is not known is left out.
+
+### The whole plan on the card
+
+`progress.plan` says how the whole plan stands, so a second run never reads as a start from zero. It is read from the plan's own states, so it counts what every run accepted. This run's own count comes second, and is said as this run's.
+
+| Key | What it holds |
+|---|---|
+| `total` | The parts to build: every part the plan does not drop. |
+| `accepted` | The parts accepted, by every run so far. |
+| `thisRun` | This run's own count: `accepted`, `taken`, `leftAtStart` (the parts left when it started) and `words`, such as `This run: 0 of 60 parts left accepted · 1 taken`. |
+| `left` | The parts not finished. |
+| `ready` | Of those left, the parts a run can take now. |
+| `parked` | Of those left, the parked parts. |
+| `waitingOnPerson` | Of those left, the other parts that wait on you. |
+| `waitingAfterRun` | While a run goes on: of those, the parts no button acts on now (no walk could judge it, it reads no data, its journey needs a correction). They wait for you after this run. Absent when there are none. |
+| `waitingOnParts` | Of those left, the parts that wait on a part that is not built yet. |
+| `blocked` | Of those left, the parts that the plan's blockers hold. Absent when there are none. |
+| `setAside` | The parts this run set aside. Absent when there are none. |
+| `forRun` | The parts left that a run can take at all: none parked, none asked about. |
+| `runs` | Every run so far, this one too: `count`, `minutes`, `costUsd` (the paid calls, when a model is paid), `atLeast: true` when a run could not say all it paid, `thisRun` (`minutes`, `costUsd`) and `words`, such as `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`. |
+| `pace`, `estimate` | The pace and the estimate, when the pace is known. |
+| `words` | The whole plan's line: `9 of 69 parts accepted in all · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. |
+| `estimateWords` | The parts left and the estimate: `57 parts left, about 24 hours at this pace`. |
+
+The time and cost of every run come from the runs' summaries. An older summary counts too: its calls by model, else its cost.
+
+When the stage ends, `details.rebuild.plan` keeps the last one.
+
+### The limits on the card
+
+`progress.limits` says how far the run is from each limit. The time and the paid calls count from your go-ahead, over every run that went on by itself after it. The parts count this run's own.
+
+| Key | What it holds |
+|---|---|
+| `since`, `runs` | When the go-ahead was, and how many runs went since. |
+| `parts` | `taken` and `limit`, a number or `all`. |
+| `minutes` | `gone` and `limit`, a number or `none`. `gone` counts the minutes worked. `stoodStill` is the time the machine stood still, which is not counted. It is absent when the machine never stood still. |
+| `cost` | `paidUsd`, `limit` (a number or `none`), `warnAt` (80 percent of the limit), `near: true` once the paid calls reach it, and `notReported` (`calls`, `models`) for paid calls that report no cost. Absent when every model is local. |
+| `fixed` | The limits that the run's command line fixed. A change on the page does not apply to them. |
+| `changed` | The last change the run took: `at` and `words`. |
+| `waiting` | While the run waits for a model server: `since` and `until` (ISO times), `words` (the server by its role and its provider, with no time and no address), and `detail` (its address). |
+| `words` | The line the card shows: `11 of 12 parts of this run · 4 h 37 min of 8 h · $1.18 of $20`. |
+
+At 80 percent of the cost limit, `asks` holds an ask of kind `cost-near`, with no part:
+
+<!-- described, not captured -->
+```output
+The paid calls reached $16.20 of the $20 limit. The run stops before its next part once they reach $20.
+```
+
+Its ways are **Raise the limit** and **Stop the run**. **Raise the limit** runs `codelead modernize answer rebuildCost=`, with `needsValue`. The time limit has the same ask, of kind `time-near`, with `rebuildHours=`.
 
 ### The states of a part
 
@@ -528,7 +609,72 @@ Example: the first part's session has ended, and one part is parked. A test's ru
 }
 ```
 
-When the stage ends, `progress` goes. Its last copy stays on the stage as `details.rebuild`, without `working`, `writtenWhen` and `stopping`. So the card can still show the parts, the parked ones, the cost and the report.
+When the stage ends, `progress` goes. Its last copy stays on the stage as `details.rebuild`, without `working`, `writtenWhen`, `alive`, `needsYou` and `stopping`. So the card can still show the parts, the parked ones, the cost and the report.
+
+### The parts that wait on you
+
+When Build and verify waits and the plan is not finished, its card has the same shape every time:
+
+- **`reason` starts with where it stands,** in one line: `9 of 69 parts built and accepted. The run stopped at its limit of 12 parts.` Then at most one sentence says why something waits on you: `38 parts wait on one part that is parked: the shell's menu.`
+- **`parts` holds a row for each part that waits on you,** in the order to take them.
+- **One way is recommended:** the one that moves the plan the most. It is usually **Reopen <part>, then build what is ready**, for the part most others wait on. Its first sentence says how many: `38 parts wait on it.`
+- **A reopen that will likely end the same way is never recommended.** The reason then says why, and what would change that.
+- **When no way can help,** none is recommended, and the reason says why.
+
+A row's keys:
+
+| Key | What it holds |
+|---|---|
+| `part`, `title` | The part's id and its title. |
+| `state` | Its state in one word: `parked`, `not accepted`, `landed` or `waiting`. |
+| `words` | Why it waits, in one plain sentence. No id, step or file. |
+| `detail`, `record` | The machine's own words and the evidence record, for a fold on the page. |
+| `waiting` | How many parts of the plan wait on it, directly and through others. |
+| `order` | Its place in the order, 1 first. |
+| `after` | The part it needs that waits on you too, with the words `Do this after <title>: it needs it.` |
+| `advice` | For a parked part: is a reopen likely to help now, and is anything lost by waiting. |
+| `from` | `earlier-run` when an earlier run left it so, and the run that just ended did not work on it. |
+| `kind` | Which list it belongs to: `waits-on-you` (the parts that wait on you) or `not-built` (the parts this run could not build, which wait on nobody). The page titles the two lists apart. |
+
+A row's title is the plan's own. Every label and sentence says it as a person reads it: a file's path by its file's name (`the menu of the shell _Layout`), a route as it is. Two titles that would read the same keep the parent folder where they differ (`Admin/_Layout`), else the part's id in brackets.
+
+## Build and verify's limits
+
+The rebuild stage has `limits`, last on the stage: Build and verify's limits as the page shows them. The program writes it at these moments:
+
+- at its start, and after Initialize the rebuild;
+- on a limits answer;
+- before the question that starts a run;
+- while a run goes on, and when the stage ends.
+
+It stays across the stage's runs. A file without it keeps its bytes.
+
+| Key | What it holds |
+|---|---|
+| `at` | When it was written. |
+| `from` | `rebuild`: the rebuild's settings. `answers`: the answers kept until the rebuild exists. |
+| `parts` | `value` (a number or `all`), `set` (said on purpose), `recommended` (`all`), `max`, `words`, `why`. |
+| `hours` | `value` (hours or `none`), `minutes`, `set`, `recommended`, `max`, `min`, `words`, `why`. |
+| `cost` | `value` (dollars or `none`), `set`, `recommended`, `max`, `min`, `words`, `why`, `paidModels`, and `notReported` when a paid model reported no cost in the last run. Absent when every model is local. |
+| `local` | Present when every model is local: `Every model of this rebuild is local: its calls cost nothing, and no cost limit is needed.` |
+| `untilFinished` | `true` when there is no limit on parts and none on time. |
+| `pace` | `known: true` with `parts`, `minutesPerPart`, `paidUsdPerPart` and `words`, or `known: false` with `words: "not known yet"`. The pace is read from the runs' summaries, over the last 20 parts. It is known after 3 parts. |
+| `plan` | `left`, `forRun`, `estimate` (`minutes`, `paidUsd`) when the pace is known, and `words`. |
+| `implications` | For each limit and each direction (`raise`, `lower`, and `all` or `none`): `does`, `leaves`, `loses`. |
+| `warnings` | `untilFinished` and `noCostLimit`, each with `words` and the box's words, `accept`. `notReported` when a paid model reported no cost. |
+| `other` | The numbers the run uses that the page names and does not change: `repairs`, `parking`, `notBuiltInARow`, `waitForModels`, each with `value` and `words`. |
+
+The recommended values come from the plan and the pace:
+
+- **Parts:** always `all`. The time and the cost limits are the guards.
+- **Hours:** the estimate and half again, from 1 to 168. While the pace is not known, 8.
+- **Cost:** the estimate and half again, rounded up to the next $5, at least $5. While the pace is not known, $20.
+
+When a limit stops a run, the stage waits with a card that names the limit. See [Build and verify's limits](../extension/modernize-wizard.md#build-and-verifys-limits). The card has the shape of [The parts that wait on you](#the-parts-that-wait-on-you). Its ways:
+
+1. **Stop building: go on with what is built**, the safe one.
+2. The recommended way. After a parts or a time limit, it is a reopen that moves the plan the most, else **Go on with the same limits**. After a cost limit, it is **Go on with other limits…**.
+3. The others, with `more`: **Go on with the same limits**, **Go on with other limits…** (with `needsLimits`), the reopens, the skip.
 
 ## Answers
 
@@ -718,6 +864,8 @@ An example, while Transform in place waits:
 | `terminal` | `true` when a line typed in the run's terminal answers it too. |
 | `askedAt`, `host`, `pid` | When it was asked, and the machine and process that wait for the answer. |
 | `advice` | Only on a question about a failure of the machine whose fix CodeLead's own words cannot name: the model's advice, with `source`, `model`, `lines` and `at`, as in [The model's advice](#the-models-advice). It is never one of the answers. An older page ignores it. A terminal prints it under the question: `Advice from the model (<model>). CodeLead did not check it:`, then the lines, indented. |
+| `form` | `rebuild-limits` on "Start Build and verify now?": the page shows its limits panel with the question, from the stage's [limits](#build-and-verifys-limits). The answers stay `start` and `later`. `about` says the same in words: the pace, the estimate and the limits. An older page ignores it. |
+| `answers[].stops` | `true` on an answer that is itself the way to stop here, such as `later`, "Not now: stop here". The page then shows no second Stop beside it. |
 
 The file holds no secret. The question's words, its `about` lines and the advice's lines go through the same secret rules as the audit pack. A remote model's consent names the provider and the model, never a key.
 

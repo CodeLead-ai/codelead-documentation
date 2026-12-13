@@ -128,15 +128,17 @@ The rebuild's profile is the `run` block of the [rebuild manifest](rebuild-manif
   "parking": { "attempts": 3 },
   "clock": { "timeZone": "America/Los_Angeles" },
   "reset": { "command": { "command": "node", "args": ["scripts/reset-sample-seed.mjs"] }, "allowed": true },
-  "unattended": { "maxParts": 12, "maxCostUsd": 20, "maxMinutes": 480, "repairsPerSession": 8 }
+  "unattended": { "maxParts": "all", "maxCostUsd": 20, "maxMinutes": 480, "repairsPerSession": 8 }
 }
 ```
 
 `rebuild init` says it in one line:
 
 ```output
-Run profile: API npm run api:dev on http://localhost:5080, web npm run dev on http://localhost:3000; clock America/Los_Angeles; parking after 3 attempts; day reset node scripts/reset-sample-seed.mjs; unattended caps 12 parts, $20, 480 minutes.
+Run profile: API npm run api:dev on http://localhost:5080, web npm run dev on http://localhost:3000; clock America/Los_Angeles; parking after 3 attempts; day reset node scripts/reset-sample-seed.mjs; limits: all parts, 8 hours, $20 in paid calls.
 ```
+
+The limits are set on the page, not in this file. See [run.unattended](#rununattended).
 
 The ports are the template's, unless the old application answers on one of them. Then `rebuild init` moves the port, and its `Ports:` line says so. With the program's address `http://localhost:5080/`, the API moves to 5081: `api.url` and `NEXT_PUBLIC_API_URL` both read `http://localhost:5081`. See [`codelead rebuild init`](../cli/codelead-rebuild-init.md#the-ports).
 
@@ -239,6 +241,16 @@ A command of `clock` and of `reset` is either a line, split at spaces and never 
 | `command` | command, required | What puts the application's data back where the recorded journeys found it, before every journey. |
 | `allowed` | boolean | The operator's consent to run it. Without it nothing is run. |
 
+A reset may take 120 seconds. When it takes longer, CodeLead stops it and tries it again, up to three times, 15 seconds apart. It does the same when the reset cannot start. Stop is honoured between two tries. A reset that ends with an error of its own is not tried again: it said why, and it would say the same again.
+
+A reset that is stopped ends with every process it started, a child of its own too, before it is tried again. When one of them cannot be ended, the reset is not tried again beside it, and the words say so.
+
+When the last try fails too, the words say how many tries were made. They give the reset's own last lines, or say that it printed nothing. For example:
+
+```output
+node scripts/reset-sample-seed.mjs: node was stopped after 120 s (tried 3 times, 15 s apart; it printed nothing)
+```
+
 ### run.models
 
 The model ladder of a rebuild run. A part climbs from the compose rung to the repair rung, then to an intervention, then to a person. Without `models` and without a `CODELEAD_LADDER_*` variable, the ladder is off.
@@ -254,13 +266,22 @@ A provider is a name of the `providers` of the rebuild's [configuration](configu
 
 ### run.unattended
 
-What [`codelead rebuild run`](../cli/codelead-rebuild-run.md) reads. Every key is optional. The caps stop the run between sessions: the session in flight finishes. The command's own options win over them.
+What [`codelead rebuild run`](../cli/codelead-rebuild-run.md) reads. Every key is optional.
+
+The first three keys are Build and verify's limits. You set them on the page, before a run and while it runs. CodeLead writes them here for you. You never edit them by hand:
+
+- The run reads them again before each part. A change made while it runs counts from its next part. The part in work finishes first.
+- The command's own options win over them for that whole run.
+- An absent key means no limit, as before. A manifest from an earlier CodeLead keeps its numbers.
+- `"all"` and `"none"` are new words. An earlier CodeLead refuses a manifest that holds them.
 
 | Key | Type | What it holds |
 |---|---|---|
-| `maxParts` | whole number, 1 to 500 | The most parts that the run takes. |
-| `maxCostUsd` | number above 0, at most 1000 | The most that the run's model calls may cost, in dollars, where the provider prices its calls. A local model costs nothing here. |
-| `maxMinutes` | whole number, 1 to 10080 | The longest that the run may go on. |
+| `maxParts` | whole number, 1 to 500, or `"all"` | The most parts that one run takes. `"all"`: no limit on parts. The default of a new rebuild is `"all"`. |
+| `maxCostUsd` | number above 0, at most 1000, or `"none"` | The most that the paid calls may cost, in dollars. A local model's calls never count. `"none"`: no limit on cost. The default of a new rebuild is 20. |
+| `maxMinutes` | whole number, 1 to 10080, or `"none"` | The longest that the run may go on. `"none"`: no time limit. The default of a new rebuild is 480, eight hours. |
+| `notBuiltInARow` | whole number, 1 to 50 | The run stops when this many parts in a row are not built. The default is 5. |
+| `waitForModelsMinutes` | whole number, 0 to 1440 | How long the run waits for a model server that stopped answering. The default is 60. |
 | `cleanTree` | boolean | `true` refuses to start on a tree with uncommitted changes to its code. What an earlier run landed and left uncommitted is the run's own: the run commits it first, when its commits are on. With its commits off, the run is refused at its checks. When that commit fails, or the tree still holds changes after it, the run stops before any model call (`tree-not-clean`). |
 | `repairsPerSession` | whole number, 0 to 20 | The most repair rounds that one session takes. The default is 8. |
 | `credentials` | string | The file that the walk reads the accounts' passwords from, outside the repository. `~/` is your home folder. |
@@ -270,7 +291,7 @@ Example:
 
 ```json
 "unattended": {
-  "maxParts": 12,
+  "maxParts": "all",
   "maxCostUsd": 20,
   "maxMinutes": 480,
   "cleanTree": true,

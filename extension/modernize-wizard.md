@@ -3,7 +3,7 @@ title: The Modernize wizard
 description: The wizard page over the modernization program - its six steps, what each button runs, the answers it asks for, its problem card, and what it shows when something is refused.
 kind: concept
 area: extension
-date: 2026-12-09
+date: 2026-12-11
 ---
 
 # The Modernize wizard
@@ -111,9 +111,9 @@ The step says `The program runs the remaining stages in order and stops when it 
 
 A click on an evidence id opens the record's page. When `.codelead/rebuild-report.html` exists in the project's folder, the step shows the rebuild report under the list.
 
-While **Build and verify** runs, its card shows the run's progress, from the state file's `progress` (see [Modernization state file](../reference/modernization-state-file.md#a-rebuild-runs-progress)). The program writes it when a part starts and when a part's session ends:
+While **Build and verify** runs, its card shows the run's progress, from the state file's `progress` (see [Modernization state file](../reference/modernization-state-file.md#a-rebuild-runs-progress)). The program writes it when a part starts, at each step inside it, and when a part's session ends:
 
-- the part in work, and since when;
+- the part in work, what the run does in it now, and since when, such as `Walking the application: journey 3 of 12`;
 - the parts: accepted, taken and the total with work left when the run started;
 - the parts that were parked, each with its reason;
 - the model calls, the sessions and the cost;
@@ -121,6 +121,65 @@ While **Build and verify** runs, its card shows the run's progress, from the sta
 - a link to the run's live report.
 
 After **Stop**, the card says that the run is stopping: it finishes the part in work first, then ends. The stage is shown stopped once the run has ended it.
+
+#### Build and verify's limits
+
+A run of **Build and verify** stops at the first of three limits: parts, hours and paid calls. You see them and set them on the page. You never edit a file.
+
+- **Before each run**, in approve mode, the question "Start Build and verify now?" shows the limits. It shows the pace so far, or `not known yet`, and what the parts left take at that pace. In unattended mode, the stage's first line names the limits.
+- **Each limit** shows its value, the value CodeLead recommends and why, and what a change does, leaves and loses. **Use the recommended limits** takes them all.
+- **Run until the plan is finished** takes away the limits on parts and time. It shows its warning first, and you tick its box.
+- **Cost stays apart.** A local model's calls never count. **No limit on cost** is a choice of its own, with its own warning and box. It is never the default. When every model is local, the card says so, and shows no cost limit.
+- **The whole plan comes first.** A second run never reads as a start from zero: `9 of 69 parts accepted in all · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. Then every run's time and cost: `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`.
+- **While it runs**, the card shows how far each limit is: `11 of 12 parts of this run · 4 h 37 min of 8 h · $1.18 of $20`, and the estimate: `57 parts left, about 24 hours at this pace`.
+- **At 80 percent** of the cost or the time limit, the card warns you, with **Raise the limit**.
+- **A change while it runs** counts from the next part. The part in work finishes as it is.
+
+The numbers of a new rebuild: all parts, 8 hours, $20 in paid calls. A rebuild made by an earlier CodeLead keeps its numbers.
+
+When a limit stops the run, the card says which one, and gives the ways on as buttons:
+
+- **Stop building: go on with what is built.** It is the safe one.
+- **One recommended way.** After a parts or a time limit, it is the reopen that moves the plan most. Else it is **Go on with the same limits**. After a cost limit, it is **Go on with other limits…**.
+- **Go on with other limits…** opens the limits panel, then runs the stage.
+- The reopens of the parts that wait on you, then **Skip this stage**. The page folds these under the others.
+
+The ways that set limits (**Go on with other limits…**, **Go on with no limit on cost**) need the extension that ships with this CodeLead. An older extension shows them, but cannot run them. Their words still say what each one costs.
+
+After 5 parts in a row that were not built, no way is recommended: running again now will likely fail the same way. The card says so, and lists those parts apart from the parts that wait on you. Look at the parts first.
+
+When a model's provider limits its calls, times out or is busy, the run waits and tries the same part again. Nothing is lost while it waits. The card says so. Only when the wait runs out (60 minutes) does the run stop.
+
+A model can refuse its calls for good: a key refused, no credit, a model not found or not loaded. When it does so for two parts in a row, the run stops. The card names the model and quotes the provider's own words. No way is recommended: load the model, or check the provider's key and credit. Then press **Try again**.
+
+When a model server does not answer, **Try again** is the recommended way. It checks the server first. If the server still does not answer, nothing runs, and a card names it.
+
+When the plan's blockers hold every part, the card says the blocker first, in its own words. No way is recommended: a reopen moves nothing while a blocker stands.
+
+#### When Build and verify waits for you
+
+Each time Build and verify ends with the plan not finished, its card reads the same way:
+
+1. **Where it stands, in one line.** For example: `9 of 69 parts built and accepted. The run stopped at its limit of 12 parts.`
+2. **Why it waits on you, in one sentence.** For example: `38 parts wait on one part that is parked: the shell's menu.`
+3. **The parts that wait on you, as rows.** Each row says why in plain words, and how many parts wait on it. The ids and the machine's words are behind **Details**. A row that needs another part first says `Do this after <title>: it needs it.`
+4. **One recommended way, with the count.** For example: **Reopen the shell's menu, then build what is ready**, `38 parts wait on it.`
+
+A reopen that will likely end the same way is never the recommended way. The card says why, and what would change that.
+
+Two more stops guard a run of a day or more. Each has its own card:
+
+- 5 parts in a row that are not built;
+- a model server that does not answer for 60 minutes.
+
+In unattended mode, a run can reach only its parts limit, with its cost and time under 80 percent of theirs. Then it goes on by itself, and its line says so.
+
+A closed fold names the other numbers the run uses:
+
+- the repair rounds of one try;
+- the tries that park a part;
+- the parts in a row;
+- the wait for a model server.
 
 Under **Pin the contracts**, a muted line says: "When the project has no narration, the stage asks whether to write one first. Yes is recommended."
 
@@ -288,11 +347,19 @@ The program checks these things of the rebuild itself. It checks them at the end
 
 2. **The sample database's scripts**, with `database=sample-seed`. See [The sample database's scripts](#the-sample-databases-scripts).
 3. **No part waits on what only a person can give.** For example, 20 endpoints need the part `data-access`. It is blocked: the old database is SQL Server, and a sample database is a SQLite file. The program asks one question, with two answers: **Build the parts that do not wait on it**, or **Stop here: nothing is built**. The first answer is kept as `blockedParts=go-on`.
-4. **The walk's reset runs.** The program runs the reset once, the same command that the walk runs before every journey. When it fails, the stage waits. The card's title is "The rebuild cannot be judged", and its reason names the real fault. For example:
+4. **The walk's reset runs.** The program runs the reset once, the same command that the walk runs before every journey. A reset that hangs is tried again first, up to three times. See [reset](../reference/run-profile.md#reset). When it fails, the stage waits. The card's title is "The rebuild cannot be judged". Its reason says what happened in plain words. The reset's command, its setting and its own last lines are under Details. For example:
 
 ```output
-The rebuild cannot be judged: the reset before each journey fails: node scripts/reset-sample-seed.mjs: node exited with 1: … No walk can run, so no part could be accepted. Nothing was built.
+The reset that runs before each journey failed: it ended with an error. Its own words are under Details. No walk can run, so no part could be accepted. Nothing was built.
 ```
+
+After a run that built parts, the card says first what that run built, and names the run by its times. "Nothing was built" becomes "Nothing more was built". For example:
+
+```output
+2 parts accepted and 1 landed in the last run (12-12 06:26Z to 20:24Z), over 14 h 2 min. Then: the reset that runs before each journey did not finish: it was stopped after 120 seconds, 3 times. Its own words are under Details. No walk can run, so no part could be accepted. Nothing more was built: this check stops before any model call.
+```
+
+The card of that run stays on the stage. Its `run` key says which run it is about.
 
 A run that finds out later that no walk can run stops at once, with what it built kept. Its card is titled "The rebuild run stopped: no walk can run". See [The rebuild](../modernization/rebuild.md#when-no-walk-can-run).
 

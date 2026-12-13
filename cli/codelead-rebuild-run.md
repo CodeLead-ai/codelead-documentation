@@ -1,9 +1,9 @@
 ---
 title: codelead rebuild run
-description: Run a rebuild's queue without a person, part by part, with caps on parts, cost and time, and a dry run that checks first.
+description: Run a rebuild's queue without a person, part by part, with limits on parts, time and paid calls, and a dry run that checks first.
 kind: reference
 area: cli
-date: 2026-11-20
+date: 2026-12-11
 ---
 
 # codelead rebuild run
@@ -20,8 +20,8 @@ date: 2026-11-20
 
 ```console
 codelead rebuild run [--target <REPO>] [--lane <AREA>] [--parts <IDS>] [--scope <PREFIXES>]
-                     [--until <ID>] [--max-parts <N>] [--max-cost-usd <X>] [--max-minutes <M>]
-                     [--dry-run] [--json]
+                     [--until <ID>] [--max-parts <N|all>] [--max-cost-usd <X|none>] [--max-minutes <M|none>]
+                     [--until-finished] [--dry-run] [--json]
 codelead rebuild run -h|--help
 ```
 
@@ -164,9 +164,39 @@ Sometimes the model finds nothing to change: the tree already holds what the par
 
 When its own steps do not pass, the part is parked after that one session, and the reason says what the walk says. See [Parked parts](../modernization/rebuild.md#parked-parts).
 
+### The limits
+
+A run has three limits: parts, time and paid calls. You set them on the page, before a run and while it runs. The page writes them in the rebuild's settings. The first line of a run names them:
+
+<!-- described, not captured -->
+```output
+… Limits: all parts, 8 hours, $20 in paid calls; stop file .codelead/STOP; …
+```
+
+- **The run reads them before each part.** A change made while it runs counts from its next part. The part in work finishes first. The run says the change in one line: `The limits changed: parts 12 → all, cost $20 → $25. They count from this part.`
+- **Paid calls** are the calls to a provider that the rebuild's configuration does not call local. A local model's calls never count. A paid call that reports no cost is never read as free. With a cost limit, the run stops after that part, and asks you.
+- **Time and paid calls count from your go-ahead.** A run that goes on by itself keeps counting them. The parts count each run's own.
+- **The part in work always finishes.** So a run can pass its cost limit by one part.
+
+Two more guards stop a run of a day or more:
+
+- **Parts in a row not built.** After 5 parts in a row that are parked, not accepted or set aside, the run stops. It does not spend more on parts that fail. A part set aside because of the folder's changes does not count.
+- **A model server that stops answering.** The run asks the servers when a session fails on one. It waits for a server that does not answer, and asks again every 2 minutes, for up to 60 minutes. It takes no part and spends nothing while it waits. Stop and Ctrl+C still work. The time limit counts the wait.
+
+### Run until the plan is finished
+
+`--until-finished` takes away the limit on parts and the limit on time for this command. The cost limit stays. When the queue ends while parts are ready again, another run starts by itself, as long as the last run accepted a part. The page offers the same choice, with its warning.
+
 ### When the run stops
 
-The run ends at the queue's end, at `--until`, at a cap, when `.codelead/STOP` appears, or on Ctrl+C. In every case, the part that is running finishes first. A second Ctrl+C stops at once.
+The run ends at the queue's end, at `--until`, at a limit, when `.codelead/STOP` appears, or on Ctrl+C. In every case, the part that is running finishes first. A second Ctrl+C stops at once.
+
+A limit's stop says which limit, in its own words:
+
+<!-- described, not captured -->
+```output
+… This run took 12 parts, its limit, and stops here. 57 parts are left.
+```
 
 ### Check first
 
@@ -175,10 +205,10 @@ The run ends at the queue's end, at `--until`, at a cap, when `.codelead/STOP` a
 The dry run prints the same notes as the run, such as `Note: <PART_ID> is accepted no more …`. Its `First:` line names the part that the run takes first. A part that waits to be judged again by itself comes first.
 
 > [!WARNING]
-> A real run calls models for each part. With a paid provider, set a cost cap: `--max-cost-usd`, or `run.unattended.maxCostUsd` in the manifest.
+> A real run calls models for each part. With a paid provider, keep a cost limit. Set it on the page, or with `--max-cost-usd` for one run.
 
 > [!TIP]
-> **For experienced users:** the run profile is the `run` block of `docs/codelead/rebuild/rebuild.json`. It holds the ladder, the caps (`run.unattended`), the day reset and the source of the walk's passwords. See [Rebuild manifest](../reference/rebuild-manifest.md). On macOS, the run keeps the machine awake with `caffeinate -i -s`.
+> **For experienced users:** the run profile is the `run` block of `docs/codelead/rebuild/rebuild.json`. It holds the ladder, the day reset and the source of the walk's passwords. See [Rebuild manifest](../reference/rebuild-manifest.md). The run keeps the machine awake while it runs: on macOS with `caffeinate -i -s`, on Windows with the system's own call, from a hidden PowerShell.
 
 ## Options
 
@@ -198,17 +228,21 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
 
   Stops once this part is settled (accepted, or parked for a person), or when the queue has nothing left to do for it.
 
-- **`--max-parts <N>`**
+- **`--max-parts <N|all>`**
 
-  The most parts that the run takes. The default is `run.unattended.maxParts`, else no cap.
+  The most parts that the run takes, or `all`. The default is the rebuild's limits, which the page sets. The option holds for this whole run: a change on the page does not apply to it.
 
-- **`--max-cost-usd <X>`**
+- **`--max-cost-usd <X|none>`**
 
-  The most that the run's model calls may cost, in dollars. The default is `run.unattended.maxCostUsd`, else no cap.
+  The most that the run's paid calls may cost, in dollars, or `none`. A local model's calls never count. The default is the rebuild's limits.
 
-- **`--max-minutes <M>`**
+- **`--max-minutes <M|none>`**
 
-  The longest that the run may take, in minutes. The default is `run.unattended.maxMinutes`, else no cap.
+  The longest that the run may take, in minutes, or `none`. The default is the rebuild's limits.
+
+- **`--until-finished`**
+
+  No limit on parts or time for this command, and runs go on by themselves. See [Run until the plan is finished](#run-until-the-plan-is-finished). It is refused with `--max-parts`, `--max-minutes`, `--parts` or `--until`.
 
 - **`--scope <PREFIXES>`**
 
@@ -250,15 +284,16 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
   Model: the default role, the preflight role, the architect role: lmstudio qwen/qwen3.6-35b-a3b.
   Ladder: …
   Acceptance: …; passwords from …; day reset: node scripts/reset-sample-seed.mjs; 8 repair rounds at most per session.
+  Limits: 5 parts, 8 hours, $20 in paid calls; the run reads them again before each part.
   Lane: products; 14 parts in products.
   First: …
-  Then, in the plan's order as their needs are met (5 parts of 14: --max-parts cuts the rest):
+  Then, in the plan's order as their needs are met (5 parts of 14: the parts limit cuts the rest):
     1. products.create-get:screen: …
   …
   The run would stop …
   ```
 
-- Run the products lane, with a cap of $5:
+- Run the products lane, with a cost limit of $5:
 
   ```console
   codelead rebuild run --lane products --max-cost-usd 5
@@ -267,7 +302,7 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
   <!-- described, not captured -->
   ```output
   …
-  The run stops: $5.10 spent, of the $5.00 this run may spend: the caps are reached, and the next part waits for the next run.
+  This run's paid calls reached $5.10, its limit of $5. It stops here; the part in work was finished first.
   …
   ```
 
@@ -288,7 +323,7 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
 
 | Code | Meaning |
 |---|---|
-| `0` | The run ended: the queue's end, `--until`, a cap, or the stop file. A dry run whose checks passed. |
+| `0` | The run ended: the queue's end, `--until`, a limit, a guard of long runs, or the stop file. A dry run whose checks passed. |
 | `1` | The run was refused, or stopped on a blocker, a held port or no progress. Also a folder without the Pro plan. |
 | `130` | Ctrl+C. The part that was running finished first. |
 
@@ -296,7 +331,7 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
 
 | File | What the run does with it |
 |---|---|
-| `docs/codelead/rebuild/rebuild.json` | Reads the manifest and the run profile. |
+| `docs/codelead/rebuild/rebuild.json` | Reads the manifest and the run profile. Reads the limits again before each part. |
 | `docs/codelead/rebuild/rebuild-plan.json`, `.md` | Reads the plan, and writes the claims and the parts' states. |
 | `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome and its state's word, its cost, the asks for a person, the parts set aside, and the accepted parts whose work no longer holds in the code. It is written each time a part's session ends, never while a part is in work. |
 | `.codelead/STOP` | Stops the run after the part that is running when this file appears. The run removes it. |

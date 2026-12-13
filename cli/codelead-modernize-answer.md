@@ -3,7 +3,7 @@ title: codelead modernize answer
 description: Record the answers that the stages of the modernization program need, accept the pins or the rebuild as they stand, or answer the question a run waits on.
 kind: reference
 area: cli
-date: 2026-11-20
+date: 2026-12-11
 ---
 
 # codelead modernize answer
@@ -28,7 +28,7 @@ codelead modernize answer -h|--help
 
 Some decisions only a person can make. A stage that needs one waits, and its problem names the answer to give. You give it with `answer`, then run the line that the problem names, often [`codelead modernize next`](codelead-modernize-next.md).
 
-The program takes sixteen keys, from one table:
+The program takes twenty-two keys, from one table:
 
 | Key | Kind | Values | Default | When it is needed |
 |---|---|---|---|---|
@@ -45,6 +45,10 @@ The program takes sixteen keys, from one table:
 | `rebuildModels` | `source`: act; `keep`: stored | `source` or `keep` | | When the rebuild's model settings differ from the old application's. Refused while Initialize the rebuild or Build and verify runs. |
 | `sampleSeed` | stored | `make`, `copy` or `mine` | | With `database=sample-seed`, when the old application keeps no SQL script for its database. |
 | `blockedParts` | stored | `go-on` | | When parts of the rebuild wait on what only a person can give, and you want the rest built. |
+| `rebuildStart` | stored | `yes` | | Only while Build and verify waits for your go-ahead. It starts that one run. |
+| `rebuildParts` | setting | A whole number from 1 to 500, or `all` | `all` | At any time. See [Set Build and verify's limits](#set-build-and-verifys-limits). |
+| `rebuildHours` | setting | Hours from 0.25 (15 minutes) to 168, or `none` | `8` | At any time. |
+| `rebuildCost` | setting | Dollars from 1 to 1000, or `none` | `20` | At any time. |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
 | `rebuildChanges` | act | `commit` or `leave` | | Only while the card of Build and verify asks about changes CodeLead has no record of making in the rebuild folder. Given alone. |
@@ -59,6 +63,7 @@ The program takes sixteen keys, from one table:
   - `rebuild=enough` marks the Rebuild stage `done` with what is built, and you go on to the audit pack. The program's evidence record of the answer keeps what the stage waited for. The audit pack then lists each part that is not accepted, with the plan's reason. See [The rebuild as it stands](../modernization/audit-pack.md#the-rebuild-as-it-stands).
   - `gateSetAside=<reason>` sets aside, for the next run of that stage, the gate entry that its problem names. The stage's gate runs without it. The landing's evidence record keeps your reason, and the entry stays declared for later landings. For example: `codelead modernize answer gateSetAside=the scan runs on the release machine`, then `codelead modernize run in-place`.
 - **A decision on one finding** (`securityFix`, `securityOpen`) is kept on the Transform in place stage. You can give it at any time, except while that stage runs. See [Decide one finding](#decide-one-finding).
+- **A setting** (`rebuildParts`, `rebuildHours`, `rebuildCost`) is written in the rebuild's settings. See [Set Build and verify's limits](#set-build-and-verifys-limits).
 
 What the values mean:
 
@@ -77,6 +82,34 @@ What the values mean:
 
 > [!TIP]
 > **For experienced users:** a wrong key or a wrong value is refused, and nothing is recorded. The refusal of an unknown key lists all nine. A connection string is never an answer, because the shell keeps the command line in its history.
+
+### Set Build and verify's limits
+
+Build and verify stops at the first of three limits: parts, hours and paid calls. You give any of them, in one command:
+
+```console
+codelead modernize answer rebuildParts=all rebuildHours=36 rebuildCost=25
+```
+
+<!-- described, not captured -->
+```output
+Build and verify's limits are now: all parts, 36 hours, $25 in paid calls. A run going on takes them at its next part.
+Saved in the rebuild's settings, and committed alone (…), with this machine's git user.
+File: docs/codelead/rebuild/rebuild.json.
+```
+
+The last line names the settings' file, for a reader of the terminal.
+
+- **You can set them at any time.** A run that goes on takes them at its next part. The part in work finishes first.
+- **They go in a command of their own.** With another answer, the command is refused.
+- **`all` and `none` mean no limit.** `rebuildCost=none` says `No limit on cost: no amount stops the run.` `rebuildHours=none` says `No time limit: only the parts limit, the cost limit and Stop end the run.`
+- **Hours are kept as minutes.** `rebuildHours=1.5` is 90 minutes.
+- **Before the rebuild exists**, the limits are kept with the answers. Initialize the rebuild writes them into the rebuild's settings. This is how an unattended program gets its limits for its whole run.
+- **After it exists**, CodeLead writes them in the rebuild's manifest. With no run going on, it commits that file alone, when it had no other change. With a run going on, it only writes the file, and the run's next commit takes it.
+
+A wrong value is refused with its words, such as `rebuildParts=0: a whole number of parts from 1 to 500, or all`. Nothing is recorded then.
+
+In the [Modernize wizard](../extension/modernize-wizard.md#build-and-verifys-limits), the limits are a panel on the card, so you do not type this.
 
 ### Decide one finding
 

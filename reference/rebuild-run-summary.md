@@ -10,7 +10,7 @@ date: 2026-11-20
 
 **Applies to:** CodeLead 0.1 and later
 
-An unattended [`codelead rebuild run`](../cli/codelead-rebuild-run.md) builds the parts of a [rebuild](../modernization/rebuild.md) one session after another. After every session, and at the end, it writes a summary. The summary says what each part came to, and lists every session. It gives the cost on each rung of the model ladder, and the parts that it leaves for a person. The summary is a JSON file and a markdown file with the same stamp.
+An unattended [`codelead rebuild run`](../cli/codelead-rebuild-run.md) builds the parts of a [rebuild](../modernization/rebuild.md) one session after another. When a part starts, at each step inside it, after every session, and at the end, it writes a summary. The summary says what each part came to, and lists every session. It gives the cost on each rung of the model ladder, and the parts that it leaves for a person. The summary is a JSON file and a markdown file with the same stamp.
 
 ## The files
 
@@ -30,6 +30,12 @@ The JSON file says `"status": "running"` while the run goes, and `"ended"` at th
 <!-- described, not captured -->
 ```markdown
 # Rebuild run 2026-11-20 06:00Z
+
+**The whole plan**: 15 of 69 parts accepted in all · this run: 6 so far · 54 left (1 parked, 38 wait on a part).
+
+This run: 6 of 60 parts left accepted · 7 taken.
+
+All runs: 2, 9 h 12 min, $1.07 · this run: 5 h 40 min, $1.07.
 
 Lanes taken, in order: foundations, clients.
 
@@ -87,11 +93,16 @@ A rung is a step of the model ladder: compose, the repair rung, intervene. A rep
 - The walk's passwords: …
 - The day reset: …
 - Repair rounds per session: at most 8. Clean tree required: yes.
-- Caps: 12 parts, $20, 480 minutes.
+- Limits: 12 parts, 8 hours, $20 in paid calls.
+- Paid calls, as the cost limit counts them: $1.07.
 - CodeLead's switches for the run: `CODELEAD_SKIP_PREFLIGHT=1`.
 ```
 
 The sections appear in this order. A section of lanes that wait on other lanes appears only when there is such a wait. The licence's warnings, when the run had any, come first.
+
+**While a part is in work, the part and its step come first,** under the title. For example: `**In work**: the shell's menu (shell:menu): Walking the application: journey 3 of 12, since 04:02:41Z.` The run writes the summary at each step inside a part, so the line says what the run does now. The run report shows the same line first. The line is gone once the part's session ends.
+
+**The whole plan comes first.** Its line is read from the plan's own states, so it counts the parts that every run accepted. A second run never reads as a start from zero. This run's own count comes next, then every run's time and paid calls together. The cost is said only when a model is paid. The same lines are at the top of the run report (`run-report.html`). The rebuild report (`rebuild-report.html`) has the whole plan's line and every run's time and cost, without a run's own count. A summary that an older CodeLead wrote has no such lines.
 
 The numbers table has two more rows when the run had such a part:
 
@@ -140,9 +151,15 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `targetFromSource` | string | The rebuild's folder as seen from the old application's folder, for example `../webapp-rebuild`. Present when the rebuild records where the old application is. |
 | `status` | `running` or `ended` | Whether the run still goes. |
 | `startedAt`, `endedAt` | string | ISO times in UTC. |
-| `minutes` | number | The run's wall clock so far. |
+| `minutes` | number | The minutes the run worked so far. A time the machine stood still is not counted. |
+| `standstills` | list | Each time the machine stood still while the run went on: `from`, `to`, `minutes` and `words`, such as `The machine stood still from 12:40Z to 15:13Z (153 minutes): not counted.` See [When the machine stands still](#when-the-machine-stands-still). Absent when it never did. |
 | `stopped` | object | Why the run stopped: `reason` and `words`. See [Stop reasons](#stop-reasons). |
-| `options` | object | The command's options: `lane`, `parts`, `until`, `maxParts`, `maxCostUsd`, `maxMinutes`, `scope`. |
+| `afterRun` | object | What failed after the run, in the stage around it: its walk, parity or its report. `at` and `words`. The markdown says it under the stop, as **Then**. Absent when nothing failed after the run. |
+| `options` | object | The command's options: `lane`, `parts`, `until`, `maxParts`, `maxCostUsd`, `maxMinutes`, `untilFinished`, `scope`. `maxParts` may be `all`; `maxCostUsd` and `maxMinutes` may be `none`. |
+| `limits` | object | The limits in effect: `parts`, `minutes`, `costUsd` (a number, `all` or `none`), `untilFinished`, `fixed` (the limits that the command line fixed), `window` (`since`, `runs`, `paidUsdBefore`: the go-ahead that the time and the paid calls count from) and `changes` (each change the run took: `at`, `words`). Absent in an older summary. |
+| `paid` | object | The paid calls as the cost limit counts them: `usd`, `unpricedCalls` (paid calls that reported no cost) and `unpricedModels`. A local model's calls never count. Absent in an older summary. |
+| `working` | object | While the run goes on, the part in work: `part`, `title`, `since` and `step`, as on the card. See [The step inside a part](modernization-state-file.md#the-step-inside-a-part). Absent between parts and once the run ended. |
+| `plan` | object | The whole plan as this summary was written: the same keys as the card's. See [The whole plan on the card](modernization-state-file.md#the-whole-plan-on-the-card). Absent in an older summary. |
 | `lanes` | list | The lanes that the run took, in order: `lane`, `parts`, `claimed`, `released`, `branch`, `from`. |
 | `laneWhy` | string | Why the run took those lanes. |
 | `passedBy` | list | The lanes that `--lane all` passed by, because another clone's run claimed them: `lane`, `why`. |
@@ -155,7 +172,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `cost`, `costByRung` | object | The cost of all calls, and of each rung: `compose`, `repair`, `intervene`. |
 | `repairRoundsByRung` | object | Of each rung's calls, those of repair rounds inside a session: a repair round inside a compose session is counted in the `compose` row of `costByRung`, and here apart. Absent in an older summary. |
 | `costByModel` | list | The calls and cost by model, the most calls first. See [A model's cost](#a-models-cost). Absent in an older summary. |
-| `asks` | list | Every part that the run leaves for a person. |
+| `asks` | list | Every part that the run leaves for a person. An ask with `from: "earlier-run"` is a part an earlier run left, which this run carries: its words say so, and that a reopen is taken at the run's next part. |
 | `parts` | list | Each part that the run took. |
 | `sessions` | list | Each session. |
 | `files` | object | `json`, `markdown`, `runJournal`, and `runReport` and `rebuildReport` when they were written. |
@@ -163,7 +180,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 
 ### totals
 
-`partsTaken`, `acceptedAtFirstWalk`, `acceptedAfterRepair`, `acceptedOnRepairRung`, `acceptedByIntervention`, `landedNotWalked`, `asks`, `unsettled`, `repairRounds`, `interventions`, `interventionsAccepted` and `sessions`. Each is a whole number. Two more keys are there only when the count is more than 0: `acceptedJudgedAgain` and `waitsOnPages`. Two more are there when the run accepted a part: `acceptedByOwnSteps` and `acceptedOnWhatRegresses`.
+`partsTaken`, `acceptedAtFirstWalk`, `acceptedAfterRepair`, `acceptedOnRepairRung`, `acceptedByIntervention`, `landedNotWalked`, `asks`, `unsettled`, `repairRounds`, `interventions`, `interventionsAccepted` and `sessions`. Each is a whole number. Two more keys are there only when the count is more than 0: `acceptedJudgedAgain` and `waitsOnPages`. Two more are there when the run accepted a part: `acceptedByOwnSteps` and `acceptedOnWhatRegresses`. `asks` counts this run's asks; `asksFromEarlierRuns` counts those an earlier run left, when there are any.
 
 `asks` is the honest number of a run: every part that a person must look at.
 
@@ -233,6 +250,7 @@ The outcomes of a part:
 | `detail` | For a `parked` part: the gate's own last words, as the plan's table says them. The page folds them behind the person's words. |
 | `record` | The evidence record of the ask, when there is one. For a `parked` part, its last attempt's record. |
 | `advice` | For a `parked` part: two lines. Is a reopen likely to help now, and is anything lost by waiting. See [A parked part's words](../modernization/rebuild.md#a-parked-parts-words). |
+| `from` | `earlier-run`: an earlier run left the part so, and this run did not work on it. The run carries the ask; it is not this run's work. |
 
 ### A session
 
@@ -242,7 +260,8 @@ The outcomes of a part:
 | `part` | The part that the session worked. |
 | `action` | `compose`, `judge-again`, `reopen`, `intervene` or `asks`. |
 | `rung` | `compose`, `repair` or `intervene`. |
-| `startedAt`, `endedAt`, `minutes` | When, and how long. |
+| `startedAt`, `endedAt`, `minutes` | When, and how long it worked. |
+| `stoodStill` | The minutes the machine stood still during the session. They are not in `minutes`. Absent when it never did. |
 | `cost` | The session's cost. |
 | `records` | The evidence records that the session wrote. |
 | `refused` | The queue command's refusal, in its words, when it failed. |
@@ -255,7 +274,12 @@ The outcomes of a part:
 |---|---|---|
 | `done` | The queue has no part left. | 0 |
 | `until` | The part that `--until` names is settled. | 0 |
-| `max-parts`, `max-cost`, `max-minutes` | A cap of the command or of `run.unattended`. | 0 |
+| `max-parts`, `max-cost`, `max-minutes` | A limit of the command or of `run.unattended`. | 0 |
+| `cost-not-reported` | A paid model's calls report no cost while a cost limit is set, so the run cannot keep the limit. It stops after the part in work. | 0 |
+| `not-built-in-a-row` | Parts in a row were not built (5 unless `run.unattended.notBuiltInARow` says otherwise). `stopped.parts` names them. | 0 |
+| `models-gone` | A model server did not answer for the minutes that the run waits (60 unless `run.unattended.waitForModelsMinutes` says otherwise). Only the server of the call that failed is asked, each look at most 15 seconds. | 0 |
+| `models-refuse` | A model refused its calls for two parts in a row, with the same words, and the refusal lasts: a key refused (401, 403), no credit (402), a model not found or not loaded (404). `stopped.refusal` holds the model and the provider's own words. | 0 |
+| `models-busy` | A model's provider limited its calls, timed out or was busy for as long as the run waits for a model (60 minutes unless `run.unattended.waitForModelsMinutes` says otherwise). The run waited and took the same part again, nothing counted against it. `stopped.busy` holds the model, what it did (`rate-limited`, `timeout`, `busy`) and the provider's last words. | 0 |
 | `stop-file` | You wrote `.codelead/STOP`. | 0 |
 | `lane-claimed` | Another clone claimed the lane meanwhile. | 0 or 1 |
 | `interrupted` | You pressed Ctrl+C. The session in flight finished first. | 130 |
@@ -264,9 +288,50 @@ The outcomes of a part:
 | `no-progress` | A session made no progress. | 1 |
 | `plan-refused`, `branch-refused` | The plan, or the lane's branch, was refused. | 1 |
 | `no-walk` | No walk can run, so no part can be accepted. What the run built so far is kept. | 1 |
+| `fault` | An error of the run's own code ended it, outside any session. `words` give the error. What the run built so far is kept, and the summary lists every part it took. | 1 |
+| `process-ended` | The run's process ended with no last write: a kill, a power loss. The next run in the clone closes the summary. It ends at the summary's last write, and says so. | – |
 | `tree-not-clean` | The run profile asks for a clean tree (`run.unattended.cleanTree`), and the run could not make it clean: its commit of an earlier run's landings failed, or the tree still holds changes. The run stops before any model call. The words name what holds the tree, and the way out. | 1 |
 
-The caps stop the run between sessions: the session in flight always finishes. See [Run profile](run-profile.md#rununattended) and [Exit codes](exit-codes.md).
+A model call can fail about one reply: a budget cut, an empty answer, a reply too long for the context. That is the part's attempt, as before. It never stops the run. A part whose sessions end twice in a row with its state unchanged and nothing counted against it is set aside for the run. Its cause is `no-progress`, and it counts as not built.
+
+The limits stop the run between sessions: the session in flight always finishes. See [Run profile](run-profile.md#rununattended) and [Exit codes](exit-codes.md).
+
+## When a run ends
+
+A run that ends for any reason writes its summary, its markdown and its report with its end, the reason and every part it took:
+
+- **A stop of the run**: a limit, a guard, Stop, the end of the queue. The reason is in [Stop reasons](#stop-reasons).
+- **A fault of the run's own code**: the reason is `fault`, with the error's words.
+- **Ctrl+C twice, or a signal that asks the process to end**: the summary is written at once, with the reason `interrupted`. The signals are SIGTERM, SIGHUP, and SIGBREAK on Windows. Its words name the part in work, which was not finished. The servers of the session in flight are stopped. Then the process ends.
+- **A kill that gives the process no chance**: a forced end, a power loss. The next run in the clone, or the check before **Build and verify**, finds the summary that still reads `running`. It closes it with the reason `process-ended`, at the summary's last write. It says so in a note. Sometimes the process that held the clone still lives on this machine. Then it is a paused run, and its summary is left as it is. The note says so.
+
+A signal that comes while the run writes its own end keeps the run's real stop, such as `done`. It never writes `interrupted` over it.
+
+When a step after the run fails in Build and verify, such as its walk or parity, the summary says it too, under `afterRun`.
+
+## When the machine stands still
+
+A machine can stand still while a run goes on. A laptop goes to sleep, or the host of a virtual machine pauses it. The run's minutes count only the time it worked. The time limit, each session's minutes, each part's minutes and the pace leave the standstill out.
+
+The run tells a standstill by two clocks. The machine's clock moves on during a standstill: it is set right when the machine runs again. The process's own clock does not move. The run compares the two every 15 seconds. When the machine's clock moved 2 minutes or more beyond the process's own, the machine stood still that long. A long step that keeps the run busy moves both clocks alike, so it is never taken for a standstill.
+
+The summary, its markdown, the run report and the card say each standstill in a line:
+
+```output
+The machine stood still from 12:40Z to 15:13Z (153 minutes): not counted.
+```
+
+A gap under 10 minutes can also be the clock set right by a time service. It is not work either, so it is not counted. Its line says only what can be told:
+
+```output
+The clock jumped 3 minutes at 09:58Z: not counted.
+```
+
+Each entry of `standstills` has `kind`: `standstill`, or `clock-jump` under 10 minutes. A line never names a time before the run's start.
+
+A wait for a model server, and a wait for a busy provider, count the run's own time too. A standstill never uses a wait up. After a standstill, the run asks the server again before a wait may stop it.
+
+Some hosts keep the process's own clock moving while they pause a machine. Such a pause cannot be told from work, and it is counted as work.
 
 ## See also
 
