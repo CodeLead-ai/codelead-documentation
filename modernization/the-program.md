@@ -173,9 +173,11 @@ The Rebuild stage is unattended in both modes: [`codelead rebuild run`](../cli/c
 
 ## One program at a time
 
-One program runs in a folder at a time. A run takes the folder's run lock, `.codelead/run.lock`, and gives it back at its end. A second run is refused while the lock is held. Sometimes a stage shows `running` and nobody holds the lock. Then the process that ran it has ended, and the next run marks the stage failed, with that reason. See [Unattended runs and the run lock](../concepts/unattended-runs.md).
+One program runs in a folder at a time. A run takes the folder's run lock, `.codelead/run.lock`, and gives it back at its end. A second run is refused while the lock is held. Sometimes a stage shows `running` and nobody holds the lock. Then the process that ran it has ended, and the next run marks the stage failed, with that reason. No process outlives a restart, and the lock keeps the machine's uptime to tell a restart for certain. A run that may only be paused is checked for one or two minutes before its lock is taken over. A program that finds its lock taken runs no further stage. It writes no end of the stage in flight, and leaves a stop file there for the run that holds the folder. See [Unattended runs and the run lock](../concepts/unattended-runs.md).
 
 `codelead modernize stop`, in a second terminal, writes the stop file `.codelead/modernization.stop`. The running stage ends failed, "stopped by the person", and no further stage runs. During the Rebuild stage, the rebuild run stops after the part that is running. See [Stop and resume work](../how-to/stop-and-resume.md).
+
+A stop file is an order to a run that is alive. Say you pressed Stop, then restarted the machine before the part in work ended. The stop files stay, and no run is alive to obey them. The next run takes them away and says so in one line. It marks the stage stopped, keeps the parts that were accepted, and takes the part that was in work again. See [You pressed Stop and restarted the machine](../cli/codelead-modernize-stop.md#you-pressed-stop-and-restarted-the-machine).
 
 ## Details
 

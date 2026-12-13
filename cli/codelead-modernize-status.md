@@ -36,7 +36,7 @@ The program keeps its state in `.codelead/modernization.json`. `status` reads it
 
 A stage has one of six statuses: `pending`, `running`, `waiting`, `done`, `failed` or `skipped`.
 
-`status` also checks that a `running` stage really runs. A power loss or a killed process can stop a stage without a word. Then no live run holds the run lock, `.codelead/run.lock`. The file is not there, or it cannot be read. Or its process on this machine has ended, or it has had no heartbeat for 10 minutes. `status` then says:
+`status` also checks that a `running` stage really runs. A power loss, a restart or a killed process can stop a stage without a word. Then no live run holds the run lock, `.codelead/run.lock`. The file is not there, or it cannot be read. Or its process on this machine has ended. Or the machine restarted after its last heartbeat: the lock keeps the machine's uptime, and an uptime now lower than that is a restart. `status` then says:
 
 - `left running by a process that ended` in place of `running`;
 - one line under the stage that says what was interrupted, and where. For example: `Transform in place was interrupted on 2026-12-05 18:02Z: its process ended while it waited for your answer to 'Apply this patch?'`. The question comes from the question file that the stopped run left. Without one, the line names the transform's last step, from its last safe point;
@@ -45,6 +45,18 @@ A stage has one of six statuses: `pending`, `running`, `waiting`, `done`, `faile
 - that same line as `Next:`.
 
 `status` changes nothing. The next run of the program marks the stage `failed`, with that reason. It says the same line once (`Note: Transform in place was interrupted on …`), and keeps it on the stage until the stage runs again. A stage that a live run holds is `running`, as before. See [Stop and resume](../how-to/stop-and-resume.md#a-transform-that-a-restart-cut).
+
+Sometimes nothing is certain. The run's process number is alive, but it gave no sign of life for 10 minutes. Or the machine's clock puts its start after the heartbeat. The run may only be paused: a laptop asleep, or a virtual machine its host paused. `status` then keeps `running`, and says only what it reads, on one line under the stage. `--json` gives the same on the stage, as `quiet` with `since` and `words`:
+
+<!-- described, not captured -->
+```output
+  7. Build and verify: running (05:07Z)  ← the program is here
+       No sign of life since 2026-12-13 05:40Z; the run may be paused, or it ended without closing: a start checks for about two minutes first.
+```
+
+The check lasts about a minute when the run gave no heartbeat for 10 minutes. It lasts about two minutes when only the machine's clock speaks against the run.
+
+For **Build and verify**, the line under the stage speaks of its run. It names the run by its start, and gives its last sign of life: the run's last progress, or its lock's last heartbeat when later. It says what was kept: the parts the run accepted, and the part that was in work, which the next run takes again. Say you pressed Stop, then restarted the machine before the part in work ended. The line ends with `while it was stopping`, and the next run marks the stage stopped, as you asked. `--json` gives the same line in the stage's `interrupted.words`. See [You pressed Stop and restarted the machine](codelead-modernize-stop.md#you-pressed-stop-and-restarted-the-machine).
 
 ### A run that waits for you
 
@@ -158,6 +170,23 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   ```
 
   The run takes over the lock that cannot be read, and says so: `Note: The clone's run lock (.codelead/run.lock) could not be read (289 bytes, every one zero; it was left by a process that ended) and is taken over.`
+
+- See **Build and verify** after you pressed Stop and restarted the machine:
+
+  ```console
+  codelead modernize status
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  …
+    7. Build and verify: left running by a process that ended (05:07Z)  ← the program is here
+         Build and verify was interrupted: the run of 2026-12-13 05:07Z ended without closing (last sign of life 2026-12-13 05:40Z), while it was stopping. Kept: the 2 parts it accepted; the part in flight (Products: details screen) was not finished, and the next run takes it again.
+         Build and verify: stopped: stopped by the person; then the run of 2026-12-13 05:07Z ended without closing (last sign of life 2026-12-13 05:40Z).
+         The way out: Run the stage again when you are ready; what it finished before the stop is kept. Then: codelead modernize run rebuild
+  …
+  Next: codelead modernize run rebuild
+  ```
 
 - See a stage that waits for your answer before a landing:
 

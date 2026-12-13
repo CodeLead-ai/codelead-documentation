@@ -42,11 +42,43 @@ Nothing is running: Transform in place was left running by a process that ended 
   The way on: codelead modernize run in-place runs it again (what it finished before is kept), or codelead modernize skip in-place --reason <why> goes past it.
 ```
 
+### You pressed Stop and restarted the machine
+
+Say you pressed Stop during **Build and verify**, then restarted the machine before the part in work ended. The run's process ended with the machine. Its run locks, both stop files and its summary stay as they were. You do not delete anything by hand.
+
+No process outlives a restart. The run lock keeps the machine's uptime with each heartbeat, and the uptime starts again from zero at a restart. So [`codelead modernize status`](codelead-modernize-status.md) knows for certain that the run ended. It says so at once, with its last sign of life and what was kept:
+
+<!-- described, not captured -->
+```text
+Build and verify was interrupted: the run of 2026-12-13 05:07Z ended without closing (last sign of life 2026-12-13 05:40Z), while it was stopping. Kept: the 2 parts it accepted; the part in flight (Products: details screen) was not finished, and the next run takes it again.
+```
+
+The next run of the program puts the rest right:
+
+- It takes over both run locks: the one in the old application's folder and the one in the rebuild.
+- It marks the stage **failed**, "stopped by the person", as you asked. The reason also says how its run ended.
+- It takes away both stop files. Each is said in one line, such as `Note: A stop file left by an earlier run was taken away: that run ended without closing (its last sign of life: 2026-12-13 05:40Z).`
+- It closes the run's summary that still reads `running`, with the reason `process-ended`.
+
+The parts that run accepted stay accepted. When Build and verify runs again, it takes the part that was in work again. With `codelead modernize run rebuild`, that is the same run.
+
+### A run that may only be paused
+
+Sometimes nothing is certain. The run lock was written by an earlier CodeLead, which kept no uptime. Or the run gave no sign of life for a while, but its process number is still alive. A laptop asleep, or a virtual machine its host paused, looks the same. Then `stop` writes the stop file as usual, and does not mark the stage failed:
+
+<!-- described, not captured -->
+```text
+Stopping: the run of Build and verify gave no sign of life since 2026-12-13 05:40Z: it may be paused, or it ended without closing.
+  A paused run stops after its part in work when it resumes. If it ended, the next start finds that out within about two minutes, and takes the stop file away.
+```
+
+The next start watches the run lock for one or two minutes. A paused run writes its heartbeat in that time: the start is refused, and the run stops on the file when it goes on. A run that stays silent is taken for ended: the start goes on as above. If that run was only stopped and goes on later, it finds its lock taken and stops at once. See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
+
 > [!NOTE]
 > **New to this?** A stopped stage is marked failed so that the program does not run it again by itself. Run it again with [`codelead modernize run`](codelead-modernize-run.md) when you are ready.
 
 > [!TIP]
-> **For experienced users:** sometimes a process ends before it reads the stop file. The next run then removes that stop file, with a note. In the chat, stop a program with the Stop button.
+> **For experienced users:** a stop file is an order to a run that is alive. When the run it was for has ended first, the next run removes it, with a note. A stop file written while a run is alive keeps its meaning. In the chat, stop a program with the Stop button.
 
 This command is free: it needs no licence. A person can always stop what runs on the machine. See [Licence and plans](../concepts/licence-and-plans.md).
 
@@ -114,8 +146,8 @@ This command is free: it needs no licence. A person can always stop what runs on
 
 | File | What `stop` does with it |
 |---|---|
-| `.codelead/modernization.stop` | Writes it. The running program reads it and removes it. |
-| `.codelead/STOP` in the rebuild | Written when the `rebuild` stage runs, so that the rebuild run stops after its running part. |
+| `.codelead/modernization.stop` | Writes it. The running program reads it and removes it. When that run ended first, the next run removes it, with a note. |
+| `.codelead/STOP` in the rebuild | Written when the `rebuild` stage runs, so that the rebuild run stops after its running part. When that run ended first, the next run removes it, with a note. |
 | `.codelead/modernization.json` | The running program marks the stopped stage failed. |
 
 ## See also

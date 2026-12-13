@@ -73,6 +73,8 @@ Nobody answers in the session. It follows the rule of every unattended run: it t
 
 A queue run ends when no tagged card is left, or at the first cap: `--max-cards`, `--max-minutes`, `--until`. It also ends when the stop file `.codelead/STOP` appears, or on Ctrl+C. The card that is running always finishes first.
 
+A stop file that an earlier run left, when no run is alive, is taken away at the start, with one line. A queue run that finds another run took its lock while it was silent takes no further card (`lock-lost`). See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
+
 A `--ready` run ends when the board has nothing for CodeLead, with the board's own words, or at the same caps. The stop file and Ctrl+C end the card that is running at its session's next step. The card then goes back to the person with that reason.
 
 One run at a time works in a clone: the run takes a lock, and a second run is refused while the lock is held.

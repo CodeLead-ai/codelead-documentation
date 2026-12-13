@@ -184,6 +184,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `sessions` | list | Each session. |
 | `files` | object | `json`, `markdown`, `runJournal`, and `runReport` and `rebuildReport` when they were written. |
 | `licenceWarnings` | list of strings | The licence's warnings at the start of the run, when there were any. |
+| `notes` | list of strings | What the run put right at its start, as it said it: a stop file that an earlier run left, taken away. The markdown lists each as `- Note: …`, and the run journal holds it as a `run_note` of kind `stop-file-left`. Absent when there was nothing. |
 
 ### totals
 
@@ -305,6 +306,7 @@ An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model an
 | `models-refuse` | A model refused its calls for two parts in a row, with the same words, and the refusal lasts: a key refused (401, 403), no credit (402), a model not found or not loaded (404). `stopped.refusal` holds the model and the provider's own words. | 0 |
 | `models-busy` | A model's provider limited its calls, timed out or was busy for as long as the run waits for a model (60 minutes unless `run.unattended.waitForModelsMinutes` says otherwise). The run waited and took the same part again, nothing counted against it. `stopped.busy` holds the model, what it did (`rate-limited`, `timeout`, `busy`) and the provider's last words. | 0 |
 | `stop-file` | You wrote `.codelead/STOP`. | 0 |
+| `lock-lost` | Another run took the lock while this one was silent: paused, or stopped. Or the lock file was gone after this run was silent for more than 75 seconds. The run stops before its next part and writes nothing it does not own. Its summary gets this reason only while it still reads as the run left it. A summary the other run closed already stays as that run wrote it. `stopped.takenBy` is the other run's lock record (its command, who, the computer, the process number, its start), when the run read one. | 1 |
 | `lane-claimed` | Another clone claimed the lane meanwhile. | 0 or 1 |
 | `interrupted` | You pressed Ctrl+C. The session in flight finished first. | 130 |
 | `blocked` | The plan is blocked. | 1 |
@@ -313,7 +315,7 @@ An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model an
 | `plan-refused`, `branch-refused` | The plan, or the lane's branch, was refused. | 1 |
 | `no-walk` | No walk can run, so no part can be accepted. What the run built so far is kept. | 1 |
 | `fault` | An error of the run's own code ended it, outside any session. `words` give the error. What the run built so far is kept, and the summary lists every part it took. | 1 |
-| `process-ended` | The run's process ended with no last write: a kill, a power loss. The next run in the clone closes the summary. It ends at the summary's last write, and says so. | – |
+| `process-ended` | The run's process ended with no last write: a kill, a power loss, a restart. The next run in the clone closes the summary. It ends at the run's last sign of life: the summary's last write, or the run lock's last heartbeat when later. It says so, and names the part that was in work. | – |
 | `tree-not-clean` | The run profile asks for a clean tree (`run.unattended.cleanTree`), and the run could not make it clean: its commit of an earlier run's landings failed, or the tree still holds changes. The run stops before any model call. The words name what holds the tree, and the way out. | 1 |
 
 A model call can fail about one reply: a budget cut, an empty answer, a reply too long for the context. That is the part's attempt, as before. It never stops the run. An answer with no answer text is asked once more with a changed request before the call fails. Its words say what happened, for example `the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text`. See [When the model writes no answer](../cli/codelead-rebuild-run.md#when-the-model-writes-no-answer). A part whose sessions end twice in a row with its state unchanged and nothing counted against it is set aside for the run. Its cause is `no-progress`, and it counts as not built.
@@ -327,7 +329,8 @@ A run that ends for any reason writes its summary, its markdown and its report w
 - **A stop of the run**: a limit, a guard, Stop, the end of the queue. The reason is in [Stop reasons](#stop-reasons).
 - **A fault of the run's own code**: the reason is `fault`, with the error's words.
 - **Ctrl+C twice, or a signal that asks the process to end**: the summary is written at once, with the reason `interrupted`. The signals are SIGTERM, SIGHUP, and SIGBREAK on Windows. Its words name the part in work, which was not finished. The servers of the session in flight are stopped. Then the process ends.
-- **A kill that gives the process no chance**: a forced end, a power loss. The next run in the clone, or the check before **Build and verify**, finds the summary that still reads `running`. It closes it with the reason `process-ended`, at the summary's last write. It says so in a note. Sometimes the process that held the clone still lives on this machine. Then it is a paused run, and its summary is left as it is. The note says so.
+- **A kill that gives the process no chance**: a forced end, a power loss, a restart. The next run in the clone, or the check before **Build and verify**, finds the summary that still reads `running`. It closes it with the reason `process-ended`, at the run's last sign of life. That is the summary's last write, or the run lock's last heartbeat when later. It says so in a note, with what was kept: the parts that run accepted, and the part in work, which a run takes again. Sometimes the process that held the clone still lives on this machine. Then it is a paused run, and its summary is left as it is. The note says so.
+- **You pressed Stop and restarted the machine**: no process outlives a restart. The lock keeps the machine's uptime, and a lower one now is a restart for certain. So the summary is closed as above. A lock that may be a paused run's is checked for one or two minutes first. The summary is closed only when its run stayed silent. The stop file that the Stop wrote is taken away by the next run. That run says so in one line, and keeps the line in its own `notes`: `A stop file left by an earlier run was taken away: that run ended without closing (its last sign of life: 2026-12-13 05:40Z).`
 
 A signal that comes while the run writes its own end keeps the run's real stop, such as `done`. It never writes `interrupted` over it.
 

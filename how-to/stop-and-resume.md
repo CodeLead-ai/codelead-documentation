@@ -132,7 +132,7 @@ A stop by `codelead modernize stop` while `Apply this patch?` waits keeps the pa
 
 When the next stage starts, the program first checks what an earlier run left. Each thing that it does is one line that starts with `Before the stage:`:
 
-- A stop file of the rebuild that an earlier `codelead modernize stop` left, with no rebuild run alive, is taken away.
+- A stop file of the rebuild that an earlier `codelead modernize stop` left, with no rebuild run alive, is taken away. The line names the last sign of life of the run it was for.
 - A landing that is not committed gets the commit question, once in the run. Only its own files are committed.
 - Changes that belong to no landing are named. Before the Pin and Transform in place stages, you are asked once in a run: go on, or stop. An unattended run names them and goes on.
 - A patch that a stopped transform left applied is named: the stage goes on from it, and runs its gate first.
@@ -143,7 +143,16 @@ See [The modernization program](../modernization/the-program.md).
 
 ## Continue an unattended run
 
-Start the same command again, for example `codelead implement --queue` or `codelead rebuild run`. The run that found the stop file took it away. A run refuses to start while a stop file is there: `A stop file is there (.codelead/STOP): a run stops on it. Take it away to start one.`
+Start the same command again, for example `codelead implement --queue` or `codelead rebuild run`. The run that found the stop file took it away.
+
+A stop file is an order to a run that is alive. Say you pressed Stop, then restarted the machine before the part in work ended. The stop file stays, and no run is alive to obey it. The next run takes it away and says so in one line:
+
+<!-- described, not captured -->
+```output
+Note: A stop file left by an earlier run was taken away: that run ended without closing (its last sign of life: 2026-12-13 05:40Z).
+```
+
+A stop file written while a run is alive keeps its meaning: that run stops after the card or the part in flight. A stop file written after the command started is an order to that command. It is refused before it begins: `A stop file is there (.codelead/STOP): a run stops on it. Take it away to start one.`
 
 The queue takes the tagged cards again, Backlog first. A rebuild run starts from the plan's next part.
 

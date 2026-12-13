@@ -128,7 +128,7 @@ Next: codelead modernize next (Transform in place)
 
 The optional answers, here `security`, follow the five that the file always holds.
 
-`codelead modernize status --json` prints the file as it is. One field is added: `"abandoned": true` on a `running` stage that no process runs (no live run lock is behind it, for example after a power loss). See [Statuses](#statuses).
+`codelead modernize status --json` prints the file as it is. One field is added: `"abandoned": true` on a `running` stage that no process runs (no live run lock is behind it, for example after a power loss). See [Statuses](#statuses). A `running` stage whose run may only be paused gets `quiet` instead, with `since` (its last heartbeat) and `words`. Nothing is certain yet: a start checks for one or two minutes first.
 
 ## Top-level keys
 
@@ -919,6 +919,10 @@ A power loss or a killed process can leave `.codelead/question.json` behind. Whe
 ## The stop file
 
 `codelead modernize stop` writes `.codelead/modernization.stop`, with one line: `Stopped by the person at <time> (codelead modernize stop).` The running stage ends `failed` with the problem `<title>: stopped`, and no further stage runs. While the rebuild runs, `stop` also writes the rebuild run's own `.codelead/STOP` in the rebuild. A question that the run waits on is declined within a second, and its file is removed. Nothing is killed.
+
+A stop file is an order to a run that is alive. Say you pressed Stop, then restarted the machine before the part in work ended. The run ended with the machine, and both stop files stay. The next run takes each away before anything else reads it, so the file never stops the new run. It waits until the run that held the lock is gone for certain. Or until that run stayed silent through a check of one or two minutes. It says so in one line: `A stop file left by an earlier run was taken away: that run ended without closing (its last sign of life: <time>).`
+
+Build and verify was `running` and `stopping` then. The next run ends it `failed`, with the problem `Build and verify: stopped`. Its reason says how the run ended: `stopped by the person; then the run of <start> ended without closing (last sign of life <time>)`. Its `interrupted.words` say what was kept: the parts that run accepted, and the part in work, which the next run takes again.
 
 ## See also
 

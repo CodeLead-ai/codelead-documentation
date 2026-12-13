@@ -269,12 +269,33 @@ The session log shows each request sent again: a `model.call.fallback` event, wi
 
 The run ends at the queue's end, at `--until`, at a limit, when `.codelead/STOP` appears, or on Ctrl+C. In every case, the part that is running finishes first. A second Ctrl+C stops at once.
 
+It also ends when it finds that another run took its lock while it was silent, for example paused or stopped. It ends the same way when its lock file is gone after it was silent for more than 75 seconds. The reason is `lock-lost`, and nothing more is written. See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
+
 A limit's stop says which limit, in its own words:
 
 <!-- described, not captured -->
 ```output
 … This run took 12 parts, its limit, and stops here. 57 parts are left.
 ```
+
+### When the machine restarted during a stop
+
+A stop file is an order to a run that is alive. Say you pressed Stop, then restarted the machine before the part in work ended. The run's process ended with the machine. It could not close its files. Its run lock, its stop file and its summary stay as they were.
+
+You do not delete anything by hand. The next run puts it right:
+
+- **The run lock.** No process outlives a restart. The lock keeps the machine's uptime with each heartbeat. An uptime now lower than that is a restart for certain, once the heartbeat is more than a minute old. The lock is then taken over at once. A lock that may be a paused run's is checked first, for one or two minutes. A run that writes its heartbeat in that time keeps it. See [Unattended runs and the run lock](../concepts/unattended-runs.md#the-run-lock).
+- **The stop file.** No run is alive to obey it, so the next run takes it away. It says so in its lines, in its run journal and in its summary's notes:
+
+  <!-- described, not captured -->
+  ```output
+  Note: A stop file left by an earlier run was taken away: that run ended without closing (its last sign of life: 2026-12-13 05:40Z).
+  ```
+
+- **The summary.** The summary that still reads `running` is closed with the reason `process-ended`. It ends at the run's last sign of life: the lock's last heartbeat, when it came after the summary's last write. The note names the part that was in work.
+- **The parts.** The parts that run accepted stay accepted. The part that was in work was not finished. The next run takes it again.
+
+A stop file written while a run is alive keeps its meaning: that run stops after the part in work. A stop file beside a run that may only be paused stays until the check is done. It is taken away only when that run ended. A dry run only notes a stop file that an earlier run left: `A stop file an earlier run left is there (.codelead/STOP), and no run is alive to honour it: a run started now takes it away.`
 
 ### Check first
 
@@ -414,7 +435,7 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest and the run profile. Reads the limits again before each part. |
 | `docs/codelead/rebuild/rebuild-plan.json`, `.md` | Reads the plan, and writes the claims and the parts' states. |
 | `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome and its state's word, its cost, the asks for a person, the parts set aside, and the accepted parts whose work no longer holds in the code. It is written each time a part's session ends, never while a part is in work. |
-| `.codelead/STOP` | Stops the run after the part that is running when this file appears. The run removes it. |
+| `.codelead/STOP` | Stops the run after the part that is running when this file appears. The run removes it. One that an earlier run left (it ended with the machine) is removed by the next run, with a note. |
 | `.codelead/evidence/ev-*.json` | Each part's session writes its evidence records. |
 | `docs/codelead/parity/` | The walks write their reports here. |
 | The rebuild's source files | The parts' patches change them. |
