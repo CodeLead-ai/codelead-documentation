@@ -209,7 +209,7 @@ A `prompt` stops every running spinner. The spinners start again after the answe
 |---|---|
 | `agent` | The agent: `preflight`, `patch`, `repair`, `chat`, and so on. |
 | `provider`, `model` | The provider and the model, when known. |
-| `promptPath`, `responsePath` | The prompt and the answer in the session's folder, such as `model/preflight-prompt-001.md`. |
+| `promptPath`, `responsePath` | The prompt and the answer in the session's folder, such as `model/preflight-prompt-001.md`. A `model.error` has `responsePath` when the model answered with no answer text: the file holds what came back. |
 | `message` | The error's words, on `model.error`. |
 
 ```json

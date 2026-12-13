@@ -68,11 +68,40 @@ An empty `input` means that you pressed Enter, so the answer was `emptyAnswer`. 
 1. Find the **CodeLead → Model** card of the call. Its event is `model.request`, with the `agent` (the part of CodeLead that called), the `role`, the `provider` and the `model`.
 2. Select it. The view loads the prompt from `promptPath`, for example `model/chat-prompt-001.md`.
 3. Read the **Model → CodeLead** card that follows. It is `model.response`, with the answer in `responsePath`, and `servedModel`: the model that really answered.
-4. When the call failed, the card is `model.error`, with a `kind` and the message. For example, a server that did not answer:
+4. When the call failed, the card is `model.error`, with a `kind` and the message. For example, a server that did not answer. Its `unreachable` names the provider and the address that CodeLead could not reach:
 
    ```output
-   {"type":"model.error","timestamp":"2026-11-20T07:30:45.079Z","commandId":"cmd-003","agent":"chat","promptPath":"model/chat-prompt-001.md","kind":"provider_error","message":"Could not connect to lmstudio at http://127.0.0.1:9/v1.\nIf this is LM Studio, make sure it is open and the Local Server is running.","provider":"lmstudio","role":"deep"}
+   {"type":"model.error","timestamp":"2026-11-20T07:30:45.079Z","commandId":"cmd-003","agent":"chat","promptPath":"model/chat-prompt-001.md","kind":"provider_error","message":"Could not connect to lmstudio at http://127.0.0.1:9/v1.\nIf this is LM Studio, make sure it is open and the Local Server is running.","unreachable":{"provider":"lmstudio","address":"http://127.0.0.1:9/v1"},"provider":"lmstudio","role":"deep"}
    ```
+
+   A server that answered with no answer text has `answer` in place of `unreachable`. See the next section.
+
+## Read a failed answer
+
+Sometimes the model server answers, but the answer has no answer text. A reasoning model writes its thinking in a separate channel, the reasoning. It can end with all of its text there. The session log keeps what came back, so you can read why.
+
+1. Find the `model.call.retry` event. CodeLead writes it before it asks a second time. `first` holds the first answer. `change` says what CodeLead changed in the request:
+
+   <!-- described, not captured -->
+   ```output
+   {"type":"model.call.retry","agent":"preflight","promptPath":"model/preflight-prompt-001.md","why":"empty_answer","first":{"shape":"ended-in-reasoning","words":"the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text","finishReason":"stop","usage":{"promptTokens":9612,"completionTokens":5641,"reasoningTokens":5641},"capSent":26000,"reasoningTokens":5641,"reasoningTokensFrom":"server","contentChars":0,"reasoningChars":22104,"textLimit":4000,"content":"","reasoning":"The user wants to rebuild the POST action …"},"change":"the least deliberation the server offers (reasoning effort low, thinking off)","line":"The preflight call: …"}
+   ```
+
+2. Read what follows. A `model.response` means that the second answer had text, and the command went on.
+3. When the second answer had no answer text either, the event is `model.error`. Its `answer` holds the second answer, and `retry.first` holds the first. Its `responsePath` names a file beside the prompt, such as `model/preflight-response-001.md`. That file holds the counts and both texts, the reasoning and the answer text.
+4. When the second call failed in another way, such as a 400 or a timeout, the event is `model.error` too. Its `answer` then holds the first answer, and `retry.failed` holds the words of the second call's failure. Its `kind` stays `empty_response`, the first answer's.
+
+The `shape` says what happened:
+
+| `shape` | What happened | What CodeLead does |
+|---|---|---|
+| `ended-in-reasoning` | The model ended by itself (`finishReason` is `stop`) and wrote no answer text. | Asks once more with the least thinking that the server offers. |
+| `limit-in-reasoning` | The reply ended on its output limit (`finishReason` is `length`) after some reasoning, and with no answer text. | Asks once more with the least thinking, and with twice the limit when the model's window has room. |
+| `nothing` | Nothing came back: no answer text and no reasoning. A reply that ended on its limit with no tokens at all is this shape too. | Does not ask again. Nothing tells what to change. |
+
+CodeLead asks once more at most once per call, and only on an OpenAI-compatible server. It never sends the same request again: the same request gives the same answer. When CodeLead considered a second call and did not make it, `retry.why` in the `model.error` says why.
+
+Some failed calls have no `retry` at all, because CodeLead never asks them once more. These are the calls that write code, the advice after a failure, and a call made during the patch path's own second ask. Their `model.error` still holds the `answer`. The patch, the patch retry and the repair have their own way of asking again: the `model.empty_answer_retry` events show their asks.
 
 ## Know the events that matter
 
@@ -84,7 +113,8 @@ An empty `input` means that you pressed Enter, so the answer was `emptyAnswer`. 
 | `command.started`, `command.completed` | The start and the end of a command. `command.completed` holds the `status` and the `result`. |
 | `codelead.output` | A block that CodeLead wrote, word for word. |
 | `model.request`, `model.response`, `model.error` | Each model call: who called, on which role, provider and model, and the files of the prompt and the response. |
-| `model.call.completed` | The call's time, its thinking tokens and its `usage`: the tokens, and `costUsd` when the cost is known. It also names the role, the provider and the model of the call. |
+| `model.call.completed` | The call's time, its thinking tokens and its `usage`: the tokens, and `costUsd` when the cost is known. It also names the role, the provider and the model of the call. `emptyAnswerRetry` says that the call answered when it was asked once more. |
+| `model.call.retry` | An answer with no answer text, and the changed request that CodeLead sends once more. See [Read a failed answer](#read-a-failed-answer). |
 | `model.prompt_budget` | The size of a patch, retry or repair prompt, its budget, and each part that was cut to fit. |
 | `model.reply_cut` | A reply that stopped at its cap. |
 | `validation.result` | Each command of the gate, with its status, its exit code and the start of its output. |
@@ -101,7 +131,9 @@ A new app's build adds its own events, such as `increment.started`.
 
 - **The folder.** `.codeleadsessions/session-<start time>/` holds `session.jsonl`, `summary.json` and `model/`. An `/implement` adds `implement/state.json`, and a new app adds `greenfield/`.
 - **The format.** Each line is one JSON object with `type` and `timestamp`. The events of one command share its `commandId`. The schema is `codelead.session-log/1`.
-- **Secrets.** The log writes no password of a connection string that you typed as an answer. CodeLead never writes a key into the log.
+- **Secrets.** The log writes no password of a connection string that you typed as an answer. CodeLead never writes a key into the log. That holds for a failed answer too: every text passes the same cleaning before CodeLead keeps it.
+- **A failed answer's cost.** `model.call.completed` is only for a call that answered. A call that failed with no answer text keeps its `usage` in `model.error` (`answer.usage`) or in `model.call.retry` (`first.usage`). A rebuild run's paid calls count it.
+- **A failed answer's size.** An event keeps up to 4,000 characters of each text: the first 1,000 and the last 3,000. The response file beside the prompt keeps up to 64,000 of each. A text cut to fit says how many characters were left out. `contentChars` and `reasoningChars` give the whole sizes.
 - **Another folder.** `CODELEAD_SESSIONS_DIR` moves the sessions folder.
 - **Not committed.** CodeLead adds the sessions folder to `.gitignore`.
 

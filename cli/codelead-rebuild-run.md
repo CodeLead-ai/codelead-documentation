@@ -186,7 +186,7 @@ A run has three limits: parts, time and paid calls. You set them on the page, be
 ```
 
 - **The run reads them before each part.** A change made while it runs counts from its next part. The part in work finishes first. The run says the change in one line: `The limits changed: parts 12 → all, cost $20 → $25. They count from this part.`
-- **Paid calls** are the calls to a provider that the rebuild's configuration does not call local. A local model's calls never count. A paid call that reports no cost is never read as free. With a cost limit, the run stops after that part, and asks you.
+- **Paid calls** are the calls to a provider that the rebuild's configuration does not call local. A local model's calls never count. A paid call that reports no cost is never read as free. A paid call that failed with no answer text counts too, when its provider reported what it cost. With a cost limit, the run stops after that part, and asks you.
 - **Time and paid calls count from your go-ahead.** A run that goes on by itself keeps counting them. The parts count each run's own.
 - **The part in work always finishes.** So a run can pass its cost limit by one part.
 
@@ -194,6 +194,49 @@ Two more guards stop a run of a day or more:
 
 - **Parts in a row not built.** After 5 parts in a row that are parked, not accepted or set aside, the run stops. It does not spend more on parts that fail. A part set aside because of the folder's changes does not count.
 - **A model server that stops answering.** The run asks the servers when a session fails on one. It waits for a server that does not answer, and asks again every 2 minutes, for up to 60 minutes. It takes no part and spends nothing while it waits. Stop and Ctrl+C still work. The time limit counts the wait.
+
+### When the model writes no answer
+
+A model server can answer while the model writes no answer text. A reasoning model (a model that thinks before it answers) writes its thinking in a separate channel, the reasoning. It can end with all of its text there. The same request then gives the same answer every time.
+
+So CodeLead says what happened, and asks once more with a changed request. For example, a preflight:
+
+<!-- described, not captured -->
+```output
+The preflight call: the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text. CodeLead asks once more, with the least deliberation the server offers (reasoning effort low, thinking off).
+```
+
+- **Ended inside its reasoning.** The second call asks for the least thinking that the model server offers. The words say what changes: `reasoning effort low`, and `thinking off` only for a model that takes that switch, such as Qwen.
+- **The reasoning used the whole output limit.** The words are `the model used its whole output limit on reasoning (26,000 of 26,000 tokens) and wrote no answer`. The second call also asks for twice the limit, when the model's window has room for it.
+- **Nothing came back.** CodeLead does not ask again: nothing tells what to change. A reply that ended on its limit with nothing in it is this case too: the prompt may have filled the model's window.
+
+CodeLead never sends the same request twice. When the call already asked for the least thinking, and no more room can be given, it does not ask again. The session log's `model.error` then says why, in `retry.why`.
+
+CodeLead asks once more only on an OpenAI-compatible server, such as LM Studio or OpenRouter. The Anthropic provider's answers are not asked again here.
+
+When the second answer has no answer text either, the call fails once. Its error names both answers. No third call is made. The session's evidence record keeps the reason in `model_failure`, and the session log keeps both answers. See [Read a failed answer](../how-to/read-a-session.md#read-a-failed-answer).
+
+The second call can also fail in another way. For example, a server that does not read `reasoning_effort` answers 400, or the call times out. Then the call still fails with the first answer's words, and says in a few words what happened to the second call:
+
+<!-- described, not captured -->
+```output
+The model returned no response content: the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text. Asked once more, with the least deliberation the server offers (reasoning effort low, thinking off); that call failed: the server answered it with a 400 error (its own words are in the session log).
+```
+
+The run reads it as a failed answer of the part, never as a model that refuses its calls. So a refusal of the changed request never stops the run. The server's own words are in the session log, in `retry.failed` of the `model.error` event. A server that went away before the second call is said as `the server could not be reached`, with the provider and its address.
+
+Not every call is asked once more with thinking off. A call that writes code is not: code written with less thought can look right and still break the app. The patch, the patch retry and the repair keep their own way of asking again instead. They ask once more with the same request, one effort level lower when an effort is set, then with a shorter prompt.
+
+| Kind of call | Asked once more with thinking off? | Why |
+|---|---|---|
+| The preflight, the plans (the increment plan, the spec and its missing parts, the step's plan), the plan's coverage check, the rule check, the spec draft | Yes | They write a plan or a judgement, not code. A short answer can be checked. |
+| `/ask`, the chat, the narration, the testimony check, the layout split | Yes | They write words, not code. |
+| The advice after a failure of the machine | No | It is optional help with a time limit of 60 seconds. A second call could go on after the advice gave up. |
+| The patch, the patch retry, the repair | No | They write code. They have their own way of asking again, and it was measured. |
+| The steps of a new app (the file writer and its retry, the step's patch and its retry, the step's repair) | No | They write code. |
+| The intervention (the longer try with tools) | No | It writes code. |
+
+Every kind of call keeps the rest: the words of what happened, the answer in the session log, and the call's cost.
 
 ### Run until the plan is finished
 

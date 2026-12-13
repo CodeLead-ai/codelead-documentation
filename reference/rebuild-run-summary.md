@@ -162,7 +162,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `afterRun` | object | What failed after the run, in the stage around it: its walk, parity or its report. `at` and `words`. The markdown says it under the stop, as **Then**. Absent when nothing failed after the run. |
 | `options` | object | The command's options: `lane`, `parts`, `until`, `maxParts`, `maxCostUsd`, `maxMinutes`, `untilFinished`, `scope`. `maxParts` may be `all`; `maxCostUsd` and `maxMinutes` may be `none`. |
 | `limits` | object | The limits in effect: `parts`, `minutes`, `costUsd` (a number, `all` or `none`), `untilFinished`, `fixed` (the limits that the command line fixed), `window` (`since`, `runs`, `paidUsdBefore`: the go-ahead that the time and the paid calls count from) and `changes` (each change the run took: `at`, `words`). Absent in an older summary. |
-| `paid` | object | The paid calls as the cost limit counts them: `usd`, `unpricedCalls` (paid calls that reported no cost) and `unpricedModels`. A local model's calls never count. `strongerUsd`: of them, the stronger model's and its intervention's, while the ladder is on. Absent in an older summary. |
+| `paid` | object | The paid calls as the cost limit counts them: `usd`, `unpricedCalls` (paid calls that reported no cost) and `unpricedModels`. A local model's calls never count. A call that failed with no answer text still counts, when its provider reported what it cost. `strongerUsd`: of them, the stronger model's and its intervention's, while the ladder is on. Absent in an older summary. |
 | `working` | object | While the run goes on, the part in work: `part`, `title`, `since` and `step`, as on the card. See [The step inside a part](modernization-state-file.md#the-step-inside-a-part). Absent between parts and once the run ended. |
 | `plan` | object | The whole plan as this summary was written: the same keys as the card's. See [The whole plan on the card](modernization-state-file.md#the-whole-plan-on-the-card). Absent in an older summary. |
 | `lanes` | list | The lanes that the run took, in order: `lane`, `parts`, `claimed`, `released`, `branch`, `from`. |
@@ -212,6 +212,8 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `costWords` | The cost in words: `$1.07` when the provider priced the calls. `no charge` only for a local provider that reports no cost. Otherwise `cost not reported`. |
 | `words` | One line, such as `local model qwen/qwen3.6-35b-a3b (lmstudio): 22 calls, no charge`. |
 | `roles` | Per role, in the order first seen: `role`, `roleNamed`, `calls`, `pricedCalls`, `costUsd`. `roleNamed` is `false` when the call named no role: `role` is then what the call served, such as `preflight`, or `role not recorded`. |
+
+The calls by model and by rung (`costByModel`, `costByRung`) also count a failed call whose provider reported its usage.
 
 ### A part
 
@@ -313,7 +315,7 @@ An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model an
 | `process-ended` | The run's process ended with no last write: a kill, a power loss. The next run in the clone closes the summary. It ends at the summary's last write, and says so. | – |
 | `tree-not-clean` | The run profile asks for a clean tree (`run.unattended.cleanTree`), and the run could not make it clean: its commit of an earlier run's landings failed, or the tree still holds changes. The run stops before any model call. The words name what holds the tree, and the way out. | 1 |
 
-A model call can fail about one reply: a budget cut, an empty answer, a reply too long for the context. That is the part's attempt, as before. It never stops the run. A part whose sessions end twice in a row with its state unchanged and nothing counted against it is set aside for the run. Its cause is `no-progress`, and it counts as not built.
+A model call can fail about one reply: a budget cut, an empty answer, a reply too long for the context. That is the part's attempt, as before. It never stops the run. An answer with no answer text is asked once more with a changed request before the call fails. Its words say what happened, for example `the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text`. See [When the model writes no answer](../cli/codelead-rebuild-run.md#when-the-model-writes-no-answer). A part whose sessions end twice in a row with its state unchanged and nothing counted against it is set aside for the run. Its cause is `no-progress`, and it counts as not built.
 
 The limits stop the run between sessions: the session in flight always finishes. See [Run profile](run-profile.md#rununattended) and [Exit codes](exit-codes.md).
 
