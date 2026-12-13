@@ -115,6 +115,7 @@ Some failed calls have no `retry` at all, because CodeLead never asks them once 
 | `model.request`, `model.response`, `model.error` | Each model call: who called, on which role, provider and model, and the files of the prompt and the response. |
 | `model.call.completed` | The call's time, its thinking tokens and its `usage`: the tokens, and `costUsd` when the cost is known. It also names the role, the provider and the model of the call. `emptyAnswerRetry` says that the call answered when it was asked once more. |
 | `model.call.retry` | An answer with no answer text, and the changed request that CodeLead sends once more. See [Read a failed answer](#read-a-failed-answer). |
+| `model.call.fallback` | The model server refused the fields that ask for the least thinking, with a 400 error. CodeLead sends the same call again in another way. `refused` and `next` name the two ways (`pair`, `switch`, `effort-none`), and `words` holds the server's words. When every way was refused, the call's `model.error` holds `thinkingFieldsRefused`. |
 | `model.prompt_budget` | The size of a patch, retry or repair prompt, its budget, and each part that was cut to fit. |
 | `model.reply_cut` | A reply that stopped at its cap. |
 | `validation.result` | Each command of the gate, with its status, its exit code and the start of its output. |

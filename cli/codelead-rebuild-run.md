@@ -216,7 +216,7 @@ CodeLead asks once more only on an OpenAI-compatible server, such as LM Studio o
 
 When the second answer has no answer text either, the call fails once. Its error names both answers. No third call is made. The session's evidence record keeps the reason in `model_failure`, and the session log keeps both answers. See [Read a failed answer](../how-to/read-a-session.md#read-a-failed-answer).
 
-The second call can also fail in another way. For example, a server that does not read `reasoning_effort` answers 400, or the call times out. Then the call still fails with the first answer's words, and says in a few words what happened to the second call:
+The second call can also fail in another way. For example, the server answers 400 to every way of asking for less thinking, or the call times out. See [When a server refuses the thinking fields](#when-a-server-refuses-the-thinking-fields). Then the call still fails with the first answer's words, and says in a few words what happened to the second call:
 
 <!-- described, not captured -->
 ```output
@@ -237,6 +237,29 @@ Not every call is asked once more with thinking off. A call that writes code is 
 | The intervention (the longer try with tools) | No | It writes code. |
 
 Every kind of call keeps the rest: the words of what happened, the answer in the session log, and the call's cost.
+
+### When a server refuses the thinking fields
+
+Some calls ask a Qwen model for the least thinking. The pins' patch on a local server does, and so does the second call after an answer with no answer text. CodeLead then sends two fields together: `reasoning_effort: "low"` and the switch `chat_template_kwargs: {"enable_thinking": false}`.
+
+Most model servers take the two fields. Some answer them with a 400 error: they take one way to turn thinking off, not both. CodeLead then sends the same call again, changed, and says so in one line:
+
+<!-- described, not captured -->
+```output
+A call to qwen/qwen3.6-35b-a3b: the server refused the thinking fields together; sent again with the switch alone.
+```
+
+- **Only a refusal of these fields.** The server's words must name one of the fields. Or they say `thinking` or `reasoning` as a word of its own, with a word such as conflict, unsupported or invalid. A model's name, a path, a quoted value, or the request quoted back does not count. Any other 400 error goes back as before, after one request. An example is a model that failed to load.
+- **First, the switch alone.** The call is sent with `enable_thinking: false` and no `reasoning_effort`.
+- **Then, effort none.** When the server refuses the switch too, the call is sent with `reasoning_effort: "none"` alone. CodeLead does this only when the server's list of models names `none` for the model. The reasoning effort set for the call does not matter: thinking off replaces it.
+- **The list of models.** CodeLead reads the list it already has from the server. When the list does not hold the model, CodeLead asks the server for it again. When the list does not answer, or still does not hold the model, CodeLead does not ask that server for it again for one minute. It remembers nothing, so a call after that minute tries again.
+- **At most two more requests.** Each one is different. CodeLead never sends the same request twice. The second call after an answer with no answer text never sends the first call's request again either.
+
+CodeLead remembers the way that worked, for that server and that model, until CodeLead stops. The next call sends it at once, in one request. A server that takes the two fields gets the same request as before, in one request.
+
+When the server refuses every way, the call fails with the server's words for the first request. CodeLead remembers that too, when the list of models settled it. Either the list named `none` and that was refused too. Or the list holds the model without `none`. The next calls to that server and model then send the two fields once, as before, and get the same words. The run reads that error as it reads any other model error, by its status and its words.
+
+The session log shows each request sent again: a `model.call.fallback` event, with the server's words. When every way was refused, the call's `model.error` holds `thinkingFieldsRefused`. See [Read a session](../how-to/read-a-session.md#know-the-events-that-matter).
 
 ### Run until the plan is finished
 
