@@ -68,10 +68,11 @@ An empty `input` means that you pressed Enter, so the answer was `emptyAnswer`. 
 1. Find the **CodeLead → Model** card of the call. Its event is `model.request`, with the `agent` (the part of CodeLead that called), the `role`, the `provider` and the `model`.
 2. Select it. The view loads the prompt from `promptPath`, for example `model/chat-prompt-001.md`.
 3. Read the **Model → CodeLead** card that follows. It is `model.response`, with the answer in `responsePath`, and `servedModel`: the model that really answered.
-4. When the call failed, the card is `model.error`, with a `kind` and the message. For example, a server that did not answer. Its `unreachable` names the provider and the address that CodeLead could not reach:
+4. When the call failed, the card is `model.error`, with a `kind`, a `class` and the message. The `class` says whose failure it was: `reply` when the model itself wrote something unusable, else `request`, `wait`, `refusal` or `unknown`. See [A part whose model writes no usable answer](../cli/codelead-rebuild-run.md#a-part-whose-model-writes-no-usable-answer). For example, a server that did not answer. Its `unreachable` names the provider and the address that CodeLead could not reach:
 
+   <!-- described, not captured -->
    ```output
-   {"type":"model.error","timestamp":"2026-11-20T07:30:45.079Z","commandId":"cmd-003","agent":"chat","promptPath":"model/chat-prompt-001.md","kind":"provider_error","message":"Could not connect to lmstudio at http://127.0.0.1:9/v1.\nIf this is LM Studio, make sure it is open and the Local Server is running.","unreachable":{"provider":"lmstudio","address":"http://127.0.0.1:9/v1"},"provider":"lmstudio","role":"deep"}
+   {"type":"model.error","timestamp":"2026-11-20T07:30:45.079Z","commandId":"cmd-003","agent":"chat","promptPath":"model/chat-prompt-001.md","kind":"provider_error","class":"unknown","message":"Could not connect to lmstudio at http://127.0.0.1:9/v1.\nIf this is LM Studio, make sure it is open and the Local Server is running.","unreachable":{"provider":"lmstudio","address":"http://127.0.0.1:9/v1"},"provider":"lmstudio","role":"deep"}
    ```
 
    A server that answered with no answer text has `answer` in place of `unreachable`. See the next section.

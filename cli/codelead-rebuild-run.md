@@ -190,9 +190,10 @@ A run has three limits: parts, time and paid calls. You set them on the page, be
 - **Time and paid calls count from your go-ahead.** A run that goes on by itself keeps counting them. The parts count each run's own.
 - **The part in work always finishes.** So a run can pass its cost limit by one part.
 
-Two more guards stop a run of a day or more:
+Three more guards stop a run of a day or more:
 
 - **Parts in a row not built.** After 5 parts in a row that are parked, not accepted or set aside, the run stops. It does not spend more on parts that fail. A part set aside because of the folder's changes does not count.
+- **The same unusable answer on 3 parts in a row.** The run stops, and the three parts wait for you. See [Three parts in a row](#three-parts-in-a-row).
 - **A model server that stops answering.** The run asks the servers when a session fails on one. It waits for a server that does not answer, and asks again every 2 minutes, for up to 60 minutes. It takes no part and spends nothing while it waits. Stop and Ctrl+C still work. The time limit counts the wait.
 
 ### When the model writes no answer
@@ -238,6 +239,69 @@ Not every call is asked once more with thinking off. A call that writes code is 
 
 Every kind of call keeps the rest: the words of what happened, the answer in the session log, and the call's cost.
 
+#### A part whose model writes no usable answer
+
+A failed call is one of two things. Either the model itself wrote something, and it could not be used. Or the failure was not the model's: the way to the model, the server, or the request. CodeLead decides which, once, where the call fails. It writes the answer as `class`, in the evidence record's `model_failure` and in the session log's `model.error`. The run reads the session log's.
+
+| `class` | What it means | Counted against the model? |
+|---|---|---|
+| `reply` | The model wrote something that could not be used. It ended its answer inside its reasoning. Its reasoning used the reply's whole limit. It wrote no JSON after the retry. Or the thinking budget cut its reasoning. | Yes |
+| `request` | The request did not fit the model's window. The model never answered it. | No |
+| `wait` | The provider cut the call for a while: a rate limit, a busy server, a timeout, the network. | No |
+| `refusal` | A lasting refusal: a key refused or not set, no credit, a model not found or not loaded. Also a server that refused the thinking fields in every way sent. | No |
+| `unknown` | Nothing says it was the model's. Nothing came back at all, not even reasoning. A server's error of 500 or more. A cut by the wall clock while the server was slow. Any other error. | No |
+
+A request too big for the model's window is said as that, never as the model's answer. Its way out is a smaller request, or a model with a larger window.
+
+A preflight that failed on the model's own answer counts as an attempt at the part. After two such attempts in a row, the part is parked. They must fail the same way: the same call, kind and shape, the same request, the same model.
+
+The page and the summary's ask say it in one sentence: `The model wrote no usable answer for this part, twice in a row, on qwen/qwen3.6-35b-a3b: the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text.` The advice: `Trying again on the same model will likely end the same way. The stronger model takes this part when one is set.`
+
+- **With a stronger model set**, it takes the part in the same run. But first the first model takes another part, when one is ready. Its answer there tells whether the part or the model server is at fault. See the two examples below.
+- **With none**, the part waits for you, and the run goes on with the next part. A later run takes it on the stronger model once you set one. It does not try the first model twice more.
+
+##### Example: one part's model goes round in circles
+
+The first model thinks about the menu for a long time and never writes its answer, twice. The menu is parked. The run does not send it to the stronger model yet:
+
+<!-- described, not captured -->
+```output
+… shell:menu: parked (3.1 min): parked after 2 attempts that did not land (the last: ev-<ID>, the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text): a later rule or a person reopens it; held for now: the first model takes another part first, and the stronger model (lmstudio repair-model) takes this one if the first model's answer there is usable.
+```
+
+The first model then builds the channel. Its answer was usable, so the server works: the menu was the hard part. Right after that, the stronger model takes the menu, in the same run.
+
+- **The model answered** when the other part landed, failed its build or tests, or had its change refused by the check. Each of these ends the wait.
+- **Nothing else ready?** Then the stronger model takes the menu at once. That is when every other part waits on the menu, or the plan has nothing else.
+- **Only this run's rows wait.** A part parked by an earlier run, or parked for another cause, climbs as before. When another climb is ready, the run keeps their order instead of holding this part.
+- **The run stops while a part waits?** Its summary says the part is held and its climb did not start. Run again to continue. A limit, Stop or `--until` does not lose that part.
+
+A patch call is counted as before. Its failure was always an attempt, and the part parks at the plan's number: 3 unless `run.parking.attempts` says otherwise. When its last attempt failed on the model's own answer, the part is said the same way: `The model wrote no usable answer for this part, 3 times in a row, on <model>: <what happened>.`
+
+When the stronger model writes no usable answer either, the ask says both: `Both models wrote no usable answer for this part: qwen/qwen3.6-35b-a3b: <what happened>; <the stronger model>: <what happened>.` No build or test ran, so it never says that they failed.
+
+A failure that is not the model's is never counted against it. A timeout makes the run wait and take the part again. A server that sends back nothing at all, twice in a row, sets the part aside for this run, as before.
+
+##### Three parts in a row
+
+The same failure on three different parts is more likely the model server or its settings than the parts. So the run stops by itself when the first model writes no usable answer for 3 different parts in a row. The three must fail the same way: the same call, kind and shape, on the same model, with no part built in between.
+
+##### Example: the model server is broken
+
+The server never closes the thinking, whatever it is asked. The first model writes no usable answer for the menu, so the menu waits. The channel ends the same way, so it waits too. Then the player's endpoint ends the same way, and the run stops:
+
+<!-- described, not captured -->
+```output
+… The model qwen/qwen3.6-35b-a3b wrote no usable answer for 3 parts in a row (the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text). That is more likely the model server or its settings than these parts. Nothing was sent to the stronger model. Check the server (its thinking setting, its window), then run again; the 3 parts are parked and are taken again when you reopen them.
+```
+
+- **No further calls to the stronger model.** When it took any part earlier in the run, the sentence says `Nothing more was sent to the stronger model.` Otherwise it says `Nothing was sent to the stronger model.`
+- **When.** Right after the third part's own session parks it. No other part starts.
+- **The 3 parts wait for you.** Each one is parked for a person, with an ask. No later run takes them by itself, not even on the stronger model.
+- **The way out.** Check the model server first. Then reopen each part: the first model takes it again.
+- **With no stronger model**, the words leave out the sentence about it.
+- **The stop reason** is `no-usable-answer-in-a-row`. See [Stop reasons](../reference/rebuild-run-summary.md#stop-reasons).
+
 ### When a server refuses the thinking fields
 
 Some calls ask a Qwen model for the least thinking. The pins' patch on a local server does, and so does the second call after an answer with no answer text. CodeLead then sends two fields together: `reasoning_effort: "low"` and the switch `chat_template_kwargs: {"enable_thinking": false}`.
@@ -257,7 +321,7 @@ A call to qwen/qwen3.6-35b-a3b: the server refused the thinking fields together;
 
 CodeLead remembers the way that worked, for that server and that model, until CodeLead stops. The next call sends it at once, in one request. A server that takes the two fields gets the same request as before, in one request.
 
-When the server refuses every way, the call fails with the server's words for the first request. CodeLead remembers that too, when the list of models settled it. Either the list named `none` and that was refused too. Or the list holds the model without `none`. The next calls to that server and model then send the two fields once, as before, and get the same words. The run reads that error as it reads any other model error, by its status and its words.
+When the server refuses every way, the call fails with the server's words for the first request. CodeLead remembers that too, when the list of models settled it. Either the list named `none` and that was refused too. Or the list holds the model without `none`. The next calls to that server and model then send the two fields once, as before, and get the same words. That error is a lasting refusal (`class` `refusal`): the run tries the part once more, then sets it aside. The same refusal for a second part stops the run.
 
 The session log shows each request sent again: a `model.call.fallback` event, with the server's words. When every way was refused, the call's `model.error` holds `thinkingFieldsRefused`. See [Read a session](../how-to/read-a-session.md#know-the-events-that-matter).
 

@@ -205,6 +205,8 @@ Narration first: the pins take their facts from it, and webapp has none. CodeLea
 Narrate webapp now? [Y/n]
 ```
 
+When the narration misses units of the project, for example new actions since it was made, the stage reads those first in the same way. It keeps the rest, so the pinned facts stay `Pinned`. Its line says how many units it reads and how many it keeps. A unit that failed before on the same code and model is not read again by the stage. A no is remembered until the units to read change.
+
 In unattended mode, the stage narrates without asking. The narration's files then join the stage's outputs. Sometimes the survey lists no unit of the project, for example because the project was not built. Then there is nothing to narrate, and the stage says so.
 
 > [!IMPORTANT]

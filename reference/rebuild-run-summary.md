@@ -291,7 +291,9 @@ When the stronger model takes a part, the run's line says so. For example: `take
 
 A summary that an older CodeLead wrote says the ladder in its own words.
 
-An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model and its intervention did, in a person's words. Its `detail` keeps the ladder's own first line. A cause of the tree, the commits or a model never makes such an ask. That cause's own ask covers the part, and the part keeps its place on the ladder.
+An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model and its intervention did, in a person's words. When both models wrote no usable answer, it names each model and what happened: `Both models wrote no usable answer for this part: <first model>: <what happened>; <stronger model>: <what happened>.` Its `detail` keeps the ladder's own first line.
+
+A run that stopped on three parts in a row asks about each of them. The ask's `why` starts with `The model <model> wrote no usable answer for 3 parts in a row, this one among them`. Check the model server, then reopen the part. A cause of the tree, the commits or a model never makes such an ask. That cause's own ask covers the part, and the part keeps its place on the ladder.
 
 ## Stop reasons
 
@@ -302,6 +304,7 @@ An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model an
 | `max-parts`, `max-cost`, `max-minutes` | A limit of the command or of `run.unattended`. | 0 |
 | `cost-not-reported` | A paid model's calls report no cost while a cost limit is set, so the run cannot keep the limit. It stops after the part in work. | 0 |
 | `not-built-in-a-row` | Parts in a row were not built (5 unless `run.unattended.notBuiltInARow` says otherwise). `stopped.parts` names them. | 0 |
+| `no-usable-answer-in-a-row` | The first model wrote no usable answer for 3 different parts in a row, the same way, with no part built in between. The run stops right after the third part's session. `stopped.parts` names the 3 parts. Each one stays parked and gets an ask (`ladder-ask`), so no later run takes it by itself. `stopped.noAnswer` holds the model and its words. See [Three parts in a row](../cli/codelead-rebuild-run.md#three-parts-in-a-row). | 0 |
 | `models-gone` | A model server did not answer for the minutes that the run waits (60 unless `run.unattended.waitForModelsMinutes` says otherwise). Only the server of the call that failed is asked, each look at most 15 seconds. | 0 |
 | `models-refuse` | A model refused its calls for two parts in a row, with the same words, and the refusal lasts: a key refused (401, 403), no credit (402), a model not found or not loaded (404). `stopped.refusal` holds the model and the provider's own words. | 0 |
 | `models-busy` | A model's provider limited its calls, timed out or was busy for as long as the run waits for a model (60 minutes unless `run.unattended.waitForModelsMinutes` says otherwise). The run waited and took the same part again, nothing counted against it. `stopped.busy` holds the model, what it did (`rate-limited`, `timeout`, `busy`) and the provider's last words. | 0 |
@@ -318,7 +321,13 @@ An ask of the ladder (`ladder-ask`) says in its `why` what the stronger model an
 | `process-ended` | The run's process ended with no last write: a kill, a power loss, a restart. The next run in the clone closes the summary. It ends at the run's last sign of life: the summary's last write, or the run lock's last heartbeat when later. It says so, and names the part that was in work. | – |
 | `tree-not-clean` | The run profile asks for a clean tree (`run.unattended.cleanTree`), and the run could not make it clean: its commit of an earlier run's landings failed, or the tree still holds changes. The run stops before any model call. The words name what holds the tree, and the way out. | 1 |
 
-A model call can fail about one reply: a budget cut, an empty answer, a reply too long for the context. That is the part's attempt, as before. It never stops the run. An answer with no answer text is asked once more with a changed request before the call fails. Its words say what happened, for example `the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text`. See [When the model writes no answer](../cli/codelead-rebuild-run.md#when-the-model-writes-no-answer). A part whose sessions end twice in a row with its state unchanged and nothing counted against it is set aside for the run. Its cause is `no-progress`, and it counts as not built.
+A model call can fail on the model's own answer (`class` `reply`). For example, it ended inside its reasoning, or the thinking budget cut its reasoning. An answer with no answer text is asked once more with a changed request before the call fails. Its words say what happened, for example `the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text`. See [When the model writes no answer](../cli/codelead-rebuild-run.md#when-the-model-writes-no-answer).
+
+- **A patch call's failure** is an attempt at the part, as before. The part parks at the plan's number: 3 unless `run.parking.attempts` says otherwise.
+- **A preflight's failure** is an attempt too. Two in a row, the same way on the same model, park the part. The stronger model takes it when one is set. First, though, the first model takes another part when one is ready. When its answer there is usable, the stronger model takes the parked part next.
+- **One such failure never stops the run.** The same failure on 3 parts in a row does: `no-usable-answer-in-a-row`.
+
+Every other failed call is never counted against the model. A timeout or a rate limit makes the run wait and take the same part again. A lasting refusal gets one more try, then the part is set aside. A part whose sessions end twice in a row with its state unchanged and nothing counted against it is set aside for the run. For example, its server sent back nothing at all, or answered with an error that says nothing. A request too big for the model's window is one too. Its cause is `no-progress`, and it counts as not built.
 
 The limits stop the run between sessions: the session in flight always finishes. See [Run profile](run-profile.md#rununattended) and [Exit codes](exit-codes.md).
 

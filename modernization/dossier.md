@@ -107,6 +107,8 @@ The narration adds two things:
 
 Run it in the chat with [`/modernize --narrate`](../chat-commands/modernize.md#--narrate). It makes one model call for each unit. On the Basic Store sample, after a build on Windows, it narrated 51 units in about 11 minutes on a local model. That run had one unit for each name. With one unit for each declaration, the sample has 65 units.
 
+Run it again after a change, and it reads only the units that are new, changed or failed before. The others keep their statements, and the facts that pins proved stay `Pinned`. For example, you extracted the model again and 14 actions are new: the narration reads those 14, not all 65.
+
 ## Details
 
 - **The bundle**: 34 files on the Basic Store sample, in `docs/codelead/dossier/`. `README.md` lists them. `options.json`, `modernization-readiness.json` and `security-exposure.json` are what the later stages read.

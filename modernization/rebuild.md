@@ -961,6 +961,7 @@ The line above is the plan's own: its table and the run's lines keep it whole. O
 | The check refused the same change twice | The check refused the same change twice. |
 | The change did nothing, twice | The change did nothing, twice. |
 | The model found nothing to change | The model found nothing to change in this part. |
+| The model's own answer could not be used: two preflights in a row the same way on the same model, or the plan's number of patch calls | The model wrote no usable answer for this part, twice in a row, on qwen/qwen3.6-35b-a3b: the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text. |
 | Its build or tests failed | Its build or tests failed, 3 attempts in a row. |
 | The check refused its change | The check refused its change, 3 attempts in a row. |
 | A block could not be placed | CodeLead could not place its change in the files, 3 attempts in a row. |
@@ -970,7 +971,7 @@ The gate's own last words are kept beside it, as `detail`, and the last attempt'
 
 Two lines of advice follow, as `advice`:
 
-- **Is a reopen likely to help now?** The last two attempts may have ended the same way, with the same model. Then the line says so, for example: `Trying again now will likely end the same way: the same model wrote an answer CodeLead could not read, twice`. It also says what would change that: a newer CodeLead, another model on the repair row, or a change to the plan.
+- **Is a reopen likely to help now?** The last two attempts may have ended the same way, with the same model. Then the line says so, for example: `Trying again now will likely end the same way: the same model wrote an answer CodeLead could not read, twice`. It also says what would change that: a newer CodeLead, another model on the repair row, or a change to the plan. For a model that wrote no usable answer, the line is `Trying again on the same model will likely end the same way. The stronger model takes this part when one is set.`
 - **Is anything lost by waiting?** `Nothing is lost by waiting: the part stays as it is. 3 parts that need it wait with it.` The count is of the parts whose need this part provides. It is left out when it cannot be counted.
 
 The ask's **Reopen** button says what a reopen does, leaves and loses.

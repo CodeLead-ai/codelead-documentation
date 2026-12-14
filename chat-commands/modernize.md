@@ -18,7 +18,8 @@ date: 2026-11-25
 
 ```console
 /modernize --plan [--out <FOLDER>] [--intake] [--eol-refresh] [--redacted]
-/modernize --narrate [--project <NAME>] [--limit <N>]
+/modernize --narrate [--project <NAME>] [--limit <N>] [--all] [--keep-failed]
+/modernize --narrate --unlock
 /modernize --testimony <DOCUMENT>... [--assess]
 /modernize --pin <PROJECT> [--level memory|database] [--facts <WHAT_TO_PIN>] [--units <TYPE>,...] [--again]
 /modernize --transform T1 --scope <PROJECTS> [--target <FRAMEWORK>] [--without-pins] [--again]
@@ -90,7 +91,10 @@ Each option belongs to one action. The action's section below says more.
 | `--redacted` | `--plan` | Also writes a copy of the dossier without source lines. |
 | `--narrate` | | Narrates the code: one plain statement per fact. |
 | `--project <NAME>` | `--narrate`, `--rebuild-map`, `--source --preset` | The project to work on. |
-| `--limit <N>` | `--narrate` | Narrates the first N units only. |
+| `--limit <N>` | `--narrate` | Reads at most N units, the first that need reading. |
+| `--all` | `--narrate` | Reads every unit again, not only the new and changed ones. |
+| `--keep-failed` | `--narrate` | Does not read again a unit that failed before on the same code and model. The program uses it. |
+| `--unlock` | `--narrate` | Shows the lock holder and releases the lock when safe or after your confirmation. Starts no narration. |
 | `--testimony <DOCUMENT>` | | Matches people's documents against the code. |
 | `--assess` | `--testimony` | A model judges each matched pair. |
 | `--pin <PROJECT>` | | Pins a project's behaviour. |
@@ -201,13 +205,53 @@ The result is `done`: `Dossier bundle: docs/codelead/dossier/ (34 files)`, with 
 ### `--narrate`
 
 ```console
-/modernize --narrate [--project <NAME>] [--limit <N>]
+/modernize --narrate [--project <NAME>] [--limit <N>] [--all] [--keep-failed]
+/modernize --narrate --unlock
 ```
 
-Narrates the code. The survey found the actions, handlers and data contexts. For each of them, a model writes one plain statement per fact, anchored to its lines. It writes `functional-narration.json` and `functional-narration.md` into the bundle. [`--pin`](#--pin) then turns the rules that it read into tests. There is one model call per unit.
+Narrates the code. The survey found the actions, handlers and data contexts. For each of them, a model writes one plain statement per fact, anchored to its lines. It writes `functional-narration.json` and `functional-narration.md` into the bundle. [`--pin`](#--pin) then turns the rules that it read into tests. There is one model call per unit that it reads.
 
-- `--project <NAME>`: narrates one project.
-- `--limit <N>`: narrates the first N units. A number below 1 is refused: `--limit takes a positive number of units.`
+When the bundle already has a narration, CodeLead reads only what needs reading:
+
+- a unit that the narration does not have yet, such as a new action;
+- a unit whose code changed since it was narrated;
+- a unit whose reading failed before.
+
+Everything else stays as it is, with its statements, their status and their numbers. So the facts that pins proved stay `Pinned`. For example, you extracted the model again and 14 actions are new. The first line then reads:
+
+<!-- described, not captured -->
+```output
+Narration: 14 of 63 units to read (14 new); 49 kept. About 3 minutes.
+```
+
+With nothing to read, CodeLead says so, calls no model and does not touch the file: `Nothing to read: all 63 units are narrated and unchanged.`
+
+- `--project <NAME>`: narrates one project. The units of other projects stay as they are.
+- `--limit <N>`: reads at most N units, the first that need reading. The next run reads the others. A number below 1 is refused: `--limit takes a positive number of units.`
+- `--all`: reads every unit of the project, or of the limit, again. Units outside them stay as they are, and the first line says what it keeps. An entry of a unit that is no longer in the code is not kept. CodeLead first says what a new reading changes. Pinned or proven statements go back to `Inferred`, and facts in the pins' records would point at other statements. When there are any, it asks once. No is the recommended answer. With nobody to ask, `--all` is not taken.
+- `--keep-failed`: does not read again a unit that failed before on the same code and the same model. The program uses it: a unit the model cannot read then costs no call at every run. Your own `/modernize --narrate` reads that unit again.
+
+CodeLead writes the file after each unit. A narration may stop in the middle, for example when you stop the model call. The units read so far are kept, and the next run goes on from there. Before each write CodeLead reads the file again, so a change that another command made meanwhile, such as a pin's promotion, stays. Only one narration writes the file at a time. A second one says that a narration may be writing the file, names the lock file, and does not start:
+
+<!-- described, not captured -->
+```output
+A narration is writing this file (process 4242 on build-01, since 2026-12-14T08:00:00.000Z; its lock is docs/codelead/dossier/functional-narration.json.lock): this one did not start. Run /modernize --narrate --unlock in an interactive chat to inspect and release the lock, then run narration again.
+```
+
+When starting narration, CodeLead replaces an old lock only with certain evidence. The holder's process must be gone on this machine, or the recorded uptime must prove this machine restarted. A lock from another computer, an older lock with no host recorded, or an unreadable lock is kept.
+
+Use `/modernize --narrate --unlock` by itself in an interactive chat. It shows the holder's process, host and start time (or says which are unknown). With certain evidence that the local holder ended, it removes the lock without another question. Otherwise, stop the holder before answering `Remove this narration lock anyway? [y/N]`. No keeps it. A lock changed while you answered is kept too. Without a person to ask, `--unlock` removes nothing, even for a dead process. It starts no narration and calls no model; run `/modernize --narrate` afterward. A failed Pin stage points to this command; retry that stage after releasing the lock.
+
+When the file cannot be replaced, for example because another program holds it open, its whole new text stays beside it. Close that program and run narration again. The next run removes unfinished temporary text only while holding the narration lock, says so, and rereads units not saved in the real file. It never replaces the real file with leftover text: file times cannot prove that the leftover includes a later pin promotion. Planning alone changes no file.
+
+Some units are not read again for now, and the first line says why, for each:
+
+- **Statements a pin or a person established.** A new reading would set them back to `Inferred`.
+- **A fact the pins' records name.** A new reading would give that record to another statement.
+- **Two units with one name**, such as a controller and an area controller of the same name. When a pin's record names a fact of that name, CodeLead cannot tell which unit it means, so it reads neither.
+- **A member whose actions changed as a set**, for example a new action of the same name added above the others. When nothing names their facts, each unit keeps its facts and takes its new name, and only the new action is read. When something names a fact of one of them, none of them is read.
+
+`--all` reads them all, and the first line says what that changes.
 
 When the survey listed no unit, there is nothing to narrate:
 
@@ -521,7 +565,7 @@ The modernization program in the chat. It is the same program as [`codelead mode
 
 In unattended mode, `--run` and `--continue` ask you for the consent for each remote provider at their start, before the first model call. A no ends the command before any stage runs, with the outcome `stopped`. See [The modernization program](../modernization/the-program.md#approve-mode-and-unattended-mode).
 
-The pins stage runs both levels and waits while provable facts remain. When the web project has no narration, the stage first asks `Narrate webapp now? [Y/n]`, in this session. A stage that waits on you shows its question as a problem, with the answer to give and the command that runs it again.
+The pins stage runs both levels and waits while provable facts remain. When the web project has no narration, or its narration misses units of it, the stage first asks `Narrate webapp now? [Y/n]`, in this session. A stage that waits on you shows its question as a problem, with the answer to give and the command that runs it again.
 
 ```console
 /modernize --answer framework=net8.0
@@ -620,7 +664,9 @@ Refused: IIS Express runs on Windows, and this machine is macOS: run the preset 
 | `The gate refused the pins: <failure>. Repair it? [Y/n]` | `--pin`, `--transform` | Yes. | Yes. |
 | `The gate entry '<label>' could not be started: <reason>. A change to the code cannot fix this.` then `Choose [1-3], or press Enter for 3:` | `--transform`, when a gate entry could not start on this machine | 3: stop. The patch stays applied, and nothing is lost: "Retry runs only the gate". | 3. |
 | `Pin the next: <units> (<n> facts)? [Y/n]` | `--pin` | Yes. | Yes. |
-| `Narrate <project> now? [Y/n]` | `--run`, at the pins stage, when the web project has no narration | Yes: "the pins take their facts from it". | Yes. |
+| `Narrate <project> now? [Y/n]` | `--run`, at the pins stage, when the web project has no narration or its narration misses units | Yes: "the pins take their facts from it". | Yes. |
+| `Remove this narration lock anyway? [y/N]` | `--narrate --unlock`, when the lock cannot be proved stale | No: stop the holder before confirming removal. | No. |
+| `Read <n> units again anyway? [y/N]` | `--narrate --all`, over pinned or proven statements, or facts the pins' records name | No: "no reads only what is missing or changed, and keeps them". | No. |
 | `Set the 1 failing pin aside and land the 7 that pass? [Y/n]` | `--pin`, after a repair round that left no patch | Yes: "the pins that pass are pinned; the text of each one set aside is kept on the evidence record". | Yes. |
 | `An increment is applied and not validated: validate it first? [Y/n]` | `--pin`, `--transform` | Yes. | Yes. |
 | `An increment is applied and its gate refused it: run its gate again first? [Y/n]` | `--pin`, over an increment whose gate refused it and whose repair rounds ended | Yes: "composing again over it would write the same tests a second time". | Yes. |

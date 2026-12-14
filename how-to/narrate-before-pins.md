@@ -41,11 +41,12 @@ Use this way when you want the narration before you start the program, or to nar
    /modernize --narrate --project webapp
    ```
 
-3. Read the first line. It says how many units the survey found, and that each one costs a model call:
+3. Read the first lines. They say how many units the survey found, how many CodeLead reads, and that each one costs a model call:
 
    <!-- described, not captured -->
    ```output
    Narration: 65 units from the structural inventory (project webapp); one model call each.
+   Narration: 65 of 65 units to read (no narration in the bundle yet); 0 kept.
    [1/65] <unit>: 2 statements
    …
    Narration written: docs/codelead/dossier/functional-narration.md — <n> statements over 65 units (<n> rules, <n> data, <n> outputs), <n> discarded.
@@ -67,21 +68,49 @@ Nothing to narrate: the structural inventory lists no action, handler or EF cont
 Build the project, run the Read stage again ([`codelead modernize run`](../cli/codelead-modernize-run.md) `read`), then narrate.
 
 > [!TIP]
-> **For experienced users:** `--limit <N>` narrates the first N units only. Use it to see the cost and the quality of the statements on two or three units first.
+> **For experienced users:** `--limit <N>` reads at most N units. Use it to see the cost and the quality of the statements on two or three units first. The next run reads the rest.
+
+CodeLead writes the file after each unit. If the narration stops in the middle, for example when you close the chat, the units read so far are kept. Run the same command again, and it goes on from there. Only one narration writes the file at a time. A change that another command makes to the file meanwhile, such as a pin's promotion, stays.
+
+A narration may refuse to start because another one may be writing the file. Its words name the lock file, for example `docs/codelead/dossier/functional-narration.json.lock`. Run `/modernize --narrate --unlock` in an interactive chat. It shows the holder's process, host and start time, or says what is unknown. It removes a certainly stale local lock; otherwise it asks `Remove this narration lock anyway? [y/N]`. Stop the holder before answering yes. No keeps the lock, and unattended use removes nothing. The command starts no narration and calls no model. Then retry the Pin stage.
+
+If a narration could not replace its file, close the program holding it open and retry. The next narration removes unfinished temporary text while holding its lock and rereads units not saved in the real file. A leftover file never overwrites a pin promotion.
 
 ## Narrate again after a change
 
-A narration made before each declaration had its own unit has no unit for the `POST` of a form. The feature of that `POST` then has no fact, and the extraction says it as a gap of the feature map (see [Gaps](../modernization/system-model.md#gaps)).
+Run the same command again: `/modernize --narrate --project webapp`. CodeLead reads only the units that need it:
 
-To give those features their facts:
+- a unit that the narration does not have yet;
+- a unit whose code changed since it was narrated;
+- a unit whose reading failed before.
 
-1. Narrate again with `/modernize --narrate --project webapp`.
-2. Extract again: `codelead modernize run model`, or `codelead model --source . --project webapp`.
+Every other unit stays as it is. Its statements keep their status and their numbers, so the facts that pins proved stay `Pinned`.
 
-Know what this costs:
+For example, you extracted the model again and 14 actions are new. An older narration has no unit for the `POST` of a form, and the Basic Store sample has 14 forms. The first line says what CodeLead reads:
 
-- **Every unit is narrated again**, not only the new ones. On the Basic Store sample that is 65 model calls.
-- **The file is replaced**, and every statement starts as `Inferred` again, also a statement that the pins proved before. A statement is marked `Pinned` again only when a pin increment lands after the new narration.
+<!-- described, not captured -->
+```output
+Narration: 14 of 65 units to read (14 new); 51 kept. About 3 minutes.
+```
+
+That is 14 model calls, not 65. Then extract again: `codelead modernize run model`, or `codelead model --source . --project webapp`. Those features then have their facts, and their gaps in the feature map are gone (see [Gaps](../modernization/system-model.md#gaps)).
+
+When nothing changed, CodeLead calls no model and leaves the file as it is:
+
+```output
+Nothing to read: all 65 units are narrated and unchanged.
+```
+
+Some cases to know:
+
+- **A unit made by an older narration.** Such a unit has no mark of its text, so CodeLead cannot see if its code changed. It keeps the unit while the feature map still gives it to its action. It says how many such units it kept.
+- **A changed unit with pinned facts.** CodeLead does not read it again for now. A new reading would set its pinned statements back to `Inferred`. It says how many such units there are.
+- **A changed unit whose fact the pins' records name**, for example a fact a pin missed twice. CodeLead does not read it again for now: the record would then point at another statement.
+- **Two controllers with one name**, for example one in an area. Each unit keeps its own entry. When a pin's record names a fact of that name, CodeLead cannot tell which one it means, and reads neither.
+- **A new action added above others of the same name.** The units of that name would change their numbers. When nothing names their facts, each unit keeps its facts under its new number, and only the new action is read. Otherwise none of them is read, and the line says why.
+- **A unit no longer in the code.** CodeLead keeps it as it is, and says so.
+
+To read every unit again, add `--all`. CodeLead first says what that changes. Pinned or proven statements go back to `Inferred`, and facts in the pins' records would point at other statements. When there are any, it asks once. No is the recommended answer. Without a person to ask, `--all` is not taken. With `--project` or `--limit`, `--all` reads only those units, and keeps the others. `--all` does not keep the entry of a unit that is no longer in the code.
 
 ## Let the Pin stage narrate
 
@@ -98,7 +127,19 @@ Narrate webapp now? [Y/n]
 
 A narration records how long its units took. A later narration in the same folder then gives an estimate, such as `about 11 min (51 units × 13 s a unit, as the last narration here took)`.
 
-In unattended mode, the stage narrates without asking.
+The narration may miss units of the web project, for example 14 new actions. Then the stage reads those units first, the same way:
+
+<!-- described, not captured -->
+```output
+Narration first: the pins take their facts from it, and 14 units of webapp are not narrated as the code stands. CodeLead reads them (/modernize --narrate --project webapp --keep-failed) and keeps the rest. Narration: 14 of 65 units to read (14 new); 51 kept. About 3 minutes.
+Narrate webapp now? [Y/n]
+```
+
+In unattended mode, the stage narrates without asking. It never reads every unit again by itself.
+
+A unit may have failed before on the same code and the same model. The stage does not read it again by itself: it would fail again at every run. Its line says so, for example `1 unit failed before on <model> with the same source: not read again by the program`. Your own `/modernize --narrate --project webapp` reads that unit.
+
+When you answer no, the stage remembers it for the same units. It does not ask again until something changes, and goes on with the narration as it is.
 
 ## Know what happens without a narration
 
@@ -121,7 +162,7 @@ When the stage cannot ask, for example when `codelead modernize` runs with no te
 
 ## Details
 
-- **The files.** `functional-narration.json` and `functional-narration.md`, in `docs/codelead/dossier/`. Every statement starts as `Inferred`. A pin that proves it changes it to `Pinned`.
+- **The files.** `functional-narration.json` and `functional-narration.md`, in `docs/codelead/dossier/`. Every statement starts as `Inferred`. A pin that proves it changes it to `Pinned`. A unit read in a later run records when it was read and by which model.
 - **What is dropped.** A statement whose lines fall outside its unit is dropped, and counted as `discarded`.
 - **A narration that states nothing.** The narration can write no fact of the project. The stage then says so, and pins as it would without a narration.
 - **No unit to narrate.** The stage says `Narration: not made: webapp has no narration, and the survey's structure lists no unit of it to narrate`. Build the project, run the Read stage again, then the Pin stage.
