@@ -277,3 +277,10 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 - [The Modernize wizard](../extension/modernize-wizard.md): the same state, as a page.
 - [`codelead modernize run`](codelead-modernize-run.md): run the stage that `Next:` names.
 - [Results and stops](../concepts/results-and-stops.md)
+
+
+## Finished stages
+
+Every done stage carries a **Run this stage again** way in `status --json`. Its `does`, `leaves` and `loses` come from that stage; `confirm` asks the page to show those consequences before running it. The way runs only that stage. The pins row also carries **Bring the narration up to date** when project units need reading. This applies even if pins is already done.
+
+A stage records the build that made its completed output in `outputBy`. When the known builds differ, status names both: **Made by CodeLead <stamp>; this CodeLead is <stamp>**. With no saved stamp it says **Made before CodeLead recorded which build made it**. These are facts, not instructions to rerun. The JSON marks these outputs with `outputFrom: "earlier"` and supplies the line in `outputWords`. This does not predict what a rerun would change. `summary` is the last run's end line, including its output comparison when a completed stage ran again. Status adds these ways and older-output words without rewriting the state file.

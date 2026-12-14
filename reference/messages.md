@@ -326,3 +326,13 @@ The [board](../pinboard/index.md) refuses a write with `Refused: … Nothing was
 - [The patch check](../concepts/the-patch-check.md) and [Validation and the gate](../concepts/validation-and-the-gate.md)
 - [Session protocol](session-io-protocol.md)
 - [Troubleshooting](../extension/troubleshooting.md) in the extension
+
+
+## Rebuild dependency waits
+
+| Message | Meaning | What to do |
+| --- | --- | --- |
+| `accepted on what regresses … it waits on …` | The contribution is accepted and meets dependent needs. Only its own journey checks remain deferred. | Build the named page; the run judges the waiting part again without composing it. Changed own steps still require their checks. |
+| `A circle of deferred journey checks: …` | The named parts' journey checks wait on one another. This is a blocker, not an empty queue. | Correct the journey/model ownership or reopen the page with the actual missing control as the blocker explains. |
+| `<N> screens wait on … No screen can be taken now. Other available work does not clear this wait.` | The waiting chain prevents that kind of work from starting, even though unrelated work is available. The run and stage card say it immediately. | Resolve the named wait; running unrelated endpoints alone will not unblock those screens. |
+| `Acceptance: the <server> server did not start; trying this tree once more before judging the part. …` | One bounded retry of the application's start, before its failure counts against the part. | If it fails again, read the retained build/start error or readiness timeout and the end of the server log. A held port is not retried. |

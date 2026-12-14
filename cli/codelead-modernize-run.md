@@ -45,11 +45,23 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 In approve mode, the first Build and verify asks one question, **Start Build and verify now?**. The rebuild's ground is checked before it: its sample database, blocked parts and reset. The question then lists the planned parts. The run can take a long time and may call paid models when a remote role is configured. **Start it now** is recommended. **Not now: stop here** keeps the plan and completed work and leaves the stage waiting; `codelead modernize run rebuild --go-on` brings the question back. With no terminal and no channel in approve mode, the build waits for go-ahead and does not start. The waiting card's **Start Build and verify** records `rebuildStart=yes` and runs the stage; that run takes the answer once and does not ask again. Unattended runs and resumes of a rebuild already started do not ask it.
 
+## Running a finished stage again
+
+Updating CodeLead does not require rerunning finished stages. Status names the build that made their output and the installed build, when known. If no stamp was saved, it says so. These facts do not predict a change or ask you to spend model calls; the rerun remains your choice.
+
+A finished stage can run again without advancing the program. Its new end line compares its output with the previous output. Extract the model reports features read for the first time, features whose kind, endpoint or screen changed, and features gone. If the narration misses project units, it says **Then: bring the narration up to date**. Other stages say whether their output changed.
+
+Without `--go-on`, a finished stage's rerun preserves every other stage's saved state, including its problem, progress and ways. The program returns to its previous position. A failed rerun still records its own failure.
+
 ## Options
 
 - **`--go-on`**
 
   After the named stage ends done, continue the program. Failed, waiting or skipped stops this command. For example, `codelead modernize run model --go-on` retries the model and then goes on to initialize the rebuild.
+
+- **`--narration-only`**
+
+  With `pins`, runs only the incremental narration of missing project units (`--keep-failed`), says its plan and end line, then ends without making pins. Existing narration and established facts are kept; known failures on the same source and model are not read again. The pins stage keeps its previous state. Cannot be combined with `--go-on` or another stage.
 
 - **`--no-install`**
 

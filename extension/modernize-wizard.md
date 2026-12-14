@@ -553,3 +553,12 @@ While a command of the page runs, its other buttons are off. A button that is of
 - [`/modernize`](../chat-commands/modernize.md)
 - [The Modernization view](modernization-view.md) and [The Analyst view](analyst-view.md)
 - [Modernization state file](../reference/modernization-state-file.md)
+
+
+## Run a finished stage again
+
+A done stage shows a small **Run this stage again…** button. Choosing it opens CodeLead's description of what it does, keeps and changes, once. Tick its box to enable the run; **Cancel** closes it. Only one rerun confirmation stays open. Running it preserves later stages' saved state and returns the program to its previous position. Afterward the end line says what changed. The model stage counts new, changed and removed features; other stages compare their output. Different builds are named: **Made by CodeLead <stamp>; this CodeLead is <stamp>**. An unstamped output says **Made before CodeLead recorded which build made it**. Neither line asks for a rerun or claims what would differ. Completed-stage actions stay secondary; the program’s next action, such as **Retry**, keeps the primary button.
+
+The stage needing your attention comes first in the open group. Finished stages stay compact; choose a stage's title to read its output stamp, summary and files.
+
+The pins row offers **Bring the narration up to date** when project units are missing from the narration. It shows one line; **What it does** opens the remaining detail. It reads only what is missing, shows the plan and result, and makes no pins. Existing narration, established facts and later stages stay in place. A problem card offers the earlier stage it needs directly. Examples include a duplicate route or a sample database without an extracted schema. All these words and commands come from CodeLead.

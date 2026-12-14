@@ -198,7 +198,7 @@ Sometimes the model cannot tell which page the root shows, for example when the 
 
 A step of a journey often clicks a control on one page and reaches another page. For example, a step clicks the link "New client" on the home page, and reaches the screen at `/clients/create`. The plan reads both ends. The step judges the screen that it reaches, once the page that holds its control exists. So the plan builds the page with the control first: the screen at `/clients/create` needs the home screen. The home screen's request asks for the link "New client" to `/clients/create`, even before that screen exists.
 
-Sometimes a screen lands, and the page with its control is not accepted yet. Its own step cannot pass, and nothing else fails. Then the part is **accepted on what regresses**: the walk found no regression and no new finding, and only that step waits. The parts that need it wait too. Once the page's part is accepted, the run judges the waiting part again by itself, with no model call.
+Sometimes a screen lands, and the page with its control is not accepted yet. Its own step cannot pass, and nothing else fails. Then the part is **accepted on what regresses**: the walk found no regression and no new finding, and only that step waits. Its accepted contribution meets the needs other parts have on it. Its remaining journey checks hold only itself. Changed own steps and work that landed without acceptance still hold dependents. Once the page's part is accepted, the run judges the waiting part again by itself, with no model call.
 
 Some controls are written once per row, such as an "Edit" link in each row of a list. The old view gives each link its row's values, for example `new { id = product.Id }`. Then the request says the address with its value, and which field of the row gives it:
 
@@ -273,7 +273,7 @@ Any doubt keeps the failure the part's own, and it gets its repair rounds as bef
 
 A failure that this change caused is always the part's own. The walk before the change tells, compared action by action with the walk after it. A step can click the same name twice, such as "More" and "More" again. Each `clicked "More"` in the walk's words counts one of them.
 
-The walk before got past the click when it went further than the walk after. The control was there before, so this change took it away. The part gets its repair rounds. Any of these shows it:
+The walk before got past the click when it went further than the walk after. On its own page or another accepted page, the missing control counts against this change and the part gets its repair rounds. On another unfinished page, a past pass cannot establish ownership; the path and observed stop decide as below. These show how far the earlier walk went:
 
 - It passed the step.
 - Its words say it clicked that control, such as `(clicked "ORD-00004"; clicked "Edit order")`.
@@ -284,7 +284,7 @@ The walk before got past the click when it went further than the walk after. The
 What else decides depends on the page's part:
 
 - **The page's part stands.** It is accepted, present in the code, or landed with no walk that judged it. A control missing there now is suspect. The failure lies elsewhere only when the walk before stopped at that same action on that same page. In every other case it is the part's own, with a repair round. This holds when the walk before passed or went further, and when its words do not say where it failed. It holds when the walk before did not run the step, and when there was no walk before.
-- **The page's part is not built yet, or not accepted.** Then the two sides decide. This holds when the walk before stopped at the same action or an earlier one. It also holds when its words do not say where, and when it did not run the step. Two cases differ:
+- **The page's part is not built yet, or not accepted.** Then the path and the observed stop decide. Even a previous pass or a later action is not proof that this part owned a control on another unfinished page. The judgement and plan use the same rule. Without proof of both the path and the page where the walk stopped, ownership stays with this part. Two cases differ:
   - **There was no walk before.** The failure is still named as that part's, but a repair round is offered. Nothing shows what the change did.
   - **That part's page is in the code, but not accepted yet.** The wait lasts until that part is accepted. Then the run judges this part again, and a failure that remains is its own.
 
@@ -789,6 +789,14 @@ Before a real run, check the plan in two ways. Neither calls a model.
 > [!NOTE]
 > A part waits on a real-time channel only when its old action pushes to clients through a hub, for example with `Clients.All.<method>(…)` or an `IHubContext`. A data set that happens to be named `Clients`, such as the Basic Store's `db.Clients`, is data, not a channel. So the dry run refuses none of the sample's parts.
 
+A circle among deferred journey checks is a **plan blocker**. It names the parts and explains the way out. Correct the journey or model if its ownership is wrong. Otherwise, reopen the page whose missing control needs work. Repeating the waiting part cannot resolve the circle.
+
+When no part of the kind holding the waiting work can run, the run says so immediately. Its lines and the rebuild stage card show why. It gives the waiting count and chain even if unrelated endpoints can still run. A successfully accepted provider's pending journey checks are not added to its dependents' waits.
+
+An application's server that fails to start for an acceptance walk is tried once more on the same tree. A second failure keeps the actual build/start error and log, or the readiness timeout, in the evidence and run lines. A held port is still refused without a retry or stopping its owner.
+
+For a read-only comparison, run `npx tsx scripts/replayDependencyWaits.ts <supplied-folder> --before <baseline-codelead-checkout>` from the changed checkout. The supplied folder contains `old-application/feature-map.json`, `rebuild/journeys.json`, `rebuild/rebuild.json` and `rebuild/evidence/*.json`. Optional `old-application/system-model.json` and `rebuild/walk.json` add the model and observed failing page. Missing evidence is reported and never guessed; a missing model retains the plan's blocker. The JSON lists before/after states and needs, blockers and waiter counts. It forecasts the next ten choices, assuming each succeeds without new findings. It reads no original source tree and makes no model call.
+
 ## The unattended run
 
 [`codelead rebuild run`](../cli/codelead-rebuild-run.md) runs the plan with no person. The Rebuild stage runs it on every lane. For each part whose needs are met:
@@ -807,7 +815,7 @@ Acceptance (walk r0): no step of the journeys covers this request; nothing that 
 
 The run then says `accepted on what regresses (no step of its own yet)`, and never `accepted at the first walk`. The run summary counts the two kinds of acceptance apart.
 
-"Nothing that passed before fails" counts every step, whoever owns it. A step of another part, landed and not accepted, that passed before this change and fails after it is this change's regression. See [what a regression is](walk-and-parity.md#the-walk-of-a-rebuilds-part).
+"Nothing that passed before fails" considers every step. A failure proved to belong to another unfinished page is deferred to that page, even if it passed before. The recorded page evidence keeps the next plan consistent with the judgement. Otherwise the existing regression rule holds. A step of another part, landed and not accepted, that passed before this change and fails after it is this change's regression. See [what a regression is](walk-and-parity.md#the-walk-of-a-rebuilds-part).
 
 When a check fails, the **model ladder** decides what comes next. First repair rounds on the compose model. Then the part moves to a stronger repair model. Then an intervention: an agent on a frontier model takes the part over once, within limits of turns, minutes and dollars. When that fails too, the part is **parked** for a person, and the run continues with the next part. See [Use a stronger model for repairs](../how-to/use-a-stronger-model-for-repairs.md).
 
