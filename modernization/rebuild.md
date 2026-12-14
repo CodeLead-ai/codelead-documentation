@@ -16,6 +16,12 @@ A rebuild is a new application, made in its own folder beside the old one, that 
 - You know how the plan cuts the work into parts and lanes, and how a step's two ends order the parts.
 - You know what the unattended run does, where it stops, and what a parked part is. You know why a later part cannot undo an accepted one.
 
+## When two features propose the same route
+
+The plan warns with `route-conflict` when two endpoint parts propose the same method and path, or two screen owners propose the same route. Method case, path case, trailing slashes and names inside `{…}` parameters do not make another endpoint; another HTTP method does. A command wiring a control onto an existing screen is not another screen owner.
+
+The first part in plan order can build as usual. Later unbuilt duplicates wait on you and receive no composition, repair or stronger-model call. Already accepted or landed work is preserved; if that owner occurs later in the plan, an unbuilt duplicate waits for it instead. The plan, run summary and Build and verify card name both parts and give the same remedy. Extract the model again, or drop one of the duplicate features, then make the plan again. The hold clears when the proposals no longer collide. Reopening a part alone does not clear a duplicate proposal.
+
 ## When to rebuild, and when to upgrade in place
 
 | Upgrade in place, with [transforms](transforms.md) | Rebuild |
