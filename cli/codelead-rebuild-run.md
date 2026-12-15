@@ -494,11 +494,14 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 
 ## Files
 
+The live `.codelead/run-report.html` names the active part as **In work** both at the top and in its table, even before the first session finishes. Its totals count that part separately from pending work. Every part touched during the run has a row, including a part judged again that was absent from the starting list. The top line counts accepted parts and parts present by the walk. Rows with warnings can also include parts not walked or waiting on another page; the table explains this.
+
+
 | File | What the run does with it |
 |---|---|
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest and the run profile. Reads the limits again before each part. |
 | `docs/codelead/rebuild/rebuild-plan.json`, `.md` | Reads the plan, and writes the claims and the parts' states. |
-| `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome and its state's word, its cost, the asks for a person, the parts set aside, and the accepted parts whose work no longer holds in the code. It is written each time a part's session ends, never while a part is in work. |
+| `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome and its state's word, its cost, the asks for a person, the parts set aside, and the accepted parts whose work no longer holds in the code. It is updated as the active part changes steps and when its session ends. While running, its Parts row says In work and names the current step. |
 | `.codelead/STOP` | Stops the run after the part that is running when this file appears. The run removes it. One that an earlier run left (it ended with the machine) is removed by the next run, with a note. |
 | `.codelead/evidence/ev-*.json` | Each part's session writes its evidence records. |
 | `docs/codelead/parity/` | The walks write their reports here. |
