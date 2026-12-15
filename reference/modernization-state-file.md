@@ -512,6 +512,7 @@ Each step also has `since`, when it began. It may have `role` and `model`, `roun
 |---|---|
 | `total` | The parts to build: every part the plan does not drop. |
 | `accepted` | The parts accepted, by every run so far. |
+| `rechecking` | While earlier acceptances are being checked under current walk rules: `total` accepted before, `checked` so far, and `pending`. These are checks of existing code, not lost work. Absent once no earlier acceptance remains to check. |
 | `thisRun` | This run's own count: `accepted`, `taken`, `leftAtStart` (the parts left when it started) and `words`, such as `This run: 0 of 60 parts left accepted · 1 taken`. |
 | `left` | The parts not finished. |
 | `ready` | Of those left, the parts a run can take now. |
