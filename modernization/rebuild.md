@@ -623,7 +623,7 @@ Committed together with edits that were already in it, not yet committed: web/sr
 
 An older run did not commit its landings. The next run commits them once it has passed its checks and holds the clone, before its first part, in one commit of CodeLead's. The commit names each part. It holds what each landing's own commit would have held:
 
-- its patches' files;
+- files its applied patches created or changed, including earlier repair rounds;
 - the lock files its install rewrote;
 - the files CodeLead wrote for it;
 - CodeLead's records.
@@ -637,11 +637,21 @@ Note: Committed what an earlier run landed and left uncommitted: identity-seam, 
 
 The records of an older run do not keep what each file held when it landed. So those files are committed as the folder holds them now, and the line and the commit's message say so. A landing recorded since keeps it: a file that you changed after it landed is then left out, and named. When two landings name the same file, the newer one decides: a later repair round of a part landed over the earlier one.
 
+Setup writes now keep a record of their files and content. The catch-up commit can include those files even when no part landed. A setup step does not claim a personal edit that was already there. Older setup writes without a record stay unknown.
+
 Once committed, a landing stays settled. A later edit of its files is a change CodeLead has no record of making: it is never committed under the landing's name.
 
 CodeLead checks a finished part again only on code that is saved in a commit. So the run can then check again, by itself, a part that landed in the older run and that no walk judged. It never tells you to commit or discard what CodeLead itself made.
 
 A change CodeLead has no record of making, such as an edit of yours, is never committed by CodeLead on its own. Before **Build and verify**, in approve mode, the program asks you about it on the page. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). When nothing was answered, a part that the run would check again may wait on such a change. Then the run asks you once, on the page: leave them, commit exactly them as they are, or stop. See [A part set aside](../cli/codelead-rebuild-run.md#a-part-set-aside).
+
+The question lists every file: new or changed, its modification time, and the record naming it, or that no record does. Committing is recommended when leaving the files holds up a check. It records the files without changing their bytes. If you choose Leave, that choice stays across runs until one of the files changes.
+
+A later commit that only records the same content does not change a landing whose file hashes were recorded. Actual content changes still hold up its check. Without recorded content, CodeLead keeps the existing checkpoint checks unless you explicitly accept the present content.
+
+When you choose **Commit them as they are**, CodeLead records your acceptance of each file the commit actually saves. The entry names the answerer, answer time and channel, exact content hash and any landing parts whose records name it. A file with no landing record has the same entry without a part. The commit says **accepted as they are**. This does not assert that older, unrecorded content was unchanged: the accepted bytes become the basis for checking those named landings. A later edit needs another answer. Ignored files, nested repositories and failed commits acquire no acceptance.
+
+An answer given by an older version can be recovered when the stage's evidence links its chosen files to the preceding catch-up commit. The saved commit and current content must agree; a commit message alone is not proof. If that link is missing, the part's ask offers **Judge it as it stands** beside **Reopen**. It lists the files and what is known about them. Choosing judgement accepts those exact committed bytes and checks the part without composing it again. If a file changed after the ask, the answer is refused so you can see its new content first. A running build takes the answer at its next part; after a run ends, the choice starts Build and verify.
 
 If you leave them, and a part later changes one of these files, these changes go into that part's commit. The run names the file when it does.
 
@@ -915,6 +925,8 @@ No walk judged data-access's landing (ev-<ID>): its acceptance was not walked (t
 
 You can ask the same judgement yourself with `--judge-again <PART_ID> --reason <WHY>`. A reopened part is judged by its next composition instead. When that composition finds nothing to change, the run judges the part as it stands, even when its files changed since. The composition read them as they are now.
 
+A previous judgement does not replace the landing's file history. Later checks follow it back to the landing, even through several judgements. They compare the files with that landing's recorded content, explicitly accepted content, or checkpoint. Work on unrelated files does not stop the part from being judged again or reaching its repair rung. A later personal edit to its own files still needs acceptance or reopening; the refusal names the files.
+
 ### A part refused for what is gone
 
 A part can land and be refused for a cause that was not its own. For example, an index endpoint's walk found `refused-read … 500 … no such table`, because a database file was deleted under the running API. That cause is fixed since. The part stays **landed, not accepted** until something judges it again.
@@ -956,7 +968,7 @@ The model found nothing to change ("No content changes are required."): what thi
 
 The plan then judges the part by the stored walk of the tree as it stands, with no model call:
 
-- When the part's own steps pass, it is **present by the walk**. The run says `satisfied: present by the walk of <TIME>: …`, and composes it no more.
+- When the part's own steps pass, it is **present by the walk**. For a page, that also needs evidence from its own page: a successful document response, or a unique heading or successfully used control there. An address alone, a shared menu word, or another page does not prove it exists. An unexpected refusal on its own route prevents this state; an older page marked satisfied on a passing walk with a 404 is planned again. The run says `satisfied: present by the walk of <TIME>: …`, and composes it no more.
 - A part with no own step, whose work stands from a landing before, is judged as its acceptance always is. The run judges it again by itself, with no model call: what regresses against the walk before, and its own checks. For example, the user directory signs in through the real directory again.
 - When its own steps do not pass, the part is parked after that one attempt. The reason says what the walk says:
 

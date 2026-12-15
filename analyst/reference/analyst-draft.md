@@ -41,6 +41,8 @@ Each step expects, in this order:
 3. The headings and alerts that the page showed, as text outcomes.
 4. What the person marked with **Expect this**, as text outcomes.
 
+A recorded main-document refusal from 400 to 499 becomes a response expectation in that step, with its visible text. For example, a deliberate visit to a missing order keeps its 404 and the Not found heading. `journeys.md` asks you to confirm that the refusal is on purpose. Unrelated API reads and frame navigations do not become expected page refusals. Server errors and missing responses remain failures.
+
 A password is never drafted. The user's own password becomes `{clerk.password}`. A password that was not the account's becomes `{clerk.wrongPassword}`, which the walk builds to be different.
 
 `journeys.md` lists what to confirm in four groups. They are **Refused by design?**, **Values that look like secrets**, **Nothing to assert: confirm by eye**, and **Other things to confirm**. Then it shows each step in words. See [From a recording to a specification](../from-recording-to-spec.md).

@@ -27,6 +27,7 @@ Tests check the code from the inside. A person uses the application from the out
 - It prepares nothing by hand. A new user registers through the screens. For a journey with a given account, the walk signs in as that account.
 - After each step, it checks what the step expects, and marks the step **pass** or **fail**.
 - When only the step's expectations failed it, the report says which ones, by their place in the step. For example, `"unmet": [1]` is the step's second expectation.
+- Opening a page or following a link **fails** on an unexpected 404, another refusal, or no response from that page. A matching address or menu word cannot make it pass. The refusal finding decides the step. A deliberate not-found page passes when that step names its document method, path and status in a `responses` expectation and checks the visible text. A page that answers successfully still has to meet the step's expectations. A document's 401 with `WWW-Authenticate` is a sign-in challenge, not a missing page; the sign-in expectations still decide whether it succeeded. When an expectation already fails, its words come first and any page refusal follows them.
 - A step after a failed step is **blocked**: it could not be tried.
 
 The walk needs the application running at the address that you give with `--base`. In the Rebuild stage, CodeLead starts the rebuild's API and web application from the run profile, walks them, and stops them after. When you walk by hand, start them yourself first.
@@ -41,6 +42,16 @@ When the servers run, the walk prints one line for each step. Each step names it
 
 > [!NOTE]
 > **New to this?** A journey's step says what a person does and what they must see after it. For example: click "Create product", then see the message "Another product already uses this SKU.". See [Journeys format](../reference/journeys-format.md).
+
+### Reusing evidence without changing the journeys
+
+When a rebuild judges a part again, it can reuse the last walk. The code fingerprint, journeys content, recorded server configuration and System Model must still match. Missing proof means a fresh walk. The result says `Judged on the walk of <time>: the tree has not changed since`; it keeps the original walk time. External credentials and integrated machine sign-in are walked afresh.
+
+A first failed walk normally gets a second walk to check whether a failure repeats. The rebuild skips that second walk only when the judge proves every failing own step belongs to another part's page and nothing regressed. Its line says `No second walk: every failing own step waits on another part's page, and nothing regressed.` Other failures keep the recheck.
+
+The rebuild resets data before its first journey. It may skip the next data reset only after a successful journey whose traffic in this walk was fully observed. Every request must be GET or HEAD and sent to the application's own origins. It must also be known to read. For an endpoint, the feature map and System Model must show no write call or table written by its action. An unknown endpoint keeps the reset. A GET that writes keeps it too. The web application's own documents and static files count as reads. Writes, failed steps, incomplete observations, workers, sockets and other uncertain traffic keep the reset. Browser isolation and journey notifications still run every time. The walk report counts resets made and skipped. This is opt-in: other callers of the shared walker retain their existing reset behavior.
+
+For an offline comparison, `npx tsx scripts/replayWalkSavings.ts <supplied-folder>` reads `walks/*.json`, `evidence/*.json` and `journal.json` from the supplied folder. It prints each landing's recorded walks and the walks the rules can prove unnecessary, with the journal's progress and uncertainties. Older reports without configuration or traffic proof cannot establish those savings. Missing reports remain in the counts. The script starts no application and calls no model; it does not narrow the journeys.
 
 ### An honest walk
 

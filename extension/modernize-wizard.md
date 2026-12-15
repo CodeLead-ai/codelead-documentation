@@ -382,11 +382,15 @@ The program checks these things of the rebuild itself. It checks them at the end
 
    | Button | What it does | What it leaves | What you lose |
    |---|---|---|---|
-   | **Leave them as they are** (recommended) | The stage goes on over them. | These changes, uncommitted. | A part that the run would check again waits until they are committed or gone. The next run asks again. If a part later changes one of these files, these changes go into that part's commit; the run names the file when it does. |
-   | **Commit them as they are** | Commits exactly these files, in one commit, then the stage goes on. | Every other file as it is. | Nothing: the files stay as they are. |
+   | **Leave them as they are** | The stage goes on over them. | These changes, uncommitted. | A part that the run would check again waits until they are committed or gone. Your choice stays until one of these files changes. If a part later changes one of these files, these changes go into that part's commit; the run names the file when it does. |
+   | **Commit them as they are** (recommended) | Commits exactly these files, in one commit, then the stage goes on. | Every other file as it is. | Nothing: the files stay as they are. |
    | **Stop here: nothing was changed** | Ends the run before any model call. | Nothing is changed. The stage waits with its card. | |
 
-   **Leave them as they are** is kept for the run: it does not ask again. An answer you gave on the card, and that no run has taken yet, is not asked again either. An unattended program does not ask here. It leaves them as they are, and says so in one line. When a part waits on them later, the run asks you once, on the card of **Build and verify**. Its ways are the same, with **Stop the run** in place of **Stop here**. It takes your answer at its next part.
+   **Commit them as they are** also records who accepted each saved file, when, and its exact content. This lets an older landing be checked even when its original checkpoint omitted that file. CodeLead describes it as accepted content, never as proof that the old content was unchanged. Editing an accepted file raises a new question about that file.
+
+   For an older answer whose accepted content cannot be proven, the part offers **Judge it as it stands** beside **Reopen**. Review its file facts first. Judgement records your acceptance of those committed files and checks them without composing the part again. A change since the ask requires a fresh question. While a run continues, it takes the answer at its next part. After it ends, the choice starts Build and verify.
+
+   **Leave them as they are** is kept across runs until one of those files changes. Each file is listed with its status, modification time and the record naming it, or that no record does. An answer you gave on the card, and that no run has taken yet, is not asked again either. An unattended program does not ask here. It leaves them as they are, and says so in one line. When a part waits on them later, the run asks you once, on the card of **Build and verify**. Its ways are the same, with **Stop the run** in place of **Stop here**. It takes your answer at its next part.
 
    When the run cannot save its work as a commit, or is set not to, the card asks you too. Its first button is **Let the run go on** (recommended): nothing changes, and those parts wait for the next run. See [A part set aside](../cli/codelead-rebuild-run.md#a-part-set-aside).
 
