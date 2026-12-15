@@ -48,6 +48,14 @@ Ladder: on. First model: lab-server coder-model. Stronger model: remote-provider
 - **A stronger model that does not answer** never refuses the run. The run says `Ladder: off for this run: …`, and its sessions climb no rung. The next run checks it again.
 - **No stronger model**: `Ladder: off: no stronger model. A part the first model cannot finish is left for a person, and so is every part that needs it.`
 
+### When a gate runs out of time
+
+A whole command that runs out of time gets one retry of the same command. That retry may fail only on named test timeouts or worker startup. Those files get one further retry alone on one worker. There are at most two extra attempts; the same command never runs three times. A repeated timeout in a test this patch changed can go to repair. A timeout in an untouched file keeps the patch pending; it does not authorize changing that file.
+
+The command limit counts active time measured on a steady clock. A one-second tick detects lateness over three seconds. That excess is recorded as a standstill and excluded from the allowance. The result says both elapsed time and standstill time. The total wait still ends at four times the active allowance. This means eight minutes for a two-minute gate, or sixty minutes for a fifteen-minute dependency install. This allows substantial machine pauses while bounding a command that never finishes. The test runner continues to enforce each test's own timeout.
+
+These command rules also apply to ordinary app builds through the shared validation runner. Run and session minutes, chained run limits, and walk waits use a steady clock. A correction to the display date cannot spend or restore their allowance. Calendar timestamps still identify and display records. Older reports without recorded durations retain their historical display estimate.
+
 Before any patch lands, the patch check refuses a patch that breaks what an accepted part built: an endpoint, a screen's route or a test. The refusal tells the model how to add its change beside that work. See [The rebuild](../modernization/rebuild.md#what-an-accepted-part-built-stays-built).
 
 A part whose own step clicks a control on another part's page can land before that page is accepted. The part is then accepted on what regresses, and waits. Once the page's part is accepted, the run judges the waiting part again by itself, with no model call, before it composes anything else. See [A step has two ends](../modernization/rebuild.md#a-step-has-two-ends).

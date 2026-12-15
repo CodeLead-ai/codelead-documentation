@@ -25,6 +25,8 @@ An unattended [`codelead rebuild run`](../cli/codelead-rebuild-run.md) builds th
 
 The JSON file says `"status": "running"` while the run goes, and `"ended"` at the end. Read it during a run to see how far the run is.
 
+`minutes` is the steady-clock duration rounded to a tenth of a minute for display. New summaries also carry unrounded `durationMs`. Chained time limits share one steady clock across runs and preflights, so short intervals cannot disappear through rounding. Start and end timestamps are calendar dates for display.
+
 ## The markdown summary
 
 <!-- described, not captured -->
