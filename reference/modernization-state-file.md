@@ -3,7 +3,7 @@ title: Modernization state file
 description: The format of .codelead/modernization.json, codelead.modernization/1 - the application, the mode, the answers, the eight stages with their statuses, problems and coverage, the fields of a skipped stage, and the open question a run waits on.
 kind: reference
 area: reference
-date: 2026-12-11
+date: 2026-12-15
 ---
 
 # Modernization state file
@@ -668,7 +668,8 @@ It stays across the stage's runs. A file without it keeps its bytes.
 | `cost` | `value` (dollars or `none`), `set`, `recommended`, `max`, `min`, `words`, `why`, `paidModels`, and `notReported` when a paid model reported no cost in the last run. `stronger`: of the paid calls of the run going on (else the last run), the stronger model's, with `usd` and `words`, such as `of which the stronger model: $2.28`. `paidUsd` beside it is all that run's paid calls: the whole the share is of. Absent when every model is local. |
 | `local` | Present when every model is local: `Every model of this rebuild is local: its calls cost nothing, and no cost limit is needed.` |
 | `untilFinished` | `true` when there is no limit on parts and none on time. |
-| `pace` | `known: true` with `parts`, `minutesPerPart`, `paidUsdPerPart` and `words`, or `known: false` with `words: "not known yet"`. The pace is read from the runs' summaries, over the last 20 parts. It is known after 3 parts. |
+| `compose` | `words`: the compose model and whether its calls are paid. |
+| `pace` | `known: true` with `parts`, `minutesPerPart`, `paidUsdPerPart`, `models` and `words`. Below 3 matching parts: `known: false`, with `words: "not enough parts on this model yet to estimate"`. The newest matching runs supply at least 20 parts when available. Whole runs count, so the sample can exceed 20. The words name the sample and models. |
 | `plan` | `left`, `forRun`, `estimate` (`minutes`, `paidUsd`) when the pace is known, and `words`. |
 | `implications` | For each limit and each direction (`raise`, `lower`, and `all` or `none`): `does`, `leaves`, `loses`. |
 | `warnings` | `untilFinished` and `noCostLimit`, each with `words` and the box's words, `accept`. `notReported` when a paid model reported no cost. |
@@ -695,11 +696,15 @@ It stays across the stage's runs. A file without it keeps its bytes.
 | `fixed` | Why a change here does not apply: a variable of this machine sets it. |
 | `counts` | `from the next part`. |
 
+The pace uses matching compose, stronger and intervention models. Unidentified runs and runs that changed models are excluded.
+
 The recommended values come from the plan and the pace:
 
 - **Parts:** always `all`. The time and the cost limits are the guards.
-- **Hours:** the estimate and half again, from 1 to 168. While the pace is not known, 8.
-- **Cost:** the estimate and half again, rounded up to the next $5, at least $5. While the pace is not known, $20.
+- **Hours:** the estimate and half again, from 1 to 168. While the pace is unknown, `recommended` is `null`.
+- **Cost:** the estimate and half again, plus the intervention allowance for parts waiting for the stronger model, counted by the whole plan’s `stronger` group. Parts waiting on the person add nothing. Without a ladder or with no parts in that group, there is no allowance. Round up to the next $5, at least $5. While the pace is unknown, `recommended` is `null`.
+
+An unknown pace leaves your entered limits intact. New rebuilds still start with the defaults of 8 hours and $20.
 
 When a limit stops a run, the stage waits with a card that names the limit. See [Build and verify's limits](../extension/modernize-wizard.md#build-and-verifys-limits). The card has the shape of [The parts that wait on you](#the-parts-that-wait-on-you). Its ways:
 

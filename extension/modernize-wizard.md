@@ -3,7 +3,7 @@ title: The Modernize wizard
 description: The wizard page over the modernization program - its six steps, what each button runs, the answers it asks for, its problem card, and what it shows when something is refused.
 kind: concept
 area: extension
-date: 2026-12-11
+date: 2026-12-15
 ---
 
 # The Modernize wizard
@@ -127,8 +127,8 @@ After **Stop**, the card says that the run is stopping: it finishes the part in 
 
 A run of **Build and verify** stops at the first of three limits: parts, hours and paid calls. You see them and set them on the page. You never edit a file.
 
-- **Before each run**, in approve mode, the question "Start Build and verify now?" shows the limits. It shows the pace so far, or `not known yet`, and what the parts left take at that pace. In unattended mode, the stage's first line names the limits.
-- **Each limit** shows its value, the value CodeLead recommends and why, and what a change does, leaves and loses. **Use the recommended limits** takes them all.
+- **Before each run**, in approve mode, the question "Start Build and verify now?" shows the limits. It names the compose model, whether its calls are paid, and the matching sample that supplies the pace. Only parts from matching compose and stronger models supply the estimate. Below 3 matching parts, it says `not enough parts on this model yet to estimate`. Time and cost recommendations then stay absent. In unattended mode, the stage's first line names the limits.
+- **Each limit** shows its value, the value CodeLead recommends and why, and what a change does, leaves and loses. **Use the recommended limits** applies the available recommendations. Before reducing a limit, the panel shows its current and proposed values. Select **Apply these reductions** to proceed or **Keep my limits** to cancel. Unknown time and cost recommendations leave your entries intact. Changing the stronger model hides earlier estimates until you save the choice.
 - **Run until the plan is finished** takes away the limits on parts and time. It shows its warning first, and you tick its box.
 - **Cost stays apart.** A local model's calls never count. **No limit on cost** is a choice of its own, with its own warning and box. It is never the default. When every model is local, the card says so, and shows no cost limit.
 - **The whole plan comes first.** A second run never reads as a start from zero: `9 of 69 parts accepted in all · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. Then every run's time and cost: `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`.

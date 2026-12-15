@@ -3,7 +3,7 @@ title: Rebuild run summary
 description: The format of .codelead/rebuild-run-<stamp>.json and .md, codelead.rebuild-run/1 - what an unattended codelead rebuild run did, part by part, session by session, with its cost and why it stopped.
 kind: reference
 area: reference
-date: 2026-11-20
+date: 2026-12-15
 ---
 
 # Rebuild run summary
@@ -174,6 +174,7 @@ The run also says it before it starts, in a line such as `Note: sign-in:screen w
 | `reopened` | list | Every part that a person reopened, as the run's first plan and its last read them: `part`, `record` (the reopen), `at`, `reason`, `from` (the state before), `landing`, and `now`, where the part stands when the run ends. Present only when there is one. |
 | `settings` | object | `ladder`, `repairsPerSession`, `cleanTree`, `env`, `reset`, `passwords`, `acceptance`: the run's settings, in words. Never a password. In `env`, a name that says it holds a secret (such as `…_KEY` or `…_TOKEN`) shows `<set>` or `<empty>`, never its value. With the ladder on, `rungs`: each rung (`compose`, `repair`, `intervene`) with its `model` and `words`. `ladderOff` (`model`, `why`) when the stronger model did not answer at the run's start, so the ladder is off for that run. `strongerSource` when no stronger model is chosen and the old application has a repair model: the card then offers **Use the stronger model**. A stronger model chosen that does not answer is never offered again: the parked part's advice says that it does not answer now. `landedFirst` (`count`, `words`): the parts that landed with their repair rounds unused, which the stronger model takes first in this run. See [Ladder words](#ladder-words). |
 | `ladderChanges` | list | Each change of the stronger model that the run took while it went on: `at`, `words`. Absent when there was none. |
+| `paceModels` | object | Resolved identities for `compose`, `stronger` and `intervention`. Present when the identities are known and one configuration covered the run. Pace comparisons use these identities. Older summaries can qualify through `settings.rungs`; unidentified runs and runs with `ladderChanges` are excluded. |
 | `held` | list | The parts held on their model when the summary was written. A provider cut their last try short. The next run takes the same try again, whatever ended this run. Absent when there was none. |
 | `totals` | object | The counts of the numbers table. |
 | `cost`, `costByRung` | object | The cost of all calls, and of each rung: `compose`, `repair`, `intervene`. |
