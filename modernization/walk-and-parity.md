@@ -98,6 +98,12 @@ The walk of the part `user-directory` is different. Once the API's code holds th
 
 In the Rebuild stage, the walk judges each part that lands. The part is accepted when its own steps pass, no step regresses, and no new finding counts.
 
+A stored walk can judge a part or act as the walk before a change only under the same walk rules. Reports carry `rulesVersion`; the walker changes this version when its pass, fail or blocked rules change. A report without that version, or with a different version, is not reused. CodeLead says why and walks the current tree once. The plan also ignores its old page-presence and waiting evidence. The old report remains a record of what that earlier walker saw.
+
+A refusal based on those obsolete rules is checked again automatically, with no composition or repair call. Existing committed-file ownership checks still apply. The new judgement records why the old ask was closed. Repair and intervention attempts under the obsolete judgement do not carry forward to park the part again.
+
+When a click succeeds and reaches the expected address of a page that **no part of this plan builds**, its document refusal is reported separately. It is not the clicking part's failure. The report names the control, address and response once per destination. A missing control, wrong address, unrelated failed expectation, or a refused page that another part builds still has to be resolved. The walker retains the document failure; the rebuild judge applies the plan's ownership.
+
 **What a regression is.** A step regresses when it passed in the walk before the change and fails in the walk after it. It is that change's regression, whoever owns the step. The step may be the own step of another part, landed and not accepted. It passed before this change, so this change broke it. The acceptance line says whose step it is:
 
 <!-- described, not captured -->
