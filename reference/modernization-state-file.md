@@ -696,6 +696,10 @@ It stays across the stage's runs. A file without it keeps its bytes.
 | `fixed` | Why a change here does not apply: a variable of this machine sets it. |
 | `counts` | `from the next part`. |
 
+Before any part is built, the pace says "not known yet (no part was built so far)".
+After parts are built, an insufficient matching sample says "not enough parts on this model yet to estimate (2 of the 3 needed)".
+The start question omits the compose line when its model is unnamed. A named model includes whether its calls are paid.
+
 The pace uses matching compose, stronger and intervention models. Unidentified runs and runs that changed models are excluded.
 
 The recommended values come from the plan and the pace:
