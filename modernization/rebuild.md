@@ -812,7 +812,11 @@ For a read-only comparison, run `npx tsx scripts/replayDependencyWaits.ts <suppl
 [`codelead rebuild run`](../cli/codelead-rebuild-run.md) runs the plan with no person. The Rebuild stage runs it on every lane. For each part whose needs are met:
 
 1. **Compose**: a session asks the model for the part's code, as [`/implement`](../chat-commands/implement.md) does.
-2. **Validate**: the gate of the rebuild builds the API and the web application, and runs their tests.
+2. **Validate**: the gate of the rebuild builds the API and the web application, and runs their tests. A command that runs out of time is retried once. Test timeouts and workers that did not start are retried before repair when no other failure was reported. A plain Vitest command retries the named files with one worker. Other commands keep their original arguments. If a test in a file this patch changed still times out on that retry, it goes to repair.
+
+   If the gate still cannot finish, the patch stays applied and is saved as a pending checkpoint when checkpoint commits are enabled. This is not a successful landing. The next run validates the saved patch before composing anything for that part, keeping its original acceptance baseline. Original file contents are kept for undo if a later real failure exhausts repair. A later edit to its files is named and requires review before automatic continuation. The local saved context is ignored by git; redacted context cannot be resumed automatically. Repeated affected parts stop the run at its `notBuiltInARow` limit with the runner's timeout line. With commits off, the run stops at the first uncommitted pending patch.
+
+   A command or worker timeout, or a test timeout in an untouched file, never pays for repair or unapplies the patch. An assertion or compiler failure on the retry still reaches the normal repair path. A diagnostic does not permit repair to edit another part's planned or landed files. A shared file is allowed only when the current part also owns it. The output distinguishes a command that could not start, a command stopped at its time limit, and test or worker timeouts. A stopped command shows elapsed time and its limit, without an exit code.
 3. **Walk**: [the walk](walk-and-parity.md) follows the part's steps of the journeys on the running application.
 4. **Judge**: the part is accepted, repaired, or parked. A part whose own step waits on another part's page is accepted on what regresses, as [above](#a-step-has-two-ends).
 
