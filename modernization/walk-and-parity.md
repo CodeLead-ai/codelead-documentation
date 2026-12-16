@@ -130,6 +130,10 @@ The rebuild's walk reads the journeys' old addresses as the new ones. Some steps
 
 An old address can carry a value of its row, such as the id in `^/Products/Edit/[^/]+$`. The rebuild carries it in the query, so the walk then asks for it: the step passes at `/products/edit?id=3`, and fails at `/products/edit`. See [Where an old redirect lands](rebuild.md#where-an-old-redirect-lands).
 
+An old form often posts to the address of the page that shows it. The rebuild gives the page and the form two endpoints. So an expected request is read through the feature the step reaches. The step names that feature, or the old address and its method select it. For example, `POST ^/Clients/Edit/[^/]+$` becomes the request to the endpoint of the feature that saves the client. The old address is never matched as written in the rebuild.
+
+When the plan builds no endpoint for that feature, the step is not judged, and the report says why. A step can fail only because its expected request was read wrongly. If its own requests show that the right endpoint answered, the part is not repaired for it. The report names both addresses.
+
 ### Expected findings
 
 Some findings are expected. CodeLead decides this with one rule, in one place. A part's acceptance, the walk's summary and its exit code, parity, the Rebuild stage's line and the audit pack all read it. An expected finding stays listed, apart, with its reason. It is only not counted.
