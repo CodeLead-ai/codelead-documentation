@@ -820,7 +820,9 @@ For a read-only comparison, run `npx tsx scripts/replayDependencyWaits.ts <suppl
 
    A test that fails without the patch is not the patch's failure. When a gate fails only in test files the patch did not touch, the run takes the patch back and runs those files once more. If they fail again, the attempt costs no repair and does not count toward parking the part. The run names the failing files and the parts that own them, and takes no other part until those tests pass.
 
-   A repair or an intervention whose gate does not pass is taken back. If such a round was left in the folder, the next run restores the committed files first. It restores a file only when the file still holds exactly what that round wrote, and it keeps a copy of those bytes. A file changed since is left alone and named for review. Such a file is never offered to you as a change to commit.
+   A repair or an intervention whose gate does not pass is taken back. If such a round was left in the folder, the next run restores the committed files first. It restores a file only when the file still holds exactly what that round wrote, and it keeps a copy of those bytes. A file changed since is left alone and named for review. Such a file is never offered to you as a change to commit. A round that was committed with a passing gate is never taken back by the run. Later work may rely on it, even when the refusal that led to it no longer stands. The part is judged as it stands.
+
+   A part that was accepted, and that a check under changed walk rules does not accept, is not sent to a stronger model. It is built, and the fault may not be its own. The run asks you, with what the walk refused.
 
    A screen's patch may add a request to an address that no endpoint of the plan serves. The patch check then names the address and the plan's endpoints. It is a warning: the walk decides.
 3. **Walk**: [the walk](walk-and-parity.md) follows the part's steps of the journeys on the running application.
