@@ -209,6 +209,15 @@ the link "Edit" to /products/edit?id=…, once per row (the old view wrote it on
 
 A screen that landed before its request said so is read again, with no model call. When its page writes the address with no value, the plan plans it again, to be revised in place. Its next request opens with `(revised in place for its rows' links: …)`. When that revision landed and the page still writes none, it is a person's turn.
 
+Some links take their name from the data, such as an order's number in each row of a list. A step of a journey clicks one by the name it saw, such as "ORD-00004". The request names such a link by what the old view wrote, and gives the clicked names as examples:
+
+<!-- described, not captured -->
+```output
+the link whose name is a value of the data (the old view wrote its name from `order.OrderNumber`; the journeys click "ORD-00004", a value of it) to /orders/details?id=…, once per row (the old view wrote it once per row with id = order.Id: …)
+```
+
+The request asks for the link in every row, named by that row's own value. This holds only where the old view writes such a link on that page. A page that landed before its request said so is not planned again by itself. The parts that wait on it name it, and a person reopens it.
+
 A step of a journey also waits on the steps before it. When an earlier step fails, the walk cannot reach the later ones. Then a part whose own steps come later lands, and no walk judges it. For example, the screen at `/clients/index` lands, and its step waits on the sign-in step, which fails. The plan names the part whose step it waits on, and that part's state:
 
 <!-- described, not captured -->
