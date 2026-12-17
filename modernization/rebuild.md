@@ -890,6 +890,19 @@ A later part must never undo an accepted part. Before any patch lands, the patch
 
 The refusal says what the patch breaks, and how to add the change beside it. The model gets these words for its next patch. This holds for every patch: the first one, its retries, every repair round and the intervention.
 
+A repair can pass its build and tests and still break another part. When a step passed before the repair and the walk confirms that regression on recheck, CodeLead takes the round back. The attempt counts, and the next repair gets the names of the steps it broke. This also applies on the stronger repair rung. During an intervention, a confirmed regression ends the tool calls and sends the change back through the restore step. If a file has been edited since the round wrote it, the rebuild preserves that edit and stops with the reason.
+
+When the turn ends without acceptance, CodeLead checks whether another part still has a confirmed regression against the walk before the first change. If so, it restores the files the turn wrote, including its initial change, before the next request starts. The evidence lists the landings it reversed and the steps that broke. An intervening commit or an edit to a file that needs restoring stops the take-back. Edits outside those files stay in place.
+
+If a previous run kept rounds that broke another part, the rebuild waits for a decision. **Take its rounds back** restores the files to their original landing in one undo commit. Git checks each affected file against its recorded checkpoint using the repository’s line-ending and filter settings. A later edit or an unrelated commit on an affected file stops the undo and names the file. The next run checks previously accepted parts on the restored tree without a model call. **Keep it and revise** keeps the files and reopens the part for revision.
+
+The same choices are available from the old application’s folder. Use the part and evidence record shown with the decision.
+
+```sh
+codelead modernize answer 'rebuildRegression=take-back:<part>@<record>'
+codelead modernize answer 'rebuildRegression=keep:<part>@<record>'
+```
+
 For example, the part `clients.create-get:endpoint` builds `GET /api/clients/create`, and its walk accepts it. Later, the part `clients.create-post:endpoint` builds `POST /api/clients/create`, at the same path. Its request already says how:
 
 <!-- described, not captured -->

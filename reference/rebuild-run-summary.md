@@ -29,6 +29,8 @@ The JSON file says `"status": "running"` while the run goes, and `"ended"` at th
 
 ## The markdown summary
 
+If fewer steps pass at the end, the first line under the title gives the earlier and later pass counts. Both walks must cover the same steps under the same rules and journey specification. The JSON summary keeps those counts in `walkDecline.before`, `after` and `total`.
+
 <!-- described, not captured -->
 ```markdown
 # Rebuild run 2026-11-20 06:00Z
@@ -325,6 +327,7 @@ A run that stopped on three parts in a row asks about each of them. The ask's `w
 | `no-walk` | No walk can run, so no part can be accepted. What the run built so far is kept. | 1 |
 | `fault` | An error of the run's own code ended it, outside any session. `words` give the error. What the run built so far is kept, and the summary lists every part it took. | 1 |
 | `process-ended` | The run's process ended with no last write: a kill, a power loss, a restart. The next run in the clone closes the summary. It ends at the run's last sign of life: the summary's last write, or the run lock's last heartbeat when later. It says so, and names the part that was in work. | – |
+| `restore-failed` | A repair or intervention could not safely take its change back or record the result. The rebuild stops before starting another part. The reason names what to check. | 1 |
 | `tree-not-clean` | The run profile asks for a clean tree (`run.unattended.cleanTree`), and the run could not make it clean: its commit of an earlier run's landings failed, or the tree still holds changes. The run stops before any model call. The words name what holds the tree, and the way out. | 1 |
 
 A model call can fail on the model's own answer (`class` `reply`). For example, it ended inside its reasoning, or the thinking budget cut its reasoning. An answer with no answer text is asked once more with a changed request before the call fails. Its words say what happened, for example `the model ended its answer inside its reasoning (5,641 tokens) and wrote no answer text`. See [When the model writes no answer](../cli/codelead-rebuild-run.md#when-the-model-writes-no-answer).
