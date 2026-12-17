@@ -28,7 +28,9 @@ Check the server and database shown in the terminal. Type `yes` to read the rows
 
 The command leaves recorded users, role memberships, logins, claims and tokens in the recording database. It lists excluded tables and row counts. If the model cannot identify the identity tables, the command says so and checks table names and credential columns before reading rows. The day reset uses generated walk accounts for those tables.
 
-The rows go into `SampleSeed/seed.local.sql`, which Git ignores. The next walk restores them before each journey. CodeLead checks previously accepted parts on the new sample.
+The rows go into `SampleSeed/seed.local.sql`, which Git ignores. A second ignored file, `SampleSeed/copied.local.json`, names them for the walk. The next walk restores them before each journey. CodeLead checks previously accepted parts on the new sample.
+
+The recorded rows are for the walk only. The rebuild's own tests keep the generated `seed.sql`, because they were written on its rows and must pass on any machine. So the committed note `copied.json` and `seed.sql` stay as they are. For example, a test that expects "Client 1" still finds it, while the walk clicks the recorded client's name.
 
 ## Options
 
