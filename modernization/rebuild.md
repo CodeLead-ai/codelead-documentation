@@ -848,6 +848,8 @@ For a read-only comparison, run `npx tsx scripts/replayDependencyWaits.ts <suppl
 
    A part that was accepted, and that a check under changed walk rules does not accept, is not sent to a stronger model. It is built, and the fault may not be its own. The run asks you, with what the walk refused.
 
+   The patch check refuses a part’s patch if it changes CodeLead’s own records of the rebuild or any file in the old application. When the request names a file only to read it, the patch can leave that file alone. If the check refuses three patches in a row for the same reason, CodeLead stops trying that part and asks you what to do next.
+
    A screen's patch may add a request to an address that no endpoint of the plan serves. The patch check then names the address and the plan's endpoints. It is a warning: the walk decides.
 3. **Walk**: [the walk](walk-and-parity.md) follows the part's steps of the journeys on the running application.
 4. **Judge**: the part is accepted, repaired, or parked. A part whose own step waits on another part's page is accepted on what regresses, as [above](#a-step-has-two-ends).
