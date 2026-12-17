@@ -154,6 +154,13 @@ Each part has its needs: the parts that must land before it. Each part has a sta
 | `parked` | Its attempts did not land. It waits for a person. |
 | `dropped` | The old application does not need it. |
 
+A part can also wait for something its walk needs:
+
+- **A missing sample record.** Suppose the walk tries to click “Client 723” on a list. The link shows the client's stored name, but the sample rows contain no client with that name. Add the row to the sample seed or run `codelead rebuild recorded-seed` to use rows from the recording, then walk again. An application can compute an order number from its ID. The order can exist even when that number is missing from the seed text.
+- **A missing sign-in.** Suppose the walk tries to open “My account,” a link that only a signed-in user can see. If no part of the plan supplies a sign-in, the account screen waits. Once the rebuild provides a working sign-in, walk the protected page again.
+
+Neither wait uses a repair round, sends the part to a stronger model, or parks it. The part still needs to pass its own checks before it can be accepted.
+
 A **blocker** is a reason that stops the whole plan, such as a finding of the extraction gate that nobody explained. Nothing is composed while a blocker is open.
 
 The plan drops what the old application does not need:
