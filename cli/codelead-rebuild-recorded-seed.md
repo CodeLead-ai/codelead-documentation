@@ -17,7 +17,7 @@ date: 2026-12-17
 ## Synopsis
 
 ```console
-codelead rebuild recorded-seed [--target <repo>] [--connection <name>] [--yes]
+codelead rebuild recorded-seed [--target <repo>] [--connection <name> | --server <instance> --database <name>] [--yes]
 ```
 
 ## Description
@@ -34,6 +34,7 @@ The rows go into `SampleSeed/seed.local.sql`, which Git ignores. The next walk r
 
 - `--target <repo>` selects the existing rebuild. The default is the current folder.
 - `--connection <name>` selects the named entry in the old web application's configuration. Use this when the command lists several choices.
+- `--server <instance>` and `--database <name>` select a mounted database on a local SQL Server or LocalDB instance. Use the pair when the recording has moved. The command connects with your Windows account and leaves the old application’s configuration alone.
 - `--yes` gives consent when running unattended. The command prints the selected database and server before reading. Without a terminal or this option, it keeps the existing seed.
 - `-h, --help` shows the command's options.
 
@@ -47,6 +48,8 @@ The rows go into `SampleSeed/seed.local.sql`, which Git ignores. The next walk r
 | 3 | The instance has not mounted the database file. | Start the old application once to attach the file, then retry. |
 | 4 | The database found does not match the selected configuration. | Verify the selected connection and local instance. |
 | 5 | Windows PowerShell is unavailable. | Run the command on Windows with PowerShell installed. |
+| 6 | Windows PowerShell could not set up the SQL client, before any database was opened. | Report the sentence with your Windows PowerShell version. |
+| 7 | The database was opened, and reading from it failed. | Check that your account may read the tables, then retry. |
 
 ## Examples
 
@@ -54,6 +57,12 @@ Run this in the rebuild folder if the recording used a connection named `Store`:
 
 ```console
 codelead rebuild recorded-seed --connection Store
+```
+
+For a recording moved to another local instance:
+
+```powershell
+codelead rebuild recorded-seed --server '(localdb)\MSSQLLocalDB' --database 'Store Recording'
 ```
 
 ## See also
