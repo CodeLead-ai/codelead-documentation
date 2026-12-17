@@ -561,6 +561,14 @@ How the part works depends on the manifest's decision `dataAccess`. There are tw
 
 An old application whose data Entity Framework made often keeps no SQL script. Then CodeLead writes the two scripts itself, from the schema read from the code. `schema.sql` has a `CREATE TABLE` for each table, in SQLite's words. `seed.sql` has made-up rows, as [`codelead seed`](../cli/codelead-seed.md) writes them. CodeLead shows them and asks your yes first. With your yes, they go in the same folder, `SampleSeed`. A note there says that CodeLead wrote them (`made: "codelead"`). The plan's part `data-access` then no longer waits on a person. You can also give your own scripts there, or use a connection instead. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts).
 
+If the recording used local SQL Server or LocalDB, you can use its rows in an existing rebuild. On Windows, open the recording database in its usual instance. From the rebuild folder, run:
+
+```console
+codelead rebuild recorded-seed
+```
+
+Check the server and database shown before typing `yes`. If several databases are configured, add `--connection <name>` to select the recording's connection. The command copies up to 50 rows per table, preserving ids, dates and links to the parents it kept. It reports which rows it left out by count. Identity and credential tables are excluded as whole tables. The walk keeps its generated accounts. The rows that are copied stay on this machine in the Git-ignored `SampleSeed/seed.local.sql`. The next walk restores those rows before every journey. Parts accepted on the previous seed are checked again without a model call.
+
 The copies live in the rebuild, in the API project's folder `SampleSeed`, so the new application builds without the old repository beside it. `codelead rebuild init` makes them. For a rebuild made before, CodeLead makes them when it composes `data-access`, and the part's landing commits them. A note beside them, `copied.json`, keeps where each came from and its hash. The copies keep the statements and leave the comments out. Some seeds write a password in clear text in a statement. Such a seed is not copied: the part waits, and its words say what a person must do. When the old script changes later, the plan says so:
 
 <!-- described, not captured -->
