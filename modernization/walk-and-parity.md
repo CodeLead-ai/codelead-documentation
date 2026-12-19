@@ -43,6 +43,14 @@ When the servers run, the walk prints one line for each step. Each step names it
 > [!NOTE]
 > **New to this?** A journey's step says what a person does and what they must see after it. For example: click "Create product", then see the message "Another product already uses this SKU.". See [Journeys format](../reference/journeys-format.md).
 
+### Walking with the kept identity provider
+
+When the identity decision is `keep`, CodeLead pairs each old sign-in or registration page with its form submission. The plan names the screen, the endpoint it submits to, and the provider they share. A replacement route recorded for that feature takes precedence.
+
+For a journey that expects to reach a protected account page, the local rebuild walk registers a disposable account after the journey’s data reset. A fresh visitor signs in through the sign-in form and follows the protected link with that session. A separate visitor journey can check that the same link leads to sign-in. Each authenticated journey gets its own account, including when it runs alone. The password is generated for that registration and stays out of the report.
+
+Password recovery needs a reset channel. External sign-in needs the external provider, and email confirmation needs a verification channel. If the provider requires one of these before the account can sign in, the walk reports the protected steps as blocked.
+
 ### Reusing evidence without changing the journeys
 
 When a rebuild judges a part again, it can reuse the last walk. The code fingerprint, journeys content, recorded server configuration and System Model must still match. Missing proof means a fresh walk. The result says `Judged on the walk of <time>: the tree has not changed since`; it keeps the original walk time. External credentials and integrated machine sign-in are walked afresh.
