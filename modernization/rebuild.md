@@ -572,6 +572,10 @@ How the part works depends on the manifest's decision `dataAccess`. There are tw
 - the EF Core provider's package, and the context's registration in `Program.cs`;
 - with `sample-seed`, the sample database, made at start-up. It is made from copies of the old application's schema and seed scripts. When the old application keeps none, CodeLead writes them (see below).
 
+When the application inherits its user tables from `IdentityDbContext`, check **Identity store** in `schema.md`. It names the context, the provider version, the user and key types, the connection key and the source lines. The identity connection stays separate in a real deployment. CodeLead reads the mapping from source without opening that connection. Check any unresolved provider, connection or mapping and any duplicate table name in SQLite. Once you resolve the question, extract the model again.
+
+For this store CodeLead generates the sample schema even if the old application has SQL scripts. Both resets create empty identity tables in the disposable SQLite file alongside the business tables. Generated rows, copies from pins and recorded samples all leave these tables empty. Register a disposable account through the application for a walk. The next reset removes it.
+
 An old application whose data Entity Framework made often keeps no SQL script. Then CodeLead writes the two scripts itself, from the schema read from the code. `schema.sql` has a `CREATE TABLE` for each table, in SQLite's words. `seed.sql` has made-up rows, as [`codelead seed`](../cli/codelead-seed.md) writes them. CodeLead shows them and asks your yes first. With your yes, they go in the same folder, `SampleSeed`. A note there says that CodeLead wrote them (`made: "codelead"`). The plan's part `data-access` then no longer waits on a person. You can also give your own scripts there, or use a connection instead. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts).
 
 If the recording used local SQL Server or LocalDB, you can use its rows in an existing rebuild. On Windows, open the recording database in its usual instance. From the rebuild folder, run:
