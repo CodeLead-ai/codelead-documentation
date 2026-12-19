@@ -26,7 +26,7 @@ Use this command on Windows after you have made a rebuild with a generated sampl
 
 Check the server and database shown in the terminal. Type `yes` to read the rows. Each table contributes at most 50 rows. Child rows are selected from those whose parents were kept. The command prints the counts left out. The original ids and dates are preserved.
 
-The command leaves recorded users, role memberships, logins, claims and tokens in the recording database. It lists excluded tables and row counts. If the model cannot identify the identity tables, the command says so and checks table names and credential columns before reading rows. The day reset uses generated walk accounts for those tables.
+The command leaves recorded users, role memberships, logins, claims and tokens in the recording database. It lists excluded tables and row counts. If the model cannot identify the identity tables, the command says so and checks table names and credential columns before reading rows. For a mapped Identity store, every reset leaves those tables empty. The walk creates its disposable account through registration.
 
 The rows go into `SampleSeed/seed.local.sql`, which Git ignores. A second ignored file, `SampleSeed/copied.local.json`, names them for the walk. The next walk restores them before each journey. CodeLead checks previously accepted parts on the new sample.
 
