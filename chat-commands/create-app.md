@@ -3,7 +3,7 @@ title: /create-app
 description: Plan a new app from a request, and build it step by step or without stopping, optionally from a template.
 kind: reference
 area: chat-commands
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # /create-app
@@ -31,7 +31,11 @@ date: 2026-11-20
 
 `/create-app` starts a new app in an empty folder. A model reads your request and writes two things. The project specification says what the app does: its features, data and screens. The execution plan lists the steps that build it. See [Tutorial: build a new app, step by step](../tutorials/build-a-new-app.md).
 
-The plan runs in four steps that the session prints: `Analyzing request`, the clarifying questions, `Project specification generated` and `Execution plan generated`. CodeLead checks the plan's quality and repairs it once when it must.
+The session shows four steps as it plans your app. It starts with `Analyzing request`, asks clarifying questions, then shows `Project specification generated` and `Execution plan generated`.
+
+If a field in the plan breaks the required format, CodeLead lists every problem and asks the planner for one correction. Each problem shows the field, what it expects and what the planner supplied. A corrected plan still goes through the quality checks.
+
+For a new app without a template, setup, installation and validation commands all run in the project root. If the planner keeps putting commands in a subfolder, ask for one package at the project root. Later steps can put the server and web files in separate folders. You can also answer yes to the default template when starting an automated build.
 
 What happens next depends on the option:
 
@@ -170,7 +174,7 @@ A consent that still comes up during the build stops it, with the setting that a
 | `stopped` | `This folder already has a build with the CodeLead default template: 2 of 4 increments verified` (the same request sent again, after a yes) | `Build what is still missing with /implement <what the app still needs>; the verified increments are committed`, `Or plan anew: /create-app --start-over --auto <request> (CodeLead asks about the template again)` |
 | `stopped` | `The automated build did not start: <provider> was not allowed (the answer was no), and <role> uses it` (`--auto`, `--auto-after-plan`) | `Pick a local model for <role> (Settings → Model roles, or modelRoles in .codelead/config.json), then send the command again`, the settings that allow remote models, `Or send the command again and answer y` |
 | `stopped` | `The automated build stopped: <what the step does>, and nobody is here to answer` (a step that is hard to undo) | The setting that allows the step, where one exists, then `Or run it where a person answers: the same command at the terminal or in the chat asks this question` |
-| `failed` | `Failed to create greenfield plan` | `Send the request again (Retry): the planner is asked again`, `Or a larger model for the planner: Settings → Model roles` |
+| `failed` | `Failed to create greenfield plan` | If the planner gave the same refused plan again, change the layout in your request or choose the default template. For other failures, retry or choose another planner in Settings → Model roles. |
 | `failed` | `Automated build stopped: step <id> is blocked.` | `Continue the build: send the request again (Retry)`, `/plan --revise <what to change>`, `/build-step` |
 
 ## Examples
