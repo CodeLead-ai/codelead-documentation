@@ -259,7 +259,7 @@ The model ladder of a rebuild run. A part climbs from the compose rung to the re
 |---|---|---|
 | `compose` | `{ provider, model }` | The model that composes the parts. Absent: the roles as configured. |
 | `repair` | `{ provider, model, after }` | The model that a part climbs to once its repair rounds run out or it parks. `after` is `rounds`. Absent: the compose model. |
-| `intervene` | `{ provider, model, effort, maxTurns, maxCostUsd, maxMinutes }` | The model that takes a part over once the repair rung failed too. The defaults are 40 turns, 5 dollars and 60 minutes, at most 200, 100 and 480. Absent: the repair model at the highest effort that its provider takes. |
+| `intervene` | `{ provider, model, effort, maxTurns, maxCostUsd, maxMinutes }` | The model that takes a part over once the repair rung failed too. The defaults are 40 turns, 5 dollars and 60 minutes, at most 200, 100 and 480. In a run, it starts only when the run's own limits leave at least its dollars and its minutes. Otherwise it waits for a run with more left. Absent: the repair model at the highest effort that its provider takes. |
 | `escalate` | `{ stopsAfter, then }` | The tries that the repair rung gets, 2 by default and at most 10, and what follows: `ask`, a person's turn. |
 
 A provider is a name of the `providers` of the rebuild's [configuration](configuration.md#providers). The `CODELEAD_LADDER_*` variables override each field for one run. See [Environment variables](environment-variables.md#the-model-ladder).
@@ -278,7 +278,8 @@ What [`codelead rebuild run`](../cli/codelead-rebuild-run.md) reads. Every key i
 
 The first three keys are Build and verify's limits. You set them on the page, before a run and while it runs. CodeLead writes them here for you. You never edit them by hand:
 
-- The run reads them again before each part. A change made while it runs counts from its next part. The part in work finishes first.
+- The run reads them again before each part. A change made while it runs counts from its next part. The part in work keeps the limits it started with.
+- The time and cost limits hold inside a part too. Once one is reached, no further paid call starts. The run stops after the call in flight.
 - The command's own options win over them for that whole run.
 - An absent key means no limit, as before. A manifest from an earlier CodeLead keeps its numbers.
 - `"all"` and `"none"` are new words. An earlier CodeLead refuses a manifest that holds them.

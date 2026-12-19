@@ -29,7 +29,7 @@ Run `stop` from a second terminal, while `start`, `next`, `run` or `continue` ru
 
 - The stage that is running ends **failed**, with the reason "stopped by the person".
 - No further stage runs.
-- A rebuild run stops after the part that is running. Its own stop file, `.codelead/STOP` in the rebuild, is written for that. That part can take minutes, and the rebuild folder still changes meanwhile. So **Build and verify** is not marked stopped at once: it stays `running`, and its progress says `stopping: true` until the run ends it. The line says: `Stopping: Build and verify finishes the part in work, then ends (stopped by the person); no further part or stage is run. Until then its progress says stopping.`
+- A rebuild run stops after its model call in flight, inside the part that is running too. Its own stop file, `.codelead/STOP` in the rebuild, is written for that. No further paid call starts: no repair round, no try on the stronger model, no turn of an intervention. What the last call made is still checked: its build, its tests, its walk. That can take minutes, and the rebuild folder still changes meanwhile. So **Build and verify** is not marked stopped at once: it stays `running`, and its progress says `stopping: true` until the run ends it. The line says: `Stopping: Build and verify finishes the model call in flight and checks what it made, then ends (stopped by the person); no further paid call, part or stage is started. Until then its progress says stopping.` See [What a part stopped inside looks like](codelead-rebuild-run.md#what-a-part-stopped-inside-looks-like).
 - When CodeLead started the old application for the stage, the run that started it stops it.
 - Once the run has ended, its process ends too. A program that a gate started can leave a child that keeps the process's pipes open, as a build's worker does. So a few seconds after the run's last write, the process ends anyway, when nothing of CodeLead's is still in flight. One line on standard error says what held it.
 
@@ -69,7 +69,7 @@ Sometimes nothing is certain. The run lock was written by an earlier CodeLead, w
 <!-- described, not captured -->
 ```text
 Stopping: the run of Build and verify gave no sign of life since 2026-12-13 05:40Z: it may be paused, or it ended without closing.
-  A paused run stops after its part in work when it resumes. If it ended, the next start finds that out within about two minutes, and takes the stop file away.
+  A paused run stops after its model call in flight when it resumes. If it ended, the next start finds that out within about two minutes, and takes the stop file away.
 ```
 
 The next start watches the run lock for one or two minutes. A paused run writes its heartbeat in that time: the start is refused, and the run stops on the file when it goes on. A run that stays silent is taken for ended: the start goes on as above. If that run was only stopped and goes on later, it finds its lock taken and stops at once. See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
@@ -101,7 +101,7 @@ This command is free: it needs no licence. A person can always stop what runs on
   Stopped: Read the application ends failed (stopped by the person); the step in flight finishes first, and no further stage is run.
   ```
 
-  During the `rebuild` stage, one more line says that the rebuild run's stop file is written. The rebuild run stops after the part that is running.
+  During the `rebuild` stage, one more line says that the rebuild run's stop file is written: `The rebuild run's stop file is written (<FOLDER>/.codelead/STOP): it stops after the model call in flight, and no further paid call starts.`
 
   The first terminal then shows:
 
@@ -147,7 +147,7 @@ This command is free: it needs no licence. A person can always stop what runs on
 | File | What `stop` does with it |
 |---|---|
 | `.codelead/modernization.stop` | Writes it. The running program reads it and removes it. When that run ended first, the next run removes it, with a note. |
-| `.codelead/STOP` in the rebuild | Written when the `rebuild` stage runs, so that the rebuild run stops after its running part. When that run ended first, the next run removes it, with a note. |
+| `.codelead/STOP` in the rebuild | Written when the `rebuild` stage runs, so that the rebuild run stops after its model call in flight. When that run ended first, the next run removes it, with a note. That is also so when the window was closed by mistake and the run's process ended later, without closing. |
 | `.codelead/modernization.json` | The running program marks the stopped stage failed. |
 
 ## See also

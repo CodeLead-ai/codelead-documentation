@@ -121,7 +121,7 @@ While **Build and verify** runs, its card shows the run's progress, from the sta
 - what waits on a person, each with its button, such as **Reopen shell:menu** (it asks for your reason, then runs [`codelead modernize reopen`](../cli/codelead-modernize-reopen.md));
 - a link to the run's live report.
 
-After **Stop**, the card says that the run is stopping: it finishes the part in work first, then ends. The stage is shown stopped once the run has ended it.
+After **Stop**, the card says that the run is stopping. The run finishes the model call in flight and checks what it made, then ends. No further paid call starts, inside the part in work too: no repair round, no try on the stronger model, no turn of an intervention. The stage is shown stopped once the run has ended it. See [What a part stopped inside looks like](../cli/codelead-rebuild-run.md#what-a-part-stopped-inside-looks-like).
 
 #### Build and verify's limits
 

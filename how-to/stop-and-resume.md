@@ -42,7 +42,7 @@ A command that cannot be cancelled goes on to its end. The chat then says: `Inte
 
   When you ran `/edit` or `/validate` by hand after the `/implement` stopped, CodeLead pauses at the stage that those steps left. The line says so, for example `Paused at validation_failed (the /implement stopped at ready_to_apply; the patch was applied and validation failed by hand since).`
 
-- **An unattended run** of [`codelead implement`](../cli/codelead-implement.md) or [`codelead rebuild run`](../cli/codelead-rebuild-run.md): the first **Ctrl+C** stops the run after the card or the part in flight. A second **Ctrl+C** stops it now, and the exit code is `130`. From another terminal, create the file `.codelead/STOP` in the folder of the run: the run stops after the card or the part in flight.
+- **An unattended run** of [`codelead implement`](../cli/codelead-implement.md) or [`codelead rebuild run`](../cli/codelead-rebuild-run.md): the first **Ctrl+C** stops the run after the card in flight. A rebuild run stops after its model call in flight, and starts no further paid call. A second **Ctrl+C** stops it now, and the exit code is `130`. From another terminal, create the file `.codelead/STOP` in the folder of the run: the run stops the same way.
 - **The modernization program**: in a second terminal, run [`codelead modernize stop`](../cli/codelead-modernize-stop.md). The running stage finishes its step in flight, then ends failed, "stopped by the person". No further stage runs.
 
 > [!CAUTION]
@@ -152,7 +152,7 @@ A stop file is an order to a run that is alive. Say you pressed Stop, then resta
 Note: A stop file left by an earlier run was taken away: that run ended without closing (its last sign of life: 2026-12-13 05:40Z).
 ```
 
-A stop file written while a run is alive keeps its meaning: that run stops after the card or the part in flight. A stop file written after the command started is an order to that command. It is refused before it begins: `A stop file is there (.codelead/STOP): a run stops on it. Take it away to start one.`
+A stop file written while a run is alive keeps its meaning: that run stops after the card, or the model call, in flight. A stop file written after the command started is an order to that command. It is refused before it begins: `A stop file is there (.codelead/STOP): a run stops on it. Take it away to start one.`
 
 The queue takes the tagged cards again, Backlog first. A rebuild run starts from the plan's next part.
 

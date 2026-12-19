@@ -14,7 +14,7 @@ An unattended run is CodeLead working while nobody answers its questions: overni
 - Three commands run unattended: [`codelead implement`](../cli/codelead-implement.md), [`codelead rebuild run`](../cli/codelead-rebuild-run.md) and [`codelead modernize`](../cli/codelead-modernize.md) in its unattended mode.
 - CodeLead gives each question its recommended answer: yes or no. It does not say yes to everything.
 - A run stops at once at a step that is hard to undo, with the reason and the way out. It also stops at a question with no recommended answer.
-- A run stops at a cap, at a stop file, or on Ctrl+C. The card or the part that is running finishes first.
+- A run stops at a cap, at a stop file, or on Ctrl+C. The card that is running finishes first. A rebuild run finishes its model call in flight, and starts no further paid call, inside the part too.
 - A run takes the lock `.codelead/run.lock`. A second run in the same clone is refused, with the owner's name.
 
 ## Why it exists
@@ -68,7 +68,7 @@ A composed request (a pin or a transform of a modernization) asks no preflight q
 - At its end: no card is left, or the queue has nothing left to do.
 - At a cap, such as a number of cards, a time, a cost or a number of parts.
 - When a stop file appears: `.codelead/STOP` for `implement` and `rebuild run`, `.codelead/modernization.stop` for the program. [`codelead modernize stop`](../cli/codelead-modernize-stop.md) writes the second one.
-- On Ctrl+C. The card or the part that is running finishes first. For `rebuild run`, a second Ctrl+C stops at once.
+- On Ctrl+C. The card that is running finishes first. For `rebuild run`, the model call in flight finishes, and no further paid call starts, inside the part too; a second Ctrl+C stops at once.
 
 ### Check first
 

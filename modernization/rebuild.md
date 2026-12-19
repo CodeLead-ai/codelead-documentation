@@ -879,7 +879,7 @@ When a check fails, the **model ladder** decides what comes next. First repair r
 
 Sometimes nothing planned has its needs met, and the planned parts wait on a part that landed and was not accepted. Then the run judges that part again by itself first. It makes no model call and offers no repair round. The judgement's record says what keeps the part. For example, CodeLead's own sign-in check refuses the walk's account. The next plan reads that record and plans the sign-in's endpoint again, with no person. The run does this once for each landing.
 
-The run stops at the end of the plan, at a cap, when the file `.codelead/STOP` appears, or on Ctrl+C. The part that is running finishes first.
+The run stops at the end of the plan, at a cap, when the file `.codelead/STOP` appears, or on Ctrl+C. At the parts cap, the part that is running finishes first. Stop, Ctrl+C, the time cap and the cost cap are read inside the part too. The model call in flight finishes, and no further paid call starts. See [What a part stopped inside looks like](../cli/codelead-rebuild-run.md#what-a-part-stopped-inside-looks-like).
 
 ### When no walk can run
 

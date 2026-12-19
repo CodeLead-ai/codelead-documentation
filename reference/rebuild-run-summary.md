@@ -254,7 +254,7 @@ The outcomes of a part:
 | `repairs-left` | It landed, and its repair rounds were left when the session ended. |
 | `parked` | Its attempts ran out, and the plan parked it. |
 | `not-accepted` | The walk did not accept it, with the ladder off. |
-| `unsettled` | It had not settled when the run stopped. |
+| `unsettled` | It had not settled when the run stopped. When Stop, Ctrl+C, the time limit or the cost limit stopped it inside its work, its `words` say so, with the amounts: `parked: stopped by the person after the call in flight ($2.44 spent in this part): no further paid call was started, and it is not counted against the part`. |
 
 ### An ask
 

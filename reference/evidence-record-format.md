@@ -238,7 +238,7 @@ Each repair round of `repair_rounds`:
 | `unapplied` | `unapply` | `decided` (`unattended` or `confirmed`), `repair_rounds`, `restored`, `removed`, `patches`, `checkpoint`, `not_restored`, `outside_surface`. |
 | `reopened` | `reopen` | `reason`, and `attempts`: the records of the attempts that parked the part. For a part that held work already, `attempts` is empty, `from` is the state the plan read it in, such as `accepted`, and `of` is the record that set that state. |
 | `asked` | `ask` | `of`, `on`, `reason`, `walk_words`, `files`, and `landed`: the board card or the plan line where the ask went. |
-| `intervened` | `intervene` | The model and its effort, the turns, the tool calls, the walks, the usage and cost, the limits, the minutes, why it `stopped`, and the `gate` and its words. |
+| `intervened` | `intervene` | The model and its effort, the turns, the tool calls, the walks, the usage and cost, the limits, the minutes, why it `stopped`, and the `gate` and its words. `stopped` is `stopped` when the person stopped the run after the call in flight, and `run-cost` or `run-minutes` when the run's own cost or time limit ended it. An intervention that ended so, and was not accepted, is not used up: the ladder takes the same intervention again. |
 | `rebuild_init` | `rebuild-init` | `source`, `template`, `answers` (`framework`, `identity`, `database`), `installed`, the `journeys` counts by source, the `plan` (`parts`, `planned`, `dropped`, `blockers`) and the `files` written. |
 
 ## The fields of a repository read and of the program

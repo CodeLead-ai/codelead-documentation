@@ -193,10 +193,25 @@ A run has three limits: parts, time and paid calls. You set them on the page, be
 … Limits: all parts, 8 hours, $20 in paid calls; stop file .codelead/STOP; …
 ```
 
-- **The run reads them before each part.** A change made while it runs counts from its next part. The part in work finishes first. The run says the change in one line: `The limits changed: parts 12 → all, cost $20 → $25. They count from this part.`
+- **The run reads them before each part.** A change made while it runs counts from its next part. The part in work keeps the limits it started with. The run says the change in one line: `The limits changed: parts 12 → all, cost $20 → $25. They count from this part.`
 - **Paid calls** are the calls to a provider that the rebuild's configuration does not call local. A local model's calls never count. A paid call that reports no cost is never read as free. A paid call that failed with no answer text counts too, when its provider reported what it cost. With a cost limit, the run stops after that part, and asks you.
 - **Time and paid calls count from your go-ahead.** A run that goes on by itself keeps counting them. The parts count each run's own.
-- **The part in work always finishes.** So a run can pass its cost limit by one part.
+- **The cost limit holds inside a part too.** Before each paid step of a part, the run looks at what its cost limit leaves. A paid step is a repair round, the stronger model's try, or a turn of an intervention. When nothing is left, the step does not start. The model call in flight always finishes, because it is paid for already.
+- **An intervention starts only when the run can pay for all of it.** Its own limit is `run.models.intervene.maxCostUsd`, $5 by default. When the run has less than that left, the intervention does not start. A cut intervention would be lost work: its files are put back, and the next run pays for it again.
+- **The time limit works the same way.** Once it is reached, no repair round and no turn of an intervention starts. An intervention starts only when the run has its own minutes left: `run.models.intervene.maxMinutes`, 60 by default.
+
+So a run can pass its cost limit only by the step in flight. That is one model call, or one composition of a part with its own retries. It no longer passes it by a whole part.
+
+For example, the limit is $5, and the paid calls reached $1.74 when the menu needs the stronger model's intervention. The run has $3.26 left, and the intervention may cost up to $5. So it does not start. No model call is made:
+
+<!-- described, not captured -->
+```output
+… shell:menu: parked (0.2 min); the intervention was not started: the run's cost limit of $5 leaves $3.26, and an intervention may cost up to $5 (run.models.intervene.maxCostUsd). Start a run with a higher limit, or lower that bound. Nothing is counted against the part, and its intervention is still to come.
+```
+
+- **Nothing is counted against the part.** It is not set aside, and no ask is written for you. The run goes on with the other parts.
+- **The way out.** Start a run with a higher limit, and the menu's intervention runs first. Or lower `run.models.intervene.maxCostUsd`, so that the intervention fits in what is left.
+- **With enough left, it starts.** With $5 left, the intervention starts, and its own $5 bounds it, as before.
 
 Three more guards stop a run of a day or more:
 
@@ -339,7 +354,10 @@ The session log shows each request sent again: a `model.call.fallback` event, wi
 
 ### When the run stops
 
-The run ends at the queue's end, at `--until`, at a limit, when `.codelead/STOP` appears, or on Ctrl+C. In every case, the part that is running finishes first. A second Ctrl+C stops at once.
+The run ends at the queue's end, at `--until`, at a limit, when `.codelead/STOP` appears, or on Ctrl+C. A second Ctrl+C stops at once.
+
+- **The parts limit and `--until`** let the part that is running finish.
+- **Stop, Ctrl+C, the time limit and the cost limit** are read inside the part that is running too. The model call in flight finishes. Then no further paid call starts: no repair round, no try on the stronger model, no turn of an intervention.
 
 It also ends when it finds that another run took its lock while it was silent, for example paused or stopped. It ends the same way when its lock file is gone after it was silent for more than 75 seconds. The reason is `lock-lost`, and nothing more is written. See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
 
@@ -349,6 +367,24 @@ A limit's stop says which limit, in its own words:
 ```output
 … This run took 12 parts, its limit, and stops here. 57 parts are left.
 ```
+
+#### What a part stopped inside looks like
+
+Say you press Stop while the stronger model's intervention works on the menu. The call it is making finishes. Its answer's tool calls are not run, and no further turn starts.
+
+- **What was in flight is checked as usual.** A repair round in flight finishes its build, its tests and its walk. An intervention stopped so is judged by its gate, as one that reached its own limit: the build and the tests, then the walk. Accepted, it is committed. Not accepted, the files it changed are put back.
+- **Nothing accepted is undone.**
+- **It is not counted against the part.** The part is not set aside, and no ask is written for you. An intervention stopped so is not used up: the next run takes the same intervention again.
+- **The run says so**, in its lines, its summary and the top of its run report:
+
+<!-- described, not captured -->
+```output
+… shell:menu: the intervention (lmstudio repair-model at effort high, 2 turns) did not get it accepted (the person stopped the run (the stop file .codelead/STOP): the call in flight (turn 2) was finished, its tool calls were not run, and no further turn was started; …); the tree was put back; it is not counted against the part, and the next run takes the same intervention again.
+… shell:menu: parked (0.4 min); stopped by the person after the call in flight: no further paid call was started, and it is not counted against the part.
+… The run stops: the stop file .codelead/STOP was found (and taken away): the run stopped after the call in flight; no further paid call was started.
+```
+
+One step is not reached: the composition of a part. Its preflight, its patch and the patch's own retries run to their end once they start. A stop inside them would count as a failed attempt at the part.
 
 ### When the machine restarted during a stop
 
@@ -367,7 +403,7 @@ You do not delete anything by hand. The next run puts it right:
 - **The summary.** The summary that still reads `running` is closed with the reason `process-ended`. It ends at the run's last sign of life: the lock's last heartbeat, when it came after the summary's last write. The note names the part that was in work.
 - **The parts.** The parts that run accepted stay accepted. The part that was in work was not finished. The next run takes it again.
 
-A stop file written while a run is alive keeps its meaning: that run stops after the part in work. A stop file beside a run that may only be paused stays until the check is done. It is taken away only when that run ended. A dry run only notes a stop file that an earlier run left: `A stop file an earlier run left is there (.codelead/STOP), and no run is alive to honour it: a run started now takes it away.`
+A stop file written while a run is alive keeps its meaning: that run stops after its model call in flight. A stop file beside a run that may only be paused stays until the check is done. It is taken away only when that run ended. A dry run only notes a stop file that an earlier run left: `A stop file an earlier run left is there (.codelead/STOP), and no run is alive to honour it: a run started now takes it away.`
 
 ### Check first
 
@@ -475,13 +511,13 @@ Some parts wait on you to reopen another part. Their steps pass through that par
   <!-- described, not captured -->
   ```output
   …
-  This run's paid calls reached $5.10, its limit of $5. It stops here; the part in work was finished first.
+  This run's paid calls reached $5.10, its limit of $5. It stops here; the call in flight was finished, and no further paid call was started.
   …
   ```
 
   The run prints one line for each event, then where the run summary is: `.codelead/rebuild-run-<stamp>.md` and `.json`.
 
-- Stop a run from another terminal. The part that is running finishes first:
+- Stop a run from another terminal. The model call in flight finishes first, and no further paid call starts:
 
   ```console
   touch .codelead/STOP
@@ -489,7 +525,7 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 
   <!-- described, not captured -->
   ```output
-  The run stops: the stop file .codelead/STOP was found (and taken away): the run stops after the part in flight.
+  The run stops: the stop file .codelead/STOP was found (and taken away): the run stopped after the call in flight; no further paid call was started.
   ```
 
 ## Exit codes
@@ -498,7 +534,7 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 |---|---|
 | `0` | The run ended: the queue's end, `--until`, a limit, a guard of long runs, or the stop file. A dry run whose checks passed. |
 | `1` | The run was refused, or stopped on a blocker, a held port or no progress. Also a folder without the Pro plan. |
-| `130` | Ctrl+C. The part that was running finished first. |
+| `130` | Ctrl+C. The model call in flight finished first. |
 
 ## Files
 
@@ -510,7 +546,7 @@ The live `.codelead/run-report.html` names the active part as **In work** both a
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest and the run profile. Reads the limits again before each part. |
 | `docs/codelead/rebuild/rebuild-plan.json`, `.md` | Reads the plan, and writes the claims and the parts' states. |
 | `.codelead/rebuild-run-<stamp>.json`, `.md` | Writes the run summary: each part, its outcome and its state's word, its cost, the asks for a person, the parts set aside, and the accepted parts whose work no longer holds in the code. It is updated as the active part changes steps and when its session ends. While running, its Parts row says In work and names the current step. |
-| `.codelead/STOP` | Stops the run after the part that is running when this file appears. The run removes it. One that an earlier run left (it ended with the machine) is removed by the next run, with a note. |
+| `.codelead/STOP` | Stops the run after the model call in flight when this file appears, inside the part that is running too. The run removes it. One that an earlier run left (it ended with the machine) is removed by the next run, with a note. |
 | `.codelead/evidence/ev-*.json` | Each part's session writes its evidence records. |
 | `docs/codelead/parity/` | The walks write their reports here. |
 | The rebuild's source files | The parts' patches change them. |

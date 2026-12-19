@@ -101,7 +101,7 @@ File: docs/codelead/rebuild/rebuild.json.
 
 The last line names the settings' file, for a reader of the terminal.
 
-- **You can set them at any time.** A run that goes on takes them at its next part. The part in work finishes first.
+- **You can set them at any time.** A run that goes on takes them at its next part. The part in work keeps the limits it started with.
 - **They go in a command of their own.** With another answer, the command is refused.
 - **`all` and `none` mean no limit.** `rebuildCost=none` says `No limit on cost: no amount stops the run.` `rebuildHours=none` says `No time limit: only the parts limit, the cost limit and Stop end the run.`
 - **Hours are kept as minutes.** `rebuildHours=1.5` is 90 minutes.
