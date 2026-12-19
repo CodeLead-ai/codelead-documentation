@@ -111,7 +111,7 @@ An accepted part whose own steps changed since its walk is a note too. The run j
 Note: <PART_ID> is accepted before, its steps changed since (<RECORD>): the run judges it again by itself, with no model call, before anything that needs it; if its own steps fail, it is planned again, to be revised in place.
 ```
 
-A part that the run judges again by itself is said as `<PART_ID> (<TITLE>), part <N> of <M>: judged again by itself, with no model call (…).` The run never makes the same judgement twice. When the plan asks for it again, the part is set aside for the rest of the run, and listed for a person.
+A part that the run judges again by itself is said as `<PART_ID> (<TITLE>), part <N> of <M>: judged again by itself, with no model call (…).` The run never makes the same judgement twice. When the plan asks for it again with nothing new, the part is set aside for the rest of the run. It is listed for a person. Something new is a page or a part that the judgement waited on, accepted after it. Then the judgement made after it is a new one, and the run makes it. It does so once for each such acceptance.
 
 ### A part set aside
 

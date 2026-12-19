@@ -158,8 +158,9 @@ A part can also wait for something its walk needs:
 
 - **A missing sample record.** Suppose the walk tries to click “Client 723” on a list. The link shows the client's stored name, but the sample rows contain no client with that name. Add the row to the sample seed or run `codelead rebuild recorded-seed` to use rows from the recording, then walk again. An application can compute an order number from its ID. The order can exist even when that number is missing from the seed text.
 - **A missing sign-in.** Suppose the walk tries to open “My account,” a link that only a signed-in user can see. If no part of the plan supplies a sign-in, the account screen waits. Once the rebuild provides a working sign-in, walk the protected page again.
+- **The walk's own account.** When you keep the old sign-in, the walk registers a disposable account and signs it in before a protected page. Suppose the rebuilt register form answers 500. Then the walk blocks those steps, and their screens wait. The walk names the form and the answer it got, for example `POST /api/account/register answered 500`. Look for the fault in `register:endpoint` and `register:screen`, or in the sign-in pair when the sign-in failed. Walk again once the account can register and sign in.
 
-Neither wait uses a repair round, sends the part to a stronger model, or parks it. The part still needs to pass its own checks before it can be accepted.
+None of these waits uses a repair round, sends the part to a stronger model, or parks it. The part still needs to pass its own checks before it can be accepted.
 
 A **blocker** is a reason that stops the whole plan, such as a finding of the extraction gate that nobody explained. Nothing is composed while a blocker is open.
 
@@ -206,6 +207,8 @@ Sometimes the model cannot tell which page the root shows, for example when the 
 A step of a journey often clicks a control on one page and reaches another page. For example, a step clicks the link "New client" on the home page, and reaches the screen at `/clients/create`. The plan reads both ends. The step judges the screen that it reaches, once the page that holds its control exists. So the plan builds the page with the control first: the screen at `/clients/create` needs the home screen. The home screen's request asks for the link "New client" to `/clients/create`, even before that screen exists.
 
 Sometimes a screen lands, and the page with its control is not accepted yet. Its own step cannot pass, and nothing else fails. Then the part is **accepted on what regresses**: the walk found no regression and no new finding, and only that step waits. Its accepted contribution meets the needs other parts have on it. Its remaining journey checks hold only itself. Changed own steps and work that landed without acceptance still hold dependents. Once the page's part is accepted, the run judges the waiting part again by itself, with no model call.
+
+This holds within one run too. The run may have judged the part already, while the page was missing. A judgement made after the page is accepted is a new judgement, so the run makes it. It makes one for each acceptance the part waited on, never more. Until then, the model ladder does not take the part, and no person is asked about it.
 
 Some controls are written once per row, such as an "Edit" link in each row of a list. The old view gives each link its row's values, for example `new { id = product.Id }`. Then the request says the address with its value, and which field of the row gives it:
 

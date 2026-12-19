@@ -49,6 +49,8 @@ When the identity decision is `keep`, CodeLead pairs each old sign-in or registr
 
 For a journey that expects to reach a protected account page, the local rebuild walk registers a disposable account after the journey’s data reset. A fresh visitor signs in through the sign-in form and follows the protected link with that session. A separate visitor journey can check that the same link leads to sign-in. Each authenticated journey gets its own account, including when it runs alone. The password is generated for that registration and stays out of the report.
 
+When that account cannot register or sign in, the walk blocks the steps that need it. Each blocked step says which form failed and how, for example `POST /api/account/register answered 500`. The report never shows the account's name or its password. The screens behind those steps wait, unpaid, until a walk gets through the forms.
+
 Password recovery needs a reset channel. External sign-in needs the external provider, and email confirmation needs a verification channel. If the provider requires one of these before the account can sign in, the walk reports the protected steps as blocked.
 
 ### Reusing evidence without changing the journeys
