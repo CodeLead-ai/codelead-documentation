@@ -130,7 +130,29 @@ A step can pass on empty data. For example, "click Clients, the address is the c
 The judge reads some findings before it counts them:
 
 - **The signed-out state.** The caller-identity route, such as `GET /api/me`, tells the web application who is signed in. It answers 401 to a user who has not signed in yet in the journey. That is the signed-out state of the shell, not a fault. The judge shows it and does not count it: `Signed out, as expected (not counted): GET /api/me (identity-seam) answered 401 to a user not signed in yet, the shell's signed-out state, at <STEPS>.` A 401 after the user signed in still counts. See [Expected findings](#expected-findings).
-- **The old model's own refusal.** Some steps only check whether a form submission reaches its action. Such a step passes if the action refuses the form with the old action’s own words. For example, if Save reaches the action and gets the old “An item with this name already exists” message, the step passes. Any other refusal still fails. The judge shows it and does not count it. See [Expected findings](#expected-findings).
+- **The old model's own refusal.** Some steps only check whether a form submission reaches its action. Such a step passes if the action refuses the form with the old action’s own words. For example, if Save reaches the action and gets the old “An item with this name already exists” message, the step passes. The old action's own words are the messages that it adds itself, and the messages that a method of its own controller adds for it. They are also the messages of the rules on the model that the action receives. Any other refusal still fails. The judge shows it and does not count it. See [Expected findings](#expected-findings).
+- **A form that the old action can refuse.** Some steps send a form as the old page leaves it, with nothing typed. The old action checks such a form first. When the form is not valid, the old action shows the form again with its messages. So a refusal is one of the old application's own answers. The walk accepts the refusal when all of these are true:
+  - the API answers 400 or 422;
+  - the answer has words that the walk can read, not cut and not hidden;
+  - the page stays at its address and shows those words.
+
+  The step says that it accepted the refusal, and why. For example, on the Basic Store sample:
+
+  <!-- described, not captured -->
+  ```output
+  clicked "Create order"; accepted: the old action's answer to this form cannot be told, and it can refuse it: POST /api/orders/create 400 ("One or more validation errors occurred: Add at least one product to the order."), the old action's own words; the page stays at /orders/create and shows them
+  ```
+
+  The rule holds for two kinds of step. One kind only checks that the request reaches the action, because the old answer cannot be told from the old code. The other kind sends an empty form and expects the form's own address. A refusal in the old action's own words is still accepted as the bullet above says, whatever its status. Any other answer still fails: 401, 403, 404, 409, a server error, or no answer. A page that goes to another address, or does not show the words, fails too. The step then says why, for example `but not accepted: the page stays at /orders/create and does not show its words`. A refusal with no words also fails, because the page cannot show words that the API did not send. The screen is not repaired for it: it waits until the API says why. See [The plan and its parts](rebuild.md#the-plan-and-its-parts).
+
+  Where the old code cannot tell what the form answers, the old application's own answer decides. `codelead rebuild journeys --prove` sends the same step to the old application and notes whether its page stayed on the form or went on. When the old page stayed, the rebuilt page must stay too. A rebuilt page that saves the untouched form and goes on fails the step:
+
+  <!-- described, not captured -->
+  ```output
+  the old application, sent this same untouched form (proved 2026-12-19), answered its form again; the rebuilt page went on to /orders/details
+  ```
+
+  When the old page went on, a refusal fails the step, unless its words are the old action's own. The step's words say which evidence decided, for example `(its own answer, proved 2026-12-19)`. For an existing rebuild, run `codelead rebuild journeys --prove` again to note the old answers. See [`codelead rebuild journeys`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
 - **A cross-origin block.** An origin is the scheme, the host and the port of an address. The API is up at another origin than the page's, and the browser gets no answer at all from it. The judge names this a cross-origin block: the API's CORS policy refuses the web application's origin, or the credentials that its calls send. A CORS policy is the API's rule for which origins may call it. The finding says so, in place of a wrong route.
 - **A page not accepted yet.** The step's control is on the page of a part that is not accepted yet. The finding says so, for example `nothing to click named "New client" on / (the page of home.index:screen, which is not accepted yet)`.
 - **What another part builds.** The step failed only on what another part builds, and that part does not build it yet. An example is the signed-in name that the old shell showed, which the shell's menu builds. The part judged gets no repair round, and waits on that part. See [What the old shell shows](rebuild.md#what-the-old-shell-shows).

@@ -315,7 +315,15 @@ A drafted step that clicks a form's submit sends the form as its page shows it. 
 
 - **An empty form**, whose page renders a new model such as `View(new Client())`. The old action answers its form again when the form is not valid, so the step expects the form's own address.
 - **A form filled from a stored row**, whose page reads a row by an id it needs. The step expects where the old action sends a valid form, such as `^/Clients/Details/[^/]+$` after `RedirectToAction("Details", new { id = stored.Id })`.
-- **Anything else.** The draft cannot tell, so the step expects only the request it sends, such as `{ "responses": { "method": "POST", "path": "^/Orders/Create$" } }`.
+- **A form with a required choice left empty.** A list of the form starts with an empty choice. The old model requires the field that the list sends. For example, the list of `DropDownListFor(m => m.ClientId, Model.ClientOptions, "Select a client...")` starts with "Select a client...". Its field `ClientId` is an `int`. A `<select>` whose first `<option>` has `value=""` counts too. The old action refuses such a form and shows it again, so the step expects the form's own address. Its title names the list's line and the field.
+- **Anything else.** The draft cannot tell, so the step expects only the request it sends, such as `{ "responses": { "method": "POST", "path": "^/Orders/Create$" } }`. Then the old application's own answer, noted by `codelead rebuild journeys --prove`, decides what the rebuilt page must do. See [A form that the old action can refuse](../modernization/walk-and-parity.md#the-walk-of-a-rebuilds-part).
+
+The draft knows that a field is required in two ways. The field is a value type that cannot be empty, such as `int`, `Guid` or `DateTime`. Or it has a `[Required]` attribute. It reads the model's class only when the class is in the web project. It reads the lists in the form's own view and in the partials that the form renders, such as `@Html.Partial("_OrderForm", Model)`. A `<select>` whose name is built in code, such as `name="@(prefix + ".ProductId")"`, is not read.
+
+Some evidence proves nothing, and the step then expects only the request:
+
+- an empty first choice on a field that is not required;
+- a field that the page's own action fills, such as `ClientId = clientId` from the page's address, because the page may show a chosen value. A model read before this rule does not hold these facts. Run `codelead model`, then [`codelead rebuild journeys --refresh`](../cli/codelead-rebuild-journeys.md), to draft such a step again.
 
 A rebuild then walks the journeys on the old application to prove each step. A step that fails there is a defect of the draft, and no part is judged on it. See [`codelead rebuild journeys --prove`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
 

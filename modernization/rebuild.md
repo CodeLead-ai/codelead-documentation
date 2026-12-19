@@ -159,6 +159,7 @@ A part can also wait for something its walk needs:
 - **A missing sample record.** Suppose the walk tries to click “Client 723” on a list. The link shows the client's stored name, but the sample rows contain no client with that name. Add the row to the sample seed or run `codelead rebuild recorded-seed` to use rows from the recording, then walk again. An application can compute an order number from its ID. The order can exist even when that number is missing from the seed text.
 - **A missing sign-in.** Suppose the walk tries to open “My account,” a link that only a signed-in user can see. If no part of the plan supplies a sign-in, the account screen waits. Once the rebuild provides a working sign-in, walk the protected page again.
 - **The walk's own account.** When you keep the old sign-in, the walk registers a disposable account and signs it in before a protected page. Suppose the rebuilt register form answers 500. Then the walk blocks those steps, and their screens wait. The walk names the form and the answer it got, for example `POST /api/account/register answered 500`. Look for the fault in `register:endpoint` and `register:screen`, or in the sign-in pair when the sign-in failed. Walk again once the account can register and sign in.
+- **A refusal with no words.** Suppose a step sends the "Create order" form as the old page leaves it. The API answers 400 with an empty body. The walk accepts such a refusal only when the page shows its words. No page can show words that the API did not send, so the screen waits. The walk names the refusal, for example `POST /api/orders/create 400: it says no words a page could show`. Words that the walk cut or hid count the same. Look for the fault in the endpoint that answers the form: its refusal must say why. Walk again once it does.
 
 None of these waits uses a repair round, sends the part to a stronger model, or parks it. The part still needs to pass its own checks before it can be accepted.
 
@@ -453,6 +454,8 @@ The old page checked nothing in the browser before it sent the form (read in Bas
 ```
 
 The screen's tests then send the form as the old page left it, and assert that the refusal's message is shown.
+
+The walk can send the form as the old page left it, too. The old action can refuse that form, so the walk accepts the endpoint's refusal when the screen shows its words and stays on its page. A screen that hides the words, or goes to another page, still fails its step. See [The walk of a rebuild's part](walk-and-parity.md#the-walk-of-a-rebuilds-part).
 
 A step can expect a request at an old address, such as `POST ^/Orders/Create$`. The walk reads it as the endpoint of the feature whose old route answers that method. The form's own page is often an action that takes any verb at the same address. It no longer hides the command's endpoint, `POST ^/api/orders/create$`.
 
