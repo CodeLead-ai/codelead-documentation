@@ -3,7 +3,7 @@ title: /build-incremental
 description: Build a new app one verified increment at a time, with a checkpoint commit after each increment and a live run report.
 kind: reference
 area: chat-commands
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # /build-incremental
@@ -63,8 +63,11 @@ CodeLead writes a run report while it builds: `.codelead/run-report.html`. The p
 
 | Question | CodeLead recommends | Enter gives |
 |---|---|---|
+| `Build the new app here and keep these files? [Y/n]` (the folder holds files of yours, before the plan) | Yes: "they are moved beside the folder while the app's first files are created, then put back unchanged". | Yes. |
 | `Build these increments one at a time? [Y/n]` | Yes. | Yes. |
 | `Continue to the next increment? [Y/n]` | Yes. | Yes. |
+
+The folder may hold files of yours, such as `readings.csv` with the data the app shows. Then CodeLead asks before the plan whether to keep them. With a yes, they wait beside the folder while the skeleton is written, and come back unchanged. A file of the same name in the skeleton is kept beside yours as `<name>.scaffold`. A no ends the command before the plan. With nobody there to answer, a skeleton written without a model does not start over your files. Then `/create-app --default-template --keep-files --auto <request>` answers ahead. See [A folder that holds your files](create-app.md#a-folder-that-holds-your-files).
 
 Inside each increment, CodeLead answers the questions of its steps by their recommended answers. A step that is hard to undo is never answered: the build stops there, with the outcome `stopped`, the reason and the way out. A question with no recommended answer stops it too.
 

@@ -24,12 +24,14 @@ date: 2026-12-19
 /create-app --template <TEMPLATE> --auto <REQUEST>
 /create-app --default-template --auto <REQUEST>
 /create-app --no-default-template --auto <REQUEST>
+/create-app --keep-files --auto <REQUEST>
+/create-app --no-keep-files --auto <REQUEST>
 /create-app --start-over --plan <REQUEST>
 ```
 
 ## Description
 
-`/create-app` starts a new app in an empty folder. A model reads your request and writes two things. The project specification says what the app does: its features, data and screens. The execution plan lists the steps that build it. See [Tutorial: build a new app, step by step](../tutorials/build-a-new-app.md).
+`/create-app` starts a new app in an empty folder. The folder may also hold a few files of yours, such as a data file that your request names. See [A folder that holds your files](#a-folder-that-holds-your-files). A model reads your request and writes two things. The project specification says what the app does: its features, data and screens. The execution plan lists the steps that build it. See [Tutorial: build a new app, step by step](../tutorials/build-a-new-app.md).
 
 The session shows four steps as it plans your app. It starts with `Analyzing request`, asks clarifying questions, then shows `Project specification generated` and `Execution plan generated`.
 
@@ -67,8 +69,31 @@ An increment is a slice of the app that works on its own. CodeLead verifies each
 > [!TIP]
 > **For experienced users:** the template turns on two switches for this one build: `CODELEAD_SKELETON=deterministic` and `CODELEAD_DESIGN_DIRECTION=1`. CodeLead does not change your environment. When your environment already sets one of them, its value is kept, and CodeLead says so.
 
+### A folder that holds your files
+
+Your folder may already hold files of yours, for example `readings.csv` with the data that the app shows. Before the plan, CodeLead names them and asks one question:
+
+```output
+This folder already holds: readings.csv.
+A yes builds the new app in this folder and keeps them: they are moved beside the folder while the app's first files are created, then put back unchanged.
+Where the new app has a file of the same name, yours stays as it is and the app's copy is kept beside it as <name>.scaffold.
+Build the new app here and keep these files? [Y/n]
+```
+
+- **Yes** is the recommended answer, and Enter gives it. Your files are not changed, renamed or deleted.
+- **No** stops the command before the plan. Nothing is planned, and nothing is moved.
+- Suppose the new app writes a file with the name of one of yours, such as `README.md`. Your file stays as it is. The app's copy is kept beside it as `README.md.scaffold`, and the session names it.
+- A yes holds for the build. When you send the same request again in the same session, CodeLead does not ask again.
+- CodeLead does not count its own setup files, such as `.codelead`, `.env` and `.gitignore`. It also skips system files such as `.DS_Store`, and `.git`.
+
+CodeLead asks only you, also when the build runs with `--auto`. With nobody there to answer, for example with commands piped into the session, CodeLead does not ask. The plan is made, and the build stops at the scaffold, before it writes a file. With the CodeLead default template, it stops before the plan. The stop names `--keep-files`. `--keep-files` answers yes ahead, and `--no-keep-files` answers no ahead. Sent again with `--keep-files`, the build keeps its plan.
+
+A file that appears in the folder after the plan is asked about at that step, in the same run. The plan is kept.
+
+A folder that already holds an app is different. An app is a folder with a project file at its top, such as `package.json`, `tsconfig.json`, `vite.config.ts`, `requirements.txt` or a `.csproj` file. A new app is not built over an existing one. To change that app, use [`/implement`](implement.md). For a new app, open an empty folder.
+
 > [!NOTE]
-> **New to this?** Open an empty folder first. CodeLead asks before it plans in a folder that already holds a project, and it recommends no. For a request, say what the app is for and what a person does in it: `a task manager app with a list of tasks and a done checkbox`.
+> **New to this?** Open an empty folder first, or a folder with only the files the app needs. CodeLead asks before it plans in a folder that already holds a project, and it recommends no. For a request, say what the app is for and what a person does in it: `a task manager app with a list of tasks and a done checkbox`.
 
 > [!TIP]
 > **For experienced users:** [`/build-incremental`](build-incremental.md) builds in verified increments, with a commit after each one and a run report. The `greenfield` settings of `.codelead/config.json` decide the polish and review passes on the repair model.
@@ -109,6 +134,14 @@ An increment is a slice of the app that works on its own. CodeLead verifies each
 
   Answers no ahead: CodeLead plans and builds in steps, and does not ask.
 
+- **`--keep-files`**
+
+  Answers yes ahead to `Build the new app here and keep these files?`. Your files in the folder are moved beside it while the app's first files are created, and put back unchanged. Use it when nobody is there to answer, for example in a script. See [A folder that holds your files](#a-folder-that-holds-your-files).
+
+- **`--no-keep-files`**
+
+  Answers no ahead: in a folder that holds files of yours, the command stops before the plan. It cannot go with `--keep-files`.
+
 - **`--start-over`**
 
   Plans anew, even when a build of this folder is in progress. Without it, CodeLead continues the build in progress.
@@ -125,6 +158,7 @@ An increment is a slice of the app that works on its own. CodeLead verifies each
 |---|---|---|
 | `Continue planning for this folder? [y/N]` (the folder holds a project) | No: "the folder holds an existing project". | No. |
 | `Continue planning here? [y/N]` (a workspace or a root folder) | No: "the folder looks like a workspace or root folder". | No. |
+| `Build the new app here and keep these files? [Y/n]` (the folder holds files of yours) | Yes: "they are moved beside the folder while the app's first files are created, then put back unchanged". | Yes. |
 | `Use the CodeLead default template? [y/N]` (`--auto` and `--auto-after-plan`, with no `--template`) | No: "a small game or a single screen often starts better without it". | No. |
 | The planner's clarifying questions, each with a default | The default. | The default. |
 | `Start the automated build from this plan? [Y/n]` (`--auto-after-plan`) | Yes. | Yes. |
@@ -138,6 +172,7 @@ With `--auto`, CodeLead answers these questions by itself:
 - A step that is hard to undo is not answered. The build stops at once, with the outcome `stopped`, the reason and the way out. For example: `The automated build stopped: this deletes 4 entries of the target folder, and nobody is here to answer.`
 - A yes-or-no question or a choice with no recommended answer also stops the build. CodeLead does not guess.
 - The template questions are the exception. CodeLead always asks you: the question about a package that is not on the trusted list, and `Use the CodeLead default template?`.
+- So is `Build the new app here and keep these files?`. CodeLead asks you, also during the build. With nobody there, it does not ask, and the build stops before its first file. `--keep-files` answers it ahead.
 
 So in a folder that holds a project, or in a workspace or root folder, `--auto` takes the recommended no. The command stops with the outcome `stopped`, and nothing is planned.
 
@@ -170,6 +205,9 @@ A consent that still comes up during the build stops it, with the setting that a
 | `done` | `Project Specification created.`, with the plan summary | `Review with /plan --show`, `Approve with /plan --approve`, `Revise with /plan --revise <instruction>` |
 | `done` | `Automated build completed: all plan steps are done. Run npm run dev in the target folder to open the app.` | Open the app. |
 | `stopped` | `Planning stopped: the folder holds an existing project` (a no to the folder question, yours or the recommended no of `--auto`). A workspace or root folder gives `Planning stopped: the folder looks like a workspace or root folder`. | `Open or create a dedicated folder for the app, then send the request again`, `Or send the request again and answer y to plan in this folder`. With `--auto`, the second line is `Or plan in this folder on your own word: /create-app --plan <request>, and answer y`. |
+| `stopped` | `Planning stopped: the folder holds files of yours (readings.csv), and you answered no to keeping them` | `Open or create an empty folder for the app, then send the request again`, `Or move those files out of the folder, then send the request again`, `Or send the request again and answer y: …` |
+| `stopped` | `Scaffold stopped: the folder holds files of yours (readings.csv), and nobody is here to answer whether to keep them` (nobody there, and no `--keep-files`) | `Send the request again with --keep-files (for example /create-app --keep-files --auto <request>): …`, `Or send it where a person answers (the chat or the terminal), and answer y`, `Or move those files out of the folder, or open an empty folder, then send the request again`. Sent again, the build keeps its plan. |
+| `stopped` | `Scaffold stopped: the folder holds an app (package.json)` (a yes to the folder question, then a plan that scaffolds into the folder) | `To change that app, use /implement <what to change>`, `For a new app, open an empty folder (or create one), then send the request there` |
 | `stopped` | `You did not confirm the package, so nothing was run (npm create <package>)` (`--template`) | `Name the template again (/create-app --template <template> <request>) and answer y to run the package`, `Or give a template on the trusted list (vite, next-app), a folder or a git address`, `Or build without a template: /create-app <request>` |
 | `stopped` | `This folder already has a build with the CodeLead default template: 2 of 4 increments verified` (the same request sent again, after a yes) | `Build what is still missing with /implement <what the app still needs>; the verified increments are committed`, `Or plan anew: /create-app --start-over --auto <request> (CodeLead asks about the template again)` |
 | `stopped` | `The automated build did not start: <provider> was not allowed (the answer was no), and <role> uses it` (`--auto`, `--auto-after-plan`) | `Pick a local model for <role> (Settings → Model roles, or modelRoles in .codelead/config.json), then send the command again`, the settings that allow remote models, `Or send the command again and answer y` |
@@ -303,6 +341,30 @@ A consent that still comes up during the build stops it, with the setting that a
 
   In the chat, the problem card says `Send the request again (Retry): the planner is asked again`. Start the model server first.
 
+- Build an app on a data file that is already in the folder. The folder holds `readings.csv`, and Enter gives yes:
+
+  ```console
+  /create-app --auto a reading log app that lists the rows of readings.csv
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  This folder already holds: readings.csv.
+  A yes builds the new app in this folder and keeps them: they are moved beside the folder while the app's first files are created, then put back unchanged.
+  Where the new app has a file of the same name, yours stays as it is and the app's copy is kept beside it as <name>.scaffold.
+  Build the new app here and keep these files? [Y/n]
+  > 
+  Your files stay in the folder: readings.csv. They are moved beside it while the app's first files are created, and put back unchanged.
+  …
+  Your files are back in the folder, unchanged: readings.csv.
+  ```
+
+- The same request in a script, where nobody answers:
+
+  ```console
+  /create-app --keep-files --no-default-template --auto a reading log app that lists the rows of readings.csv
+  ```
+
 - Start from a template and build without stopping:
 
   ```console
@@ -323,6 +385,7 @@ A consent that still comes up during the build stops it, with the setting that a
 
 - Writes the plan and the build state to the session folder: `.codeleadsessions/<session>/greenfield/` (`state.json`, `spec.json`, `plan.json`, `build.json` and others). A later session continues from them.
 - After a yes to the CodeLead default template, writes `.codelead/default-template.json` with the request. When you send the same request again, CodeLead does not ask again. When the increment build has verified an increment, it does not build over it. It stops with the way out. A no removes the file.
+- While the app's first files are created, your kept files wait in a folder beside the app's folder. Its name is the app folder's name with `.codelead-aside` at the end. CodeLead removes it when it is empty. If CodeLead cannot put your files back, they stay there, and the session says where.
 - The build steps write the app's files in the folder, each through the patch check.
 - When the build finishes in an initialized folder, CodeLead writes the [repository map](../concepts/repository-map.md) of the new app.
 

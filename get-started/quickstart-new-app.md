@@ -3,7 +3,7 @@ title: "Quickstart: build a new app"
 description: Build a small task manager app from one sentence, in an empty folder, with one command in a CodeLead session.
 kind: quickstart
 area: get-started
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # Quickstart: build a new app
@@ -31,7 +31,7 @@ In this quickstart, you:
 
 ## Prepare an empty folder
 
-A new app starts in an empty folder, so that nothing of another project is in the way.
+A new app starts in an empty folder, so that nothing of another project is in the way. A file that the app needs, such as a data file, may be there: CodeLead asks before the plan whether to keep it. See [A folder that holds your files](../chat-commands/create-app.md#a-folder-that-holds-your-files).
 
 1. Make the folder and go into it:
 

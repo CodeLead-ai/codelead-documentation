@@ -3,7 +3,7 @@ title: Start a new app from a template
 description: Make a small template, describe it in its manifest, bring it into an empty folder with /create-app --template, and build a task manager app on it.
 kind: tutorial
 area: tutorials
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # Start a new app from a template
@@ -127,7 +127,7 @@ The manifest tells CodeLead what the template is, so that the planner uses it we
 
 ## Bring the template into an empty folder
 
-CodeLead brings a template only into an empty folder. Only CodeLead's own setup may be there: the files that [`codelead init`](../cli/codelead-init.md) writes.
+CodeLead brings a template into an empty folder. CodeLead's own setup may be there: the files that [`codelead init`](../cli/codelead-init.md) writes. Files of yours may be there too, such as a data file. CodeLead asks first whether to keep them. Then the template's files are copied around them. See [A folder that holds your files](../chat-commands/create-app.md#a-folder-that-holds-your-files).
 
 1. Create an empty folder beside the template, and open it:
 
@@ -274,7 +274,8 @@ CodeLead records the template in `.codelead/template.json`. A request that you s
 
    | Title | When | The way on |
    |---|---|---|
-   | `The folder is not empty` | The folder holds files that are not CodeLead's setup. | Move those files out, or open an empty folder. |
+   | `The folder is not empty` | The folder holds files of yours, and nobody was there to say yes to keeping them. | Send the request again with `--keep-files`, or where you can answer y. Or move those files out, or open an empty folder. |
+   | `The folder holds an app` | The folder has a project file at its top, such as `package.json`. | Change that app with `/implement`, or open an empty folder for the new app. |
    | `The folder has another template` | You name a different template in a folder that has one. | Plan on the template that is there, or open an empty folder. |
    | `The template is not a Node app` | The template has no `package.json`. | Give a template with a `package.json` at its top. |
    | `There is no template folder` | The folder that you named does not exist. | Check the path. Relative paths start at the app's folder. |

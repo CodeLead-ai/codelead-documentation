@@ -3,7 +3,7 @@ title: Prompts and recommended answers
 description: How CodeLead asks you questions, what the capital letter and the Enter key mean, which steps are hard to undo, and what happens when no answer can come.
 kind: concept
 area: concepts
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # Prompts and recommended answers
@@ -133,7 +133,7 @@ Three answers that are neither yes nor no also decline: "No valid answer receive
 - **The session log.** The `user.input` event of an answer keeps the question's words, `recommended`, `emptyAnswer`, and `answered: false` when no answer came. Passwords in answers are redacted. An answer that the answer table gave, not a person, also carries `answerPolicy`: the table, the row, the inputs and the answer. When an automated build ends on a stop, the log adds the event `answer.stopped`. A no to the consent at the start adds `answer.consent_refused_at_start`.
 - **`--auto` and the unattended runners.** [`/create-app --auto`](../chat-commands/create-app.md) gives each question its recommended answer, also a no. It says each no in one line: `Automated build: answered no, as CodeLead recommends (<why>).` The unattended runners also give the recommended answer, yes or no, and no to a manual pass.
 - **Nobody there, and a step that is hard to undo.** An automated build or an unattended run never answers such a question. The command stops at once, with the outcome `stopped`, the reason and the way out. A question with no recommended answer stops it too: CodeLead does not guess.
-- **The answer table.** One table decides each answer that no person typed. It reads who is there: a person, a closed input, an automated build or an unattended run. It also reads the kind of question, its recommendation, and whether it is hard to undo. Each row has its reason. The same table holds the manual validation and the one automatic retry of a scaffold command. It also holds four questions for a person only: a template's trust, the recovery menu of a red build, the chat's offer, and `Use the CodeLead default template?`. With nobody there, CodeLead does not ask them. It also holds the question for a [pin](../modernization/pins.md#a-pin-that-cannot-run-in-the-test-process) that cannot run in the test process. With nobody there, it answers yes: the pin is set aside, and the rest land.
+- **The answer table.** One table decides each answer that no person typed. It reads who is there: a person, a closed input, an automated build or an unattended run. It also reads the kind of question, its recommendation, and whether it is hard to undo. Each row has its reason. The same table holds the manual validation and the one automatic retry of a scaffold command. It also holds five questions for a person only: a template's trust, the recovery menu of a red build, the chat's offer, `Use the CodeLead default template?`, and `Build the new app here and keep these files?`. With nobody there, CodeLead does not ask them. It also holds the question for a [pin](../modernization/pins.md#a-pin-that-cannot-run-in-the-test-process) that cannot run in the test process. With nobody there, it answers yes: the pin is set aside, and the rest land.
 - **The question mark.** A question prints one question mark, before the bracket: `Apply this patch? [Y/n]`.
 
 ## Related content
