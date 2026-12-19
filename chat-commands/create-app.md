@@ -47,7 +47,7 @@ What happens next depends on the option:
 
 Each step is a patch that passes the patch check and the step's validation before the next step starts. When every step is done, the session says `Automated build completed: all plan steps are done.`
 
-A folder that already holds a build in progress is continued, not planned again. Use `--start-over` to plan anew.
+A folder that already holds a build in progress is continued, not planned again. The same request as plain words in the chat continues it too. See [Send the request again](#send-the-request-again). Use `--start-over` to plan anew.
 
 ### The CodeLead default template
 
@@ -198,6 +198,57 @@ The way out names three choices:
 
 A consent that still comes up during the build stops it, with the setting that allows it. See [Privacy and remote models](../concepts/privacy-and-remote-models.md).
 
+### When a model call of a step fails
+
+Each step makes model calls. One call plans the step. One call writes the step's files or its patch. One call repairs the step when its validation fails.
+
+Sometimes a model uses its whole budget on its reasoning (the text a model writes while it thinks) and writes no answer. The session then shows words such as `The model returned no response content: the model ended its answer inside its reasoning (10,219 tokens) and wrote no answer text.`
+
+CodeLead then sends the same call once more by itself, with less reasoning: reasoning effort `low`. It says so in one line:
+
+```output
+The model wrote no answer (it used its whole budget thinking): trying once more with less reasoning.
+```
+
+- When the second call answers, the step goes on as usual.
+- A call that went with effort `low` already is not sent again. The same request would give the same answer.
+- Each call gets one more try at most.
+
+When the second call fails too, the automated build stops at that step. The plan and the steps that landed are kept. For example, step 3 of a task manager app:
+
+<!-- described, not captured -->
+```output
+Automated build stopped at step step-3 (Task list): the call that writes the step's files failed.
+First answer: the model ended its answer inside its reasoning (10,219 tokens) and wrote no answer text.
+Asked once more with less reasoning (effort low): The model returned no response content: …
+Kept: the plan (14 steps) and the 2 steps that landed (step-1, step-2).
+Next:
+- Set CODELEAD_REASONING_EFFORT_DEEP=low, so that these calls start with less reasoning
+- Or pick another model for the deep role: Settings → Model roles
+- Then send the request again (Retry): the build continues at step step-3, with the plan and the landed steps kept
+```
+
+The result is `failed`, and the problem card in the chat has the same way out. The setting that the stop names is the one that reaches that call:
+
+- `CODELEAD_REASONING_EFFORT_DEEP` for the step's files and its patch.
+- `CODELEAD_REASONING_EFFORT_ARCHITECT` for the step's plan.
+- `CODELEAD_REASONING_EFFORT_REPAIR` for the step's repair.
+
+When the call went with effort `low` already, the stop names only another model. See [Environment variables](../reference/environment-variables.md#thinking-effort-and-call-budgets).
+
+> [!TIP]
+> **For experienced users:** the session log records the second call as `greenfield.build_step.less_reasoning_retry`, and the stop as `greenfield.auto.step_failed`. A stop after the plan is made is never `greenfield.plan.failed`.
+
+### Send the request again
+
+A build that stopped keeps its plan and the steps that landed. Send the same request again to continue it, for example with the **Retry** of the problem card. The build continues at the step that stopped.
+
+- `/create-app --auto <REQUEST>` continues it without stopping.
+- The same request as plain words continues it too. CodeLead does not ask the chat, offers no command and asks no question. It says one line, such as `A build of this folder is in progress (2 of 14 steps done): continuing it.`
+- The words must be the request of the build. Spaces and line breaks do not count. Other words, such as `why did step 3 fail?`, go to the chat.
+- The build continues in the mode that it had. An automated build continues without stopping. A build that you build step by step continues with the next [`/build-step`](build-step.md).
+- `/create-app --start-over <REQUEST>` plans anew.
+
 ## What you see
 
 | Outcome | Headline | The way on |
@@ -212,8 +263,9 @@ A consent that still comes up during the build stops it, with the setting that a
 | `stopped` | `This folder already has a build with the CodeLead default template: 2 of 4 increments verified` (the same request sent again, after a yes) | `Build what is still missing with /implement <what the app still needs>; the verified increments are committed`, `Or plan anew: /create-app --start-over --auto <request> (CodeLead asks about the template again)` |
 | `stopped` | `The automated build did not start: <provider> was not allowed (the answer was no), and <role> uses it` (`--auto`, `--auto-after-plan`) | `Pick a local model for <role> (Settings → Model roles, or modelRoles in .codelead/config.json), then send the command again`, the settings that allow remote models, `Or send the command again and answer y` |
 | `stopped` | `The automated build stopped: <what the step does>, and nobody is here to answer` (a step that is hard to undo) | The setting that allows the step, where one exists, then `Or run it where a person answers: the same command at the terminal or in the chat asks this question` |
-| `failed` | `Failed to create greenfield plan` | If the planner gave the same refused plan again, change the layout in your request or choose the default template. For other failures, retry or choose another planner in Settings → Model roles. |
+| `failed` | `Failed to create greenfield plan` (the planner's call failed, and no plan was made) | If the planner gave the same refused plan again, change the layout in your request or choose the default template. For other failures, retry or choose another planner in Settings → Model roles. |
 | `failed` | `Automated build stopped: step <id> is blocked.` | `Continue the build: send the request again (Retry)`, `/plan --revise <what to change>`, `/build-step` |
+| `failed` | `Automated build stopped at step <id> (<title>): the call that writes the step's files failed.` Other calls say `plans the step`, `writes the step's patch` or `repairs the step`. | `Set CODELEAD_REASONING_EFFORT_DEEP=low, …` (when the call did not go with `low` already), `Or pick another model for the deep role: Settings → Model roles`, `Then send the request again (Retry): the build continues at step <id>, …`. See [When a model call of a step fails](#when-a-model-call-of-a-step-fails). |
 
 ## Examples
 

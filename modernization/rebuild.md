@@ -3,7 +3,7 @@ title: The rebuild
 description: How CodeLead builds a new application beside the old one, part by part, from a template, a plan and the journeys, and runs it unattended under caps.
 kind: concept
 area: modernization
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # The rebuild
@@ -1105,6 +1105,8 @@ Sometimes you want a part composed again, although it holds work already. For ex
 ```
 
 You can reopen the same part again with another reason. For example, it parked after your first reopen. The plan and the next composition then use your newest reason.
+
+When other parts wait on a page, CodeLead keeps the walk's observations separate from your reason. For example, two steps might need different links on that page. The request to revise the page names both parts, the steps and the missing links, even if you edit the suggested reason.
 
 <!-- described, not captured -->
 ```output

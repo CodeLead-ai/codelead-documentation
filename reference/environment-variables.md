@@ -3,7 +3,7 @@ title: Environment variables
 description: Every CODELEAD_* variable and every key variable that CodeLead reads, with its values, what it overrides, and which ones are for comparison runs only.
 kind: reference
 area: reference
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # Environment variables
@@ -79,7 +79,7 @@ Set `CODELEAD_ALLOW_REMOTE_MODELS` only when the code's owner agrees that the co
 | Variable | Values | What it does | What it overrides |
 |---|---|---|---|
 | `CODELEAD_REASONING_EFFORT_<ROLE>` | `low`, `medium`, `high`, `xhigh`, `max` | The reasoning effort that the calls of one role ask for. `<ROLE>` is `DEFAULT`, `FAST`, `PREFLIGHT`, `ARCHITECT`, `DEEP`, `CRITIC` or `REPAIR`. Unset: the server's own default. | The server's setting. |
-| `CODELEAD_REASONING_EFFORT_PATCH` | the same | The effort of every call that returns a patch, whatever its role. | The role's effort. |
+| `CODELEAD_REASONING_EFFORT_PATCH` | the same | The effort of every patch call of `/implement`, whatever its role. The build steps of a new app do not read it. | The role's effort. |
 | `CODELEAD_REASONING_EFFORT_INNER_LOOP` | the same | The effort of the turns of the governed inner loop of a new app. | The patch effort. |
 | `CODELEAD_REASONING_EFFORT_REPAIR` | the same | The effort of every repair call. | The patch effort. |
 | `CODELEAD_BUDGET_PROFILE` | `fast`, `balanced`, `quality` | The table of call budgets. | `callBudgets.profile`. |
@@ -89,6 +89,8 @@ Set `CODELEAD_ALLOW_REMOTE_MODELS` only when the code's owner agrees that the co
 | `CODELEAD_MODEL_WINDOW_LOOKUP` | `0` | Stops CodeLead from asking the server for the model's context window. | |
 
 An OpenAI-compatible provider sends `high` for `xhigh` and `max`. `CODELEAD_REASONING_EFFORT_PREFLIGHT` is both a role and a stage: it also sets the effort of every preflight call.
+
+The build steps of a new app read the effort of their role. The calls that write a step's files or its patch read `CODELEAD_REASONING_EFFORT_DEEP`. The call that plans a step reads `CODELEAD_REASONING_EFFORT_ARCHITECT`. The repair of a step reads `CODELEAD_REASONING_EFFORT_REPAIR`. The first two fall back to `CODELEAD_REASONING_EFFORT_DEFAULT`. A step's call can come back with no answer text because its reasoning used its budget. Then CodeLead sends that call once more by itself, with effort `low`, whatever these variables say. A call that went with effort `low` already is not sent again. See [When a model call of a step fails](../chat-commands/create-app.md#when-a-model-call-of-a-step-fails).
 
 ## Prompt sizes
 

@@ -3,7 +3,7 @@ title: /chat
 description: Ask about this repository, about what CodeLead did to it, or about CodeLead itself, in plain words; the chat never changes code.
 kind: reference
 area: chat-commands
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # /chat
@@ -30,6 +30,8 @@ The chat answers questions in plain words. It reads the repository's code and th
 Text without a `/` goes to the chat, so `/chat` is only the explicit form. [`/ask`](ask.md) is the same command, and `/ask --record` also writes the answer to a file.
 
 The chat never changes code: it has no tool and no patch. When your words ask for a change, it answers with the command to run, for example `/implement add a due date to tasks`, and asks `Run it now?`. That command asks again before it changes a file.
+
+A new app whose build is in progress is the exception. When your words are the request of that build, the chat does not answer. CodeLead continues the build at once, with no offer and no question. The **Retry** of a stopped build sends those words. Spaces and line breaks do not count. Other words, such as `why did step 3 fail?`, go to the chat. See [Send the request again](create-app.md#send-the-request-again).
 
 The chat keeps the conversation of this session: each question carries the last 12 exchanges. `/chat --new` forgets them. The conversation ends with the session.
 
@@ -67,6 +69,7 @@ A question to the chat is informational: the answer is the output, so the result
 | The model could not answer | `failed`: `The chat could not answer: <the error>`. The way on is the error's own hint, such as `If this is LM Studio, make sure it is open and the Local Server is running.` |
 | The model cannot be used here | `The chat's model cannot be used; nothing was sent.`, with the reason, such as `Remote model blocked by privacy settings.` |
 | `/chat --new` | `The conversation starts over (2 exchanges forgotten).` |
+| The words are the request of a new app whose build is in progress | `A build of this folder is in progress (2 of 14 steps done): continuing it.` The build's own result follows. |
 
 ## Examples
 
@@ -94,6 +97,19 @@ A question to the chat is informational: the answer is the output, so the result
   …
   /implement add a due date to tasks
   Run it now? [Y/n]
+  ```
+
+- Send the request of a stopped build again, for example a task manager app. The build continues, and the chat is not asked:
+
+  ```console
+  a task manager app with a list of tasks and a done checkbox
+  ```
+
+  <!-- described, not captured -->
+  ```output
+  A build of this folder is in progress (2 of 14 steps done): continuing it.
+  Automated build started. CodeLead will run all steps; gates and budgets are unchanged.
+  …
   ```
 
 - Start the conversation over:
@@ -138,6 +154,7 @@ A question to the chat is informational: the answer is the output, so the result
 
 - Reads the repository's files and CodeLead's records about it. The audit pack's masking hides secrets before anything is sent.
 - Writes each exchange to the session log as `chat.request` and `chat.response`. It writes no file of the project.
+- A build that continues on its own request writes `chat.build_continued`, with the steps done, the steps in total, and whether the build is automated.
 
 ## See also
 
