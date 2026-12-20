@@ -334,6 +334,8 @@ A reopen does not promise that the steps then pass. It plans the page's part aga
 
 #### A page that no part builds
 
+A screen may need sign-in even when no part of the plan builds it. **Build and verify** counts the screen and the parts behind it together under the missing sign-in. Reopening the screen cannot supply sign-in, so the card leaves out that button. You can still build unrelated parts that are ready.
+
 Some pages have no part in the plan. For example, a decision replaces the old sign-in pages, so no part builds `/Account/Login`. A step can expect text that only such a page shows. No model can make that pass. The plan warns with `step-not-built`:
 
 <!-- described, not captured -->

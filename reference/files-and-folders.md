@@ -52,6 +52,7 @@ The first chat session adds `.codeleadsessions/` and its line in `.gitignore`. I
 | `.codelead/conventions.json` | [`codelead conventions`](../cli/codelead-conventions.md) | `codelead.conventions/1` | Yes | The rules that CodeLead read from the code. |
 | `.codelead/template.json` | `/create-app --template` | | Yes | The template that the new app was built from. |
 | `.codelead/default-template.json` | `/create-app`, after a yes to the CodeLead default template | `codelead.default-template/1` | Yes | The request that the yes was given for. The same request sent again is not asked again. |
+| `.codelead/increment-person-files.json` | every increment build in a folder that holds your files | `codelead.increment-person-files/1` | Yes | The request, and your files that were in the folder when its build started: each path, size and fingerprint. Every increment reads them and never writes them. |
 | `.codelead/sessions/<time>-preflight/` | [`codelead preflight`](../cli/codelead-preflight.md) | `codelead.preflight-*/1` | No | A saved preflight: `repo-context.json`, `strategy-classification.json`, `clarification-answers.json`, `implementation-spec.json`, `preflight-result.json`. |
 | `.codelead/run-journal.json` | every increment build | `codelead.run-journal/1` | No, ignored in a rebuild | What happened to each increment. |
 | `.codelead/run-report.html` | every increment build, and `codelead rebuild run` | | No, ignored in a rebuild | The live run report. It reloads itself while a build runs. |
@@ -98,6 +99,7 @@ Each session of the chat writes a folder of its own. The folder is `.codeleadses
       state.json  spec.json  plan.json  target-folder.json  build.json  scaffold.json
     implement/
       state.json           what a later session resumes
+    originals/             only in a folder without git: files as they were before a change
   increment-ledger.json    what each increment of a build owns
   exports/
     session-2026-11-20T07-18-21-503Z.zip   an exported session
@@ -110,6 +112,7 @@ Each session of the chat writes a folder of its own. The folder is `.codeleadses
 | `model/` | | The prompts and answers, in markdown. |
 | `greenfield/*.json` | `codelead.greenfield-*/1` | The whole state of a new app's build. |
 | `implement/state.json` | `codelead.implement-state/1` | The `/implement` that a later session can resume. |
+| `originals/<path>` | | In a folder without git: each file as it was before a patch first changed or deleted it, byte for byte. Copy a file back to undo the change. |
 | `increment-ledger.json` | `codelead.increment-ledger/1` | What each increment of a build owns and how it settled. |
 | `exports/*.zip` | | The zips that `/session --export` and `codelead sessions export` write, when no `--out` is given. |
 

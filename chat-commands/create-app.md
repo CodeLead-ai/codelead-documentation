@@ -90,6 +90,53 @@ CodeLead asks only you, also when the build runs with `--auto`. With nobody ther
 
 A file that appears in the folder after the plan is asked about at that step, in the same run. The plan is kept.
 
+#### What the build may do with your files
+
+Your files are read-only for the whole build. When the build starts, CodeLead lists them, with the size and a fingerprint of each one. The session says how many:
+
+```output
+Your files are read-only for this build: 1 file. The build may read them; it never writes, replaces, moves or deletes them.
+```
+
+- The build may **read** your files. For example, the app may load the rows of `public/readings.csv`.
+- The build never **writes, replaces, moves or deletes** them. This holds for every step, for repairs, and with `--auto`.
+- A file inside a folder of yours is yours too, for example `data/2025/readings.csv`.
+- A file is yours by its name. When you edit it while the build runs, it is still yours.
+
+A step's plan may list one of your files as a file to create or change. Then CodeLead sends the plan back to the planner before any code is written. When a model still writes a patch that touches your file, the patch check refuses the patch. Nothing is applied, and the model is told:
+
+```output
+public/readings.csv is the person's own file, in the folder before this build: read it, never write it. Write your own file under another path.
+```
+
+The model then writes its own files, and the step goes on.
+
+CodeLead's own repairs that run without a model follow the same rule. An example is the removal of an unused import. Such a repair leaves your file as it is and says so:
+
+```output
+Not changed: tools/convert.ts is the person's own file, in the folder before this build: read it, never write it. Write your own file under another path.
+```
+
+A clean restart of a build that stopped deletes the build's files. It keeps every folder and file that holds your files, and names them.
+
+A build that started before this protection existed lists your files at its next step. Its older records cannot always tell your files from the build's files. So, with `--auto`, such a build also leaves alone a file that its records do not account for. An example is a note that you add while it runs:
+
+```output
+notes/todo.md is not a file this build created, and the apply question is answered automatically: an automated build never replaces or deletes it. Read it, never write it. Write your own file under another path.
+```
+
+A file that a command of such a build creates is recorded as the build's own, for example a lock file from an install.
+
+#### A folder without git
+
+Git keeps the earlier versions of your files. A folder without git has no such way back. So, before a patch changes or deletes a file there, CodeLead keeps the file as it was, byte for byte. The copy goes into the session's folder, under `.codeleadsessions`. CodeLead keeps each file once per build, before its first change. The session says where:
+
+```output
+No git in this folder: the old bytes of src/App.tsx are kept in <session folder>/originals before this change (copy a file back from there to undo it).
+```
+
+To undo a change, copy the file back from there. A file larger than 64 MB is not changed in a folder without git: the patch is refused. Put the folder under git first.
+
 A folder that already holds an app is different. An app is a folder with a project file at its top, such as `package.json`, `tsconfig.json`, `vite.config.ts`, `requirements.txt` or a `.csproj` file. A new app is not built over an existing one. To change that app, use [`/implement`](implement.md). For a new app, open an empty folder.
 
 > [!NOTE]

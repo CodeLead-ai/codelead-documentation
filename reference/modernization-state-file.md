@@ -3,7 +3,7 @@ title: Modernization state file
 description: The format of .codelead/modernization.json, codelead.modernization/1 - the application, the mode, the answers, the eight stages with their statuses, problems and coverage, the fields of a skipped stage, and the open question a run waits on.
 kind: reference
 area: reference
-date: 2026-12-15
+date: 2026-12-19
 ---
 
 # Modernization state file
@@ -512,7 +512,7 @@ Each step also has `since`, when it began. It may have `role` and `model`, `roun
 |---|---|
 | `total` | The parts to build: every part the plan does not drop. |
 | `accepted` | The parts accepted, by every run so far. |
-| `rechecking` | While earlier acceptances are being checked under current walk rules: `total` accepted before, `checked` so far, and `pending`. These are checks of existing code, not lost work. Absent once no earlier acceptance remains to check. |
+| `rechecking` | `total` counts earlier acceptances, split into `checked` and `pending` across all reasons. When reasons include more than changed walk rules, `walkRules` gives the count for those rules alone. `otherPending` counts checks without an earlier acceptance separately. The field disappears when no checks remain. |
 | `thisRun` | This run's own count: `accepted`, `taken`, `leftAtStart` (the parts left when it started) and `words`, such as `This run: 0 of 60 parts left accepted · 1 taken`. |
 | `left` | The parts not finished. |
 | `ready` | Of those left, the parts a run can take now. |

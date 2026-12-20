@@ -3,7 +3,7 @@ title: Rebuild run summary
 description: The format of .codelead/rebuild-run-<stamp>.json and .md, codelead.rebuild-run/1 - what an unattended codelead rebuild run did, part by part, session by session, with its cost and why it stopped.
 kind: reference
 area: reference
-date: 2026-12-15
+date: 2026-12-19
 ---
 
 # Rebuild run summary
@@ -113,7 +113,7 @@ The sections appear in this order. A section of lanes that wait on other lanes a
 
 **The whole plan comes first.** Its line is read from the plan's own states, so it counts the parts that every run accepted. A second run never reads as a start from zero. This run's own count comes next, then every run's time and paid calls together. The cost is said only when a model is paid. The same lines are at the top of the run report (`run-report.html`). The rebuild report (`rebuild-report.html`) has the whole plan's line and every run's time and cost, without a run's own count. A summary that an older CodeLead wrote has no such lines.
 
-When the walk rules change, earlier acceptances need another check; their code is still there. While checks remain, the headline says how many parts were accepted before and how many have been checked under the current rules. `plan.rechecking` carries `total`, `checked`, and `pending`. A judgement that cannot be made, and called no model, is passed over for this run and retried in the next. It does not count as a failed build, and it raises no repeated-set-aside ask. Explicit questions about personal edits still require an answer.
+The first line counts each part being checked again once, whatever the reason. For example, two checks for changed walk rules and four on a restored tree give six checks. For parts accepted before, `plan.rechecking` gives the `total`, how many are `checked` and how many are `pending`. The line names checks without a previous acceptance separately (`otherPending`). A judgement that cannot be made, and called no model, is passed over for this run and retried in the next. It does not count as a failed build, and it raises no repeated-set-aside ask. Explicit questions about personal edits still require an answer.
 
 
 The numbers table has two more rows when the run had such a part:
