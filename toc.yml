@@ -288,6 +288,8 @@
       href: cli/codelead-rebuild-journeys.md
     - name: "codelead rebuild recorded-seed"
       href: cli/codelead-rebuild-recorded-seed.md
+    - name: "codelead rebuild dependencies"
+      href: cli/codelead-rebuild-dependencies.md
     - name: "codelead implement"
       href: cli/codelead-implement.md
     - name: "codelead walk"
