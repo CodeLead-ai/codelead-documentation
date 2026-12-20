@@ -3,7 +3,7 @@ title: Privacy and remote models
 description: Learn what leaves your machine when CodeLead works, when it leaves, how you give or refuse consent for a remote model, and where your keys live.
 kind: concept
 area: concepts
-date: 2026-11-20
+date: 2026-12-19
 ---
 
 # Privacy and remote models
@@ -29,6 +29,7 @@ Code is often the most private thing a company owns. Some code may not leave the
 |---|---|
 | Reading the repository, the [repository map](repository-map.md), the scan, the patch check, the gate, the evidence records | Nothing. These are local. |
 | A model call: the preflight, a patch, a repair, a plan, a chat answer | The prompt: CodeLead's rules, the request, the plan, the selected files, and build and test output. It goes to the provider of the call's [role](models-and-roles.md). |
+| A new app whose request names a data file of the folder | A bounded sample of that file, in the prompts of the plan and the steps, by the same consent as the selected files. A sensitive file, such as `.env`, is named only. See [A data file the request names](../chat-commands/create-app.md#a-data-file-the-request-names). |
 | Your project's own build and test commands | Whatever those commands do themselves, such as a package restore. |
 | A template from a package or a git address | The download of that template. |
 

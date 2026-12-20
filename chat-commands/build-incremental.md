@@ -64,12 +64,15 @@ CodeLead writes a run report while it builds: `.codelead/run-report.html`. The p
 | Question | CodeLead recommends | Enter gives |
 |---|---|---|
 | `Build the new app here and keep these files? [Y/n]` (the folder holds files of yours, before the plan) | Yes: "they are moved beside the folder while the app's first files are created, then put back unchanged". | Yes. |
+| `Copy readings.csv (7.0 MB) to public/readings.csv so the app can load it? [Y/n]` (the request names a file the app cannot load where it is, before the plan) | Yes for files of at most 25 MB each. No above 25 MB. | The recommended answer. |
 | `Build these increments one at a time? [Y/n]` | Yes. | Yes. |
 | `Continue to the next increment? [Y/n]` | Yes. | Yes. |
 
 The folder may hold files of yours, such as `readings.csv` with the data the app shows. Then CodeLead asks before the plan whether to keep them. With a yes, they wait beside the folder while the skeleton is written, and come back unchanged. A file of the same name in the skeleton is kept beside yours as `<name>.scaffold`. A no ends the command before the plan. With nobody there to answer, a skeleton written without a model does not start over your files. Then `/create-app --default-template --keep-files --auto <request>` answers ahead. See [A folder that holds your files](create-app.md#a-folder-that-holds-your-files).
 
 Your files are read-only for every increment. CodeLead lists them when the build starts, and keeps the list in `.codelead/increment-person-files.json`. The same request sent again reads that list. An increment's patch may write, replace, move or delete one of your files. Then the patch is refused, and the model is told to write its own file under another path. See [What the build may do with your files](create-app.md#what-the-build-may-do-with-your-files).
+
+Your request may name such a file, such as `readings.csv` or `public/readings.csv`. Then the increment plan and every increment that adds a capability get a sample of it: its columns and first rows, never the whole file. Each increment's request also says where the app loads the file. A file at the top of the folder is not served by the app. So before the plan, CodeLead asks once whether to put a copy in `public`. The copy is made after the skeleton, and your file is not moved or changed. The copy is read-only too, and it joins the list. `/create-app --default-template --keep-files --copy-data-files --auto <request>` answers ahead. The increment plan asks no remote consent of its own, so it gets the sample only when the rule for remote models allows it. See [A data file the request names](create-app.md#a-data-file-the-request-names).
 
 Inside each increment, CodeLead answers the questions of its steps by their recommended answers. A step that is hard to undo is never answered: the build stops there, with the outcome `stopped`, the reason and the way out. A question with no recommended answer stops it too.
 
