@@ -36,7 +36,7 @@ A [rebuild](../modernization/rebuild.md) does not change the old code. CodeLead 
 | [`init`](codelead-rebuild-init.md) | Makes the rebuild repository beside the old application: the template, the manifest, the journeys, the plan and a dry run. |
 | [`run`](codelead-rebuild-run.md) | Runs the plan's queue without a person: each part composed, validated, walked and judged. |
 | [`journeys`](codelead-rebuild-journeys.md) | Compares the rebuild's copy of the journeys with the System Model's draft. With `--refresh`, it replaces the copy's drafted journeys with the draft's. |
-| [`dependencies`](codelead-rebuild-dependencies.md) | Shows what each part of the plan needs before it can be built, as a tree. You can add or remove a dependency, with a reason, and approve the list. The build does not follow these changes yet. |
+| [`dependencies`](codelead-rebuild-dependencies.md) | Shows what each part of the plan needs before it can be built, as a tree. You can add or remove a dependency, with a reason, and approve the list. The plan follows your changes, and the build starts only on an approved list when the rebuild requires one. |
 
 ### The overall flow
 

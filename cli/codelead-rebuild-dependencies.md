@@ -3,7 +3,7 @@ title: codelead rebuild dependencies
 description: See what each part of a rebuild's plan needs before it can be built, correct the list with a reason, and approve it.
 kind: reference
 area: cli
-date: 2026-12-19
+date: 2026-12-20
 ---
 
 # codelead rebuild dependencies
@@ -12,8 +12,7 @@ date: 2026-12-19
 
 `codelead rebuild dependencies` shows the dependencies of a rebuild's plan as one list: what each part needs before it can be built, and why. You can add a dependency, remove one, and approve the list. Each change needs a reason in your words. Run it in the rebuild repository that [`codelead rebuild init`](codelead-rebuild-init.md) made.
 
-> [!IMPORTANT]
-> In this version, the list is shown, changed and approved. The build does not follow your changes yet, and it does not ask for the approval yet. That comes in a later version. Today the plan is computed as before, whatever the list says.
+The plan follows your changes: a part is built after what it needs, as the list says. The build starts only on an approved list, when the rebuild requires it. See [What the build does with your changes](#what-the-build-does-with-your-changes) and [The approval where the build starts](#the-approval-where-the-build-starts).
 
 ## Name
 
@@ -27,6 +26,7 @@ codelead rebuild dependencies add <FROM> <TO> --reason <WORDS> [--kind <KIND>] [
 codelead rebuild dependencies remove <FROM> <TO> --reason <WORDS> [--what <NEED>] [--by <NAME>] [--target <REPO>]
 codelead rebuild dependencies withdraw <CHANGE> --reason <WORDS> [--by <NAME>] [--target <REPO>]
 codelead rebuild dependencies approve [--by <NAME>] [--target <REPO>]
+codelead rebuild dependencies unattended on|off [--target <REPO>]
 codelead rebuild dependencies -h|--help
 ```
 
@@ -54,7 +54,7 @@ A dependency is **open** when nothing in the plan gives it. For example, an acco
 
 The command computes the plan as `codelead rebuild --plan` does. It makes no model call and writes nothing. Then it prints three things:
 
-1. One line of state: not approved yet, approved with nothing changed since, or changed since the approval and how.
+1. One line of state: not approved yet, approved with nothing changed since, or changed since the approval and how. When the list is not approved, or changed, the next lines say what the build does about it. See [The approval where the build starts](#the-approval-where-the-build-starts).
 2. **Look at these first**, when there is something to look at. It lists, in this order:
    - what changed since the approval;
    - changes that do not apply, and circles;
@@ -87,6 +87,26 @@ CodeLead refuses an add that closes a **circle**, where parts would each wait on
 
 When a line of the file cannot be read, the command says the line's number and reads the other lines. When the plan changes later, a change can stop applying. For example, an add now closes a circle, or a remove names a dependency that the plan no longer has. The command lists such a change under **Look at these first**.
 
+### What the build does with your changes
+
+The plan reads your changes each time it is made, with no model call. The plan, the run and the list always agree on what applies.
+
+- **An add** makes the part `FROM` wait for the part `TO`. `FROM` comes after `TO` in the plan's order. `FROM` is not built until `TO` is there, as for any other need. The plan's table shows the need as `person:<kind>`. For example, after `add sign-in:endpoint data-access`, the data access is built first, and the sign-in's endpoint waits for it:
+
+  <!-- described, not captured -->
+  ```output
+    1. identity-seam (prerequisite; lane foundations): planned
+    2. data-access (prerequisite; lane foundations): planned
+    3. sign-in:endpoint (endpoint; lane foundations): planned
+  ```
+
+- **A remove** takes the need away: it no longer orders the two parts, and it no longer holds `FROM` back. The plan keeps the removed need in a place of its own. So the list still shows it, marked removed, with your reason and what the evidence says.
+- **A prerequisite.** Every part comes after today's prerequisites, such as the caller-identity seam. That is the plan's own rule, not a need. When you remove a `prerequisite` need from one part, that part no longer waits for the prerequisite to be built. It stays after the prerequisite in the order, and every other part keeps its need. You can also add a need from a prerequisite to a later part. Then your add wins over the rule: the later part, and what it needs, come first.
+- **A withdraw** takes your change back. The plan is then as it was before the change.
+- **A change that does not apply** changes nothing. For example, an add would close a circle, or it names a part that the plan does not have. Or a remove names a dependency that the plan no longer has. The plan's warnings say it once, in the same words as the list.
+
+With no file of changes, or an empty one, the plan is exactly as it was before.
+
 ### Approve the list
 
 `approve` writes two files at the same moment:
@@ -98,8 +118,51 @@ The hash covers the two parts of each dependency, what the dependency is, and wh
 
 Before it approves, the command says what is still open: open dependencies, and changes that do not apply. It approves all the same, because you have seen them. When nothing changed since the last approval, it writes nothing.
 
-> [!NOTE]
-> **For team leads:** a later version asks for this approval at the start of the build stage. A setting then approves by itself for runs that nobody attends.
+### The approval where the build starts
+
+The rebuild's manifest says whether the build needs the approval: `run.dependencies.approval: "required"`. [`codelead rebuild init`](codelead-rebuild-init.md) writes it for every new rebuild. See [Run profile](../reference/run-profile.md#dependencies).
+
+The approval is checked where paid work on the plan can start: the program's **Build and verify** stage, [`codelead rebuild run`](codelead-rebuild-run.md#the-dependency-lists-approval), and the chat's `/modernize --transform T9 --next` and `--intervene`. Work with no model call never waits for it, such as a part that the plan judges again by itself.
+
+- **Approved, and unchanged since:** one line says so, and the work starts.
+- **Not approved, or changed since, and a person is there:** one question. It says how many dependencies, between how many parts. When the list changed, it says only the difference: each added and removed dependency in one sentence, ten at most. It names what to look at first, five at most, and the command that shows the tree. For example:
+
+  <!-- described, not captured -->
+  ```output
+    31 dependencies between 21 parts.
+    Look at these first:
+    1. page /home/contact (home.contact:screen) needs the endpoint of home.contact: nothing in this plan gives it (GET /api/home/contact (home.contact:endpoint) is dropped).
+    …
+    The whole tree: codelead rebuild dependencies (in the rebuild's folder). To change the list first: codelead rebuild dependencies add, remove or withdraw, each with a reason.
+  The rebuild's dependency list is not approved. Approve it (31 dependencies between 21 parts)? The build follows it: each part is built after what it needs.
+
+  1. Approve the list
+  2. Stop here: I change the list first
+  ```
+
+  **Approve the list** writes the two files, as `approve` does, in the name of the person at this machine, and the work starts. **Stop here** starts nothing and calls no model.
+- **Nobody is there**, such as a run that nobody attends:
+  - with the setting `approveUnattended` off (the default), the work does not start. It calls no model, and exits with 1. The words say why, and both ways out: approve the list, or turn the setting on.
+  - with the setting on, the list is approved by itself. The approval says `mode: setting`. The run's notes and its summary say so in one sentence.
+
+An approval names the list's hash. The plan can change later: a new reading of the old application, new journeys, or a change of yours. Then the approval reads **changed**, and the next start asks again, for the difference only.
+
+### The setting for runs that nobody attends
+
+`unattended on` lets a run that nobody attends approve the list by itself. `unattended off` turns it off again. The command writes `run.dependencies.approveUnattended` in the rebuild's manifest, and nothing else. On the program's page, the answer `rebuildApproveUnattended=on` does the same. See [`codelead modernize answer`](codelead-modernize-answer.md).
+
+### A rebuild made before approvals
+
+A rebuild made before approvals existed has no `run.dependencies.approval` in its manifest. Its build is never stopped or asked. Its plan, the dry run of its run, and this list each say once that the list is not approved, and how to approve it:
+
+```output
+The rebuild's dependency list is not approved.
+This rebuild was set up before approvals existed, so its build neither waits nor asks for one.
+To read the list: codelead rebuild dependencies.
+To approve it: codelead rebuild dependencies approve.
+```
+
+The plan still follows your changes.
 
 ### When a change is refused
 
@@ -144,7 +207,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--json`**
 
-  Prints the list, the approval's state and what to look at first, as one JSON object. Its fields are `edges`, `parts`, `changes`, `problems`, `circles`, `hash`, `approval` and `lookFirst`.
+  Prints the list, the approval's state and what to look at first, as one JSON object. Its fields are `edges`, `parts`, `changes`, `problems`, `circles`, `hash`, `approval`, `build` and `lookFirst`. `build` says whether the build needs the approval (`required` or `not asked`), and the setting `approveUnattended`.
 
 - **`--target <REPO>`**
 
@@ -170,7 +233,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 The examples come from CodeLead's tests. Their plan has 21 parts, in the shape of a rebuild of the Basic Store sample. The person is called Ana.
 
-- See the list. Nothing is approved yet, so the state line says so:
+- See the list. Nothing is approved yet, so the state line says so. The rebuild requires the approval (`codelead rebuild init` made it), so the next lines say what the build does:
 
   ```console
   codelead rebuild dependencies
@@ -178,6 +241,9 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
 
   ```output
   Not approved yet: 31 dependencies between 21 parts.
+  The build does not start from it until it is approved: a person is asked where the build starts; a run nobody
+    attends does not start (codelead rebuild dependencies unattended on lets it approve the list by itself).
+  To approve it now: codelead rebuild dependencies approve.
 
   Look at these first:
     1. page /home/contact (home.contact:screen) needs the endpoint of home.contact: nothing in this
@@ -247,7 +313,8 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
   Added (change c1): page /orders/index (orders.index:screen) needs page /clients/index (clients.index:screen).
   By Ana: each order links to its client.
   It is in docs/codelead/rebuild/dependencies.person.jsonl, and the tree marks it [you].
-  The build does not follow the list's changes yet, nor ask for its approval: that comes next.
+  The plan follows it from now on: the build orders and holds each part by the list as it applies.
+  An approval made before reads changed until the list is approved again.
   ```
 
 - Try an add that would close a circle. The page `/clients/edit` already needs the clients' list, which needs its endpoint. Nothing is written, and the exit code is 1:
@@ -281,7 +348,8 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
   By Ana: the list opens from the home page only.
   The evidence says: it is opened from this menu.
   It stays in the list, marked removed.
-  The build does not follow the list's changes yet, nor ask for its approval: that comes next.
+  The plan follows it from now on: the build orders and holds each part by the list as it applies.
+  An approval made before reads changed until the list is approved again.
   ```
 
   In the tree, the page then shows the removal under its own line:
@@ -303,7 +371,8 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
   Withdrawn (change c3): change c1 no longer applies.
   It was Ana's add: page /orders/index (orders.index:screen) needs page /clients/index (clients.index:screen).
   By Ana: the orders list does not link clients after all.
-  The build does not follow the list's changes yet, nor ask for its approval: that comes next.
+  The plan follows it from now on: the build orders and holds each part by the list as it applies.
+  An approval made before reads changed until the list is approved again.
   ```
 
 - Approve the list. What is still open is said first:
@@ -319,8 +388,22 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
     - page /manage/index (manage.index:screen) needs the register page: nothing in this plan gives it.
   Approved by Ana: 30 dependencies between 21 parts (hash 5ab2f0e65e49).
   Written: docs/codelead/rebuild/dependencies.approval.json and docs/codelead/rebuild/dependencies.json.
-  The build does not follow the list's changes yet, nor ask for its approval: that comes next.
+  The build starts from this list.
+  A later change of the plan or of the list asks again, for the difference only.
   ```
+
+- Let a run that nobody attends approve the list by itself:
+
+  ```console
+  codelead rebuild dependencies unattended on
+  ```
+
+  ```output
+  A run nobody attends now approves the dependency list by itself when it is not approved, or changed since; its
+    notes and its summary say so.
+  ```
+
+  The next line says where the setting was saved, and whether it was committed.
 
 - See the list after one more add since the approval, with the top level of the tree only:
 
@@ -360,19 +443,19 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
 
 | Code | Meaning |
 |---|---|
-| `0` | The list was printed, or the change or the approval was written. An approval of a list that did not change since writes nothing, with 0. |
-| `1` | The rebuild cannot be read, a part named is not in the plan, or a change was refused. Nothing was written. A folder without the Pro plan is refused too. |
+| `0` | The list was printed, or the change, the approval or the setting was written. An approval of a list that did not change since writes nothing, with 0. |
+| `1` | The rebuild cannot be read, a part named is not in the plan, or a change or a setting was refused. Nothing was written. A folder without the Pro plan is refused too. |
 
 ## Files
 
 | File | What the command does with it |
 |---|---|
-| `docs/codelead/rebuild/rebuild.json` | Reads the manifest, to compute the plan as `codelead rebuild --plan` does. |
+| `docs/codelead/rebuild/rebuild.json` | Reads the manifest, to compute the plan as `codelead rebuild --plan` does, and `run.dependencies`. `unattended` writes `run.dependencies.approveUnattended`, and nothing else. |
 | `docs/codelead/rebuild/dependencies.person.jsonl` | Reads your changes. `add`, `remove` and `withdraw` each add one line. Nothing else writes it. |
-| `docs/codelead/rebuild/dependencies.approval.json` | Reads the approval. `approve` writes it. |
-| `docs/codelead/rebuild/dependencies.json` | `approve` writes it: the list as approved, for tools that read it. |
+| `docs/codelead/rebuild/dependencies.approval.json` | Reads the approval. `approve` writes it, and so does a start of the build that you approved, or that the setting approved. |
+| `docs/codelead/rebuild/dependencies.json` | Written with the approval: the list as approved, for tools that read it. |
 
-The plan reads none of these files in this version.
+The plan reads `dependencies.person.jsonl` each time it is made. The approval does not change the plan: it lets the build start.
 
 ## See also
 

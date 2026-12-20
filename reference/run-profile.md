@@ -128,7 +128,8 @@ The rebuild's profile is the `run` block of the [rebuild manifest](rebuild-manif
   "parking": { "attempts": 3 },
   "clock": { "timeZone": "America/Los_Angeles" },
   "reset": { "command": { "command": "node", "args": ["scripts/reset-sample-seed.mjs"] }, "allowed": true },
-  "unattended": { "maxParts": "all", "maxCostUsd": 20, "maxMinutes": 480, "repairsPerSession": 8 }
+  "unattended": { "maxParts": "all", "maxCostUsd": 20, "maxMinutes": 480, "repairsPerSession": 8 },
+  "dependencies": { "approval": "required" }
 }
 ```
 
@@ -163,6 +164,7 @@ When the rebuild signs users in with a cookie, the block can also hold a check o
 | `unattended` | object | No | What an unattended run reads. |
 | `lanes` | object | No | How lane runs claim their lanes. |
 | `parallel` | `sequential` or `maximize` | No | The plan's preference. The default is `sequential`. `maximize` is noted in the plan, and changes nothing yet. |
+| `dependencies` | object | No | Whether the build starts only on an approved dependency list. See [dependencies](#dependencies). |
 
 The plan reads `parking`, `models`, `unattended` and `lanes` with or without the rest of the block.
 
@@ -317,6 +319,19 @@ Example:
 | `branches` | boolean | `true`: each lane run works on the branch `codelead/lane-<area>`, made from the current branch and left for a person to merge. The default is `false`. |
 | `claimStaleMinutes` | whole number | How long another person's claim on a lane stays live with no heartbeat. The default is 720, twelve hours. |
 | `sync` | boolean | Syncs the lanes' claims with the remote `origin`: a fetch before a lane is chosen, a push after each commit of a claim. On by default when the clone has `origin`. `false` turns it off. It never pulls or merges. |
+
+### dependencies
+
+The plan's dependencies say what each part needs before it can be built. A person reads them, changes them and approves them with [`codelead rebuild dependencies`](../cli/codelead-rebuild-dependencies.md).
+
+| Key | Type | What it holds |
+|---|---|---|
+| `approval` | `"required"` | The build starts only on an approved list that did not change since. Where paid work starts, a person is asked. `codelead rebuild init` writes it for every new rebuild. |
+| `approveUnattended` | boolean | `true`: a run that nobody attends approves a list that is not approved, or that changed, by itself. Its notes and its summary say so. The default is `false`: such a run does not start. |
+
+Set `approveUnattended` with `codelead rebuild dependencies unattended on` (or `off`), or on the page with the answer `rebuildApproveUnattended=on`.
+
+A rebuild made before approvals existed has no `dependencies` block. Its build is never stopped or asked. Its plan, its dry run and its list say once that the list is not approved, and how to approve it.
 
 ## A refused profile
 

@@ -50,6 +50,8 @@ The program takes twenty-two keys, from one table:
 | `rebuildHours` | setting | Hours from 0.25 (15 minutes) to 168, or `none` | `8` | At any time. |
 | `rebuildCost` | setting | Dollars from 1 to 1000, or `none` | `20` | At any time. |
 | `rebuildStronger` | setting | `source`, `none`, or `<provider>:<model>` | `source` when the old application has a repair model | At any time. See [Set Build and verify's stronger model](#set-build-and-verifys-stronger-model). |
+| `rebuildApproveUnattended` | setting | `on` or `off` | `off` | At any time. Whether a run that nobody attends approves the rebuild's dependency list by itself. |
+| `rebuildDependencies` | stored | `approve:<hash>` | | When Build and verify waits for the dependency list's approval. Its card gives the hash. Build and verify's next start takes it once. |
 | `pins` | act | `enough` | | Only while the Pin stage waits or failed. |
 | `rebuild` | act | `enough` | | Only while the Rebuild stage waits or failed. |
 | `rebuildChanges` | act | `commit` or `leave` | | Only while the card of Build and verify asks about changes CodeLead has no record of making in the rebuild folder. Given alone. |
@@ -64,7 +66,7 @@ The program takes twenty-two keys, from one table:
   - `rebuild=enough` marks the Rebuild stage `done` with what is built, and you go on to the audit pack. The program's evidence record of the answer keeps what the stage waited for. The audit pack then lists each part that is not accepted, with the plan's reason. See [The rebuild as it stands](../modernization/audit-pack.md#the-rebuild-as-it-stands).
   - `gateSetAside=<reason>` sets aside, for the next run of that stage, the gate entry that its problem names. The stage's gate runs without it. The landing's evidence record keeps your reason, and the entry stays declared for later landings. For example: `codelead modernize answer gateSetAside=the scan runs on the release machine`, then `codelead modernize run in-place`.
 - **A decision on one finding** (`securityFix`, `securityOpen`) is kept on the Transform in place stage. You can give it at any time, except while that stage runs. See [Decide one finding](#decide-one-finding).
-- **A setting** (`rebuildParts`, `rebuildHours`, `rebuildCost`, `rebuildStronger`) is written in the rebuild's settings. See [Set Build and verify's limits](#set-build-and-verifys-limits).
+- **A setting** (`rebuildParts`, `rebuildHours`, `rebuildCost`, `rebuildStronger`, `rebuildApproveUnattended`) is written in the rebuild's settings. See [Set Build and verify's limits](#set-build-and-verifys-limits).
 
 What the values mean:
 
@@ -76,6 +78,8 @@ What the values mean:
 - `database=<name>` given after the rebuild was made: the next run of Initialize the rebuild writes it into the rebuild's manifest as its database decision. It takes CodeLead's sample reset out of the run profile, and commits the manifest alone.
 - `sampleSeed=make`: CodeLead writes the sample database's scripts from the schema read from the code, with made-up rows, and the rebuild uses them. `copy`: CodeLead's schema, and the rows of the pins' SQLite copy of the old database, in a git-ignored file that is never committed. `mine`: you put `schema.sql` and `seed.sql` in the API project's `SampleSeed` folder yourself. See [The sample database's scripts](../extension/modernize-wizard.md#the-sample-databases-scripts).
 - `blockedParts=go-on`: the rebuild builds the parts that do not wait on what only a person can give. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground).
+- `rebuildApproveUnattended=on`: a run that nobody attends approves the rebuild's [dependency list](codelead-rebuild-dependencies.md) by itself, when the list is not approved or changed since. Its notes and its summary say so. `off`: such a run does not start until a person approves the list. Before the rebuild exists, the answer is kept, and Initialize the rebuild writes it. After that, it is written into the rebuild's manifest as `run.dependencies.approveUnattended`.
+- `rebuildDependencies=approve:<hash>`: you approve the dependency list as Build and verify's card shows it, in your name. The next start of Build and verify takes the answer once. When the list changed since the card, the hash no longer matches, and you are asked again. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground).
 - `rebuildModels=source`: the rebuild's `.codelead/config.json` gets the old application's model settings now: its providers, roles, repair role and privacy settings. The keys' variables go from the old application's `.env` into the rebuild's git-ignored `.env`. No value is shown. When the rebuild's configuration had no other change, CodeLead commits it alone. The answer is never kept. `rebuildModels=keep`: the rebuild keeps its own settings, and the check before its stages does not ask again. See [The check before the rebuild's stages](../extension/modernize-wizard.md#the-check-before-the-rebuilds-stages).
 
 > [!NOTE]

@@ -414,6 +414,19 @@ A reset that was stopped for taking too long most often passes the next time. Th
 
 A run that finds out later that no walk can run stops at once, with what it built kept. Its card is titled "The rebuild run stopped: no walk can run". See [The rebuild](../modernization/rebuild.md#when-no-walk-can-run).
 
+5. **The dependency list is approved**, before Build and verify only, and only when the rebuild's manifest holds `run.dependencies.approval: "required"`. [`codelead rebuild init`](../cli/codelead-rebuild-init.md) writes it for every new rebuild. The list says what each part needs before it can be built. See [`codelead rebuild dependencies`](../cli/codelead-rebuild-dependencies.md).
+   - **Approved, and unchanged since:** one line says so.
+   - **Not approved, or changed since,** in approve mode: one question, on the page. It says how many dependencies, between how many parts. When the list changed, it says only what changed: each added and removed dependency in one sentence, ten at most, then "and N more". It names what to look at first, five at most, and the command that shows the whole tree. For example:
+
+     "The rebuild's dependency list is not approved. Approve it (14 dependencies between 14 parts)? The build follows it: each part is built after what it needs."
+
+     **Approve the list** writes the approval in your name, with the list as approved, and the stage goes on. **Stop here: I change the list first** ends the stage before any model call. Its card's ways: **Approve the list as it is**, **Ask me again**, or skip the stage.
+   - **Unattended:** nothing is asked. With the setting `approveUnattended` on, the run approves the list by itself, and its notes and its summary say so. Off (the default), the stage waits before any model call. Its card has both ways out:
+     - **Approve the list as it is**: the answer `rebuildDependencies=approve:<hash>`, for the list that the card shows;
+     - **Let a run nobody attends approve it by itself**: the answer `rebuildApproveUnattended=on`.
+
+   A rebuild made before approvals existed has no such key: this check asks nothing.
+
 ### The sample database's scripts
 
 An old application whose data Entity Framework made often keeps no SQL script. Its data are in database files, such as LocalDB `.mdf` files. Then CodeLead writes the two scripts itself, with no model and no database:

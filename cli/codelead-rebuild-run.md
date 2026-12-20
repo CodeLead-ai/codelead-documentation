@@ -78,6 +78,27 @@ A step that is hard to undo is never answered: the run stops there at once, with
 
 The rebuild is part of the modernization program, which is in CodeLead's Pro plan. On the free plan, the run is refused before it starts, with exit code 1. A rebuild counts as on the Pro plan when its own folder has the plan, or the old application that its manifest names has it. See [Licence and plans](../concepts/licence-and-plans.md).
 
+### The dependency list's approval
+
+The plan is made from the rebuild's [dependency list](codelead-rebuild-dependencies.md), with your changes to it. A rebuild that [`codelead rebuild init`](codelead-rebuild-init.md) made holds `run.dependencies.approval: "required"`. Then the run starts only on an approved list that did not change since. Nobody attends the run, so it asks nobody:
+
+- **Approved, and unchanged:** one note says so, and the run builds.
+- **Not approved, or changed since:** with the setting `approveUnattended` off (the default), the run does not start. It calls no model, and exits with 1. Its words say why, and both ways out:
+
+  <!-- described, not captured -->
+  ```output
+  - The dependency list is not approved: 148 dependencies between 58 parts. Nobody is here to approve it, so the run does not start, and no model was called. Either approve it: read it with codelead rebuild dependencies, then codelead rebuild dependencies approve. Or let a run nobody attends approve it by itself: codelead rebuild dependencies unattended on (run.dependencies.approveUnattended in the rebuild's manifest).
+  ```
+
+- **The setting on:** the run approves the list by itself. Its notes and its summary say it in one sentence:
+
+  <!-- described, not captured -->
+  ```output
+  Note: The dependency list was changed since its approval, and nobody was here: the setting approveUnattended is on, so the run approved it by itself (149 dependencies between 58 parts, hash 3f0c2a91d4b7).
+  ```
+
+A rebuild made before approvals existed has no such key. Its run is never stopped or asked. Its dry run says once that the list is not approved, and how to approve it.
+
 ### Lanes
 
 A run claims a **lane** (an area of the plan, or the foundations), never a single part. Two clones can run two lanes at the same time. A lane that another clone's run claims is passed by. One run works in a clone at a time, with one walk database.
@@ -407,7 +428,14 @@ A stop file written while a run is alive keeps its meaning: that run stops after
 
 ### Check first
 
-`--dry-run` checks the run profile and lists what would run. It checks three things: each role's model server answers with its list of models, the walk has its passwords, and the plan has no blocker. Nothing is run or written. Run it before every real run.
+`--dry-run` checks the run profile and lists what would run. It checks four things:
+
+- each role's model server answers with its list of models;
+- the walk has its passwords;
+- the plan has no blocker;
+- the dependency list is approved, when the rebuild requires it.
+
+Nothing is run or written. Run it before every real run. With the setting `approveUnattended` on, the dry run only says that a run started now approves the list by itself. See [The dependency list's approval](#the-dependency-lists-approval).
 
 The dry run prints the same notes as the run, such as `Note: <PART_ID> is accepted no more …`. Its `First:` line names the part that the run takes first. A part that waits to be judged again by itself comes first.
 
