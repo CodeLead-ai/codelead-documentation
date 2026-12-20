@@ -209,7 +209,7 @@ CodeLead asks only you, with the build's other questions. A yes holds for the sa
 
 #### The sample and a remote model
 
-The sample is content of your project. It goes only where your project's content goes, by the rule in [Privacy and remote models](../concepts/privacy-and-remote-models.md). A remote model gets it only when remote models are allowed. When your settings ask before sending, it also waits for your yes. The increment plan asks no consent of its own. So when the rule does not allow it, the increment plan gets no sample, and one line says why.
+The sample is content of your project. It goes only where your project's content goes, by the rule in [Privacy and remote models](../concepts/privacy-and-remote-models.md). A remote model gets it only when remote models are allowed. When your settings ask before sending, it also waits for your yes. The increment plan reads the sample before it asks for your yes. So it gets the sample only when your yes for that model was given earlier, or is not needed. Otherwise the increment plan gets no sample, and one line says why.
 
 > [!NOTE]
 > **New to this?** Open an empty folder first, or a folder with only the files the app needs. CodeLead asks before it plans in a folder that already holds a project, and it recommends no. For a request, say what the app is for and what a person does in it: `a task manager app with a list of tasks and a done checkbox`.

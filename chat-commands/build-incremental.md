@@ -72,11 +72,17 @@ The folder may hold files of yours, such as `readings.csv` with the data the app
 
 Your files are read-only for every increment. CodeLead lists them when the build starts, and keeps the list in `.codelead/increment-person-files.json`. The same request sent again reads that list. An increment's patch may write, replace, move or delete one of your files. Then the patch is refused, and the model is told to write its own file under another path. See [What the build may do with your files](create-app.md#what-the-build-may-do-with-your-files).
 
-Your request may name such a file, such as `readings.csv` or `public/readings.csv`. Then the increment plan and every increment that adds a capability get a sample of it: its columns and first rows, never the whole file. Each increment's request also says where the app loads the file. A file at the top of the folder is not served by the app. So before the plan, CodeLead asks once whether to put a copy in `public`. The copy is made after the skeleton, and your file is not moved or changed. The copy is read-only too, and it joins the list. `/create-app --default-template --keep-files --copy-data-files --auto <request>` answers ahead. The increment plan asks no remote consent of its own, so it gets the sample only when the rule for remote models allows it. See [A data file the request names](create-app.md#a-data-file-the-request-names).
+Your request may name such a file, such as `readings.csv` or `public/readings.csv`. Then the increment plan and every increment that adds a capability get a sample of it: its columns and first rows, never the whole file. Each increment's request also says where the app loads the file. A file at the top of the folder is not served by the app. So before the plan, CodeLead asks once whether to put a copy in `public`. The copy is made after the skeleton, and your file is not moved or changed. The copy is read-only too, and it joins the list. `/create-app --default-template --keep-files --copy-data-files --auto <request>` answers ahead. The increment plan reads the sample before it asks for your consent to a remote model. So it gets the sample only when that consent was given earlier, or is not needed. See [A data file the request names](create-app.md#a-data-file-the-request-names).
 
 Inside each increment, CodeLead answers the questions of its steps by their recommended answers. A step that is hard to undo is never answered: the build stops there, with the outcome `stopped`, the reason and the way out. A question with no recommended answer stops it too.
 
-When a role uses a remote provider, CodeLead asks you for the consent after your yes to the increments, before the first model call. It asks once for each remote provider that the roles would use. A no ends the command before anything is built: `The incremental build did not start: <provider> was not allowed (the answer was no), and <role> uses it.` See [Privacy and remote models](../concepts/privacy-and-remote-models.md).
+The increment plan is a model call, and it follows the same rule as every plan. Its model is the one of the architect role:
+
+- When remote models are not allowed and that model is remote, nothing is sent. The command fails with `Failed to create the increment plan`, then `Remote model blocked by privacy settings.` The ways out: a local model for the architect role, or allow remote models once the code's owner agreed. Then send the request again.
+- When remote models are allowed and your settings ask before sending, CodeLead asks you before the plan: `Remote model selected: <provider> / <model>`, then `Continue? [y/n]`. A yes holds for that provider until the process ends. A no ends the command, and nothing is sent.
+- In a run that nobody answers, such as an unattended run, CodeLead does not ask. The command stops, and says the setting that allows the call. `CODELEAD_ALLOW_REMOTE_MODELS=1` is the consent of such a run: then nothing is asked, and the call goes.
+
+When a role uses a remote provider, CodeLead also asks you for the consent after your yes to the increments. It asks before the first model call of the build. It asks once for each remote provider that the roles would use and that you did not allow yet. A no ends the command before anything is built: `The incremental build did not start: <provider> was not allowed (the answer was no), and <role> uses it.` See [Privacy and remote models](../concepts/privacy-and-remote-models.md).
 
 ## What you see
 
@@ -87,6 +93,7 @@ When a role uses a remote provider, CodeLead asks you for the consent after your
 | You answered no between increments | `Incremental build paused after 2/4 increments.`, then `Next: rerun /build-incremental to continue, or use /implement for the rest.` |
 | You answered no to the plan | `Incremental build not started. Nothing was created.` |
 | You answered no to the consent for a remote model | `The incremental build did not start: <provider> was not allowed (the answer was no), and <role> uses it` (outcome `stopped`) |
+| Remote models are not allowed, and the architect role's model is remote | `Failed to create the increment plan`, then `Remote model blocked by privacy settings.` Nothing was sent. |
 | The planner failed | `Failed to create the increment plan`, with the reason |
 
 ### When a probe objects

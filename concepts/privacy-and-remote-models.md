@@ -47,7 +47,7 @@ The `privacy` section of `.codelead/config.json` holds the consent. [`codelead i
 }
 ```
 
-- With `allowRemoteModels` set to `false`, a call to a remote provider is refused, with these words: `Remote model blocked by privacy settings.`
+- With `allowRemoteModels` set to `false`, a call to a remote provider is refused, with these words: `Remote model blocked by privacy settings.` Nothing is sent. Every plan follows this rule: the plan of [`/create-app`](../chat-commands/create-app.md) and the increment plan of [`/build-incremental`](../chat-commands/build-incremental.md) alike.
 - With `allowRemoteModels` set to `true` and `confirmBeforeSendingRepoContextToRemote` set to `true`, CodeLead asks before the first call to each remote provider:
 
   <!-- described, not captured -->
@@ -81,6 +81,8 @@ Some commands go on while nobody answers:
 - the [modernization program](../modernization/the-program.md) in unattended mode.
 
 When you start one of them from the chat or from a terminal where you can type, CodeLead asks the consent first. It asks before the first model call, once for each remote provider that the configured roles would use. The roles are the default, the preflight, the architect, the critic, each strategy's and the repair role. CodeLead asks only when remote models are allowed and `confirmBeforeSendingRepoContextToRemote` is `true`. With `CODELEAD_ALLOW_REMOTE_MODELS=1`, nothing is asked.
+
+`/build-incremental` plans its increments before you approve them. So the plan's own call asks first, for the provider of the architect role. The question after your approval asks only for the providers that are left.
 
 A yes holds for that provider until the process ends, so no consent question comes during the run. A no ends the command before it starts, with the outcome `stopped`:
 
