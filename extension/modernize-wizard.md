@@ -3,7 +3,7 @@ title: The Modernize wizard
 description: The wizard page over the modernization program - its six steps, what each button runs, the answers it asks for, its problem card, and what it shows when something is refused.
 kind: concept
 area: extension
-date: 2026-12-15
+date: 2026-12-21
 ---
 
 # The Modernize wizard
@@ -108,7 +108,7 @@ The step says `The program runs the remaining stages in order and stops when it 
 - **Transform in place** (`in-place`). See [Transforms](../modernization/transforms.md).
 - **Extract the model** (`model`). See [The System Model](../modernization/system-model.md).
 - **Initialize the rebuild** (`rebuild-init`). The rebuild gets the model settings of the old application, and the stage says so in one line: `Models: as in webapp (7 roles; keys by the same variable names)`. See [`codelead rebuild init`](../cli/codelead-rebuild-init.md#the-models).
-- **Build and verify** (`rebuild`). See [The rebuild](../modernization/rebuild.md).
+- **Build and verify** (`rebuild`). See [The rebuild](../modernization/rebuild.md). When **Initialize the rebuild** is done, this row has the link **See the dependencies**. It opens [the dependencies page](dependency-view.md), which shows what each part needs before it is built.
 
 A click on an evidence id opens the record's page. When `.codelead/rebuild-report.html` exists in the project's folder, the step shows the rebuild report under the list.
 
@@ -125,11 +125,12 @@ After **Stop**, the card says that the run is stopping. The run finishes the mod
 
 #### Build and verify's limits
 
-A run of **Build and verify** stops at the first of three limits: parts, hours and paid calls. You see them and set them on the page. You never edit a file.
+The parts and hours limits tell **Build and verify** when to stop. The cost limit tells it when to stop spending. You can set the limits on the page.
 
 - **Before each run**, in approve mode, the question "Start Build and verify now?" shows the limits. It names the compose model, whether its calls are paid, and the matching sample that supplies the pace. Only parts from matching compose and stronger models supply the estimate. Below 3 matching parts, it says `not enough parts on this model yet to estimate`. Time and cost recommendations then stay absent. In unattended mode, the stage's first line names the limits.
 - **Each limit** shows its value, the value CodeLead recommends and why, and what a change does, leaves and loses. **Use the recommended limits** applies the available recommendations. Before reducing a limit, the panel shows its current and proposed values. Select **Apply these reductions** to proceed or **Keep my limits** to cancel. Unknown time and cost recommendations leave your entries intact. Changing the stronger model hides earlier estimates until you save the choice.
 - **Run until the plan is finished** takes away the limits on parts and time. It shows its warning first, and you tick its box.
+- **Free work continues when the cost limit is reached.** CodeLead can judge parts again, finish saved checks and use local models. To start with free work only, [set `rebuildCost=0` from the terminal](../cli/codelead-modernize-answer.md#set-build-and-verifys-limits). The run names the next paid step when only paid work remains. Start another run to spend again.
 - **Cost stays apart.** A local model's calls never count. **No limit on cost** is a choice of its own, with its own warning and box. It is never the default. When every model is local, the card says so, and shows no cost limit.
 - **The whole plan comes first.** A second run never reads as a start from zero: `9 of 69 parts accepted in all · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. Then every run's time and cost: `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`.
 - **While it runs**, the card shows how far each limit is: `11 of 12 parts of this run · 4 h 37 min of 8 h · $1.18 of $20`, and the estimate: `57 parts left, about 24 hours at this pace`.
@@ -349,7 +350,7 @@ A rebuild made by an earlier CodeLead with no stronger model gets the same quest
 | **No stronger model** | The run uses the first model only. CodeLead does not ask again. | The rebuild's settings as they are. | A part that the first model cannot finish waits for you, and so does every part that needs it. |
 
 - **The default** is the repair model of the old application's settings. Its button names the provider and the model, so taking it is one click. When the old application has no repair model, nothing is recommended, and the card says why. When its repair model has the same name as the first model, on any provider, nothing is recommended either. Its button then says `(the same model as the first)`.
-- **A paid model** is said so. The card names the run's cost limit, which stops the run in any case.
+- **A paid model** is said so. The card names the run's cost limit. Once paid calls reach it, only free work continues.
 - **Never a key.** **Another model…** offers the providers that the settings already hold, with their key's state. When a key is not set, the card links to the Settings page. CodeLead then copies the key into the rebuild's git-ignored `.env`. No value is shown.
 - **The models to choose from.** Before the question, and before Build and verify's start question, CodeLead asks each provider for its list of models. It asks only a provider that needs no key, or whose key is set, and waits at most 15 seconds for each. The field then offers those models. When a provider gives no list, its line says so.
 - **With nobody to ask**, an unattended program takes the old application's repair model only on two conditions. First, the rebuild already calls it for its repair rounds, or it is local. Second, a cost limit is set, or it is local. Otherwise the rebuild has no stronger model, and one line says why. The stage is never held by it.
@@ -414,7 +415,7 @@ A reset that was stopped for taking too long most often passes the next time. Th
 
 A run that finds out later that no walk can run stops at once, with what it built kept. Its card is titled "The rebuild run stopped: no walk can run". See [The rebuild](../modernization/rebuild.md#when-no-walk-can-run).
 
-5. **The dependency list is approved**, before Build and verify only, and only when the rebuild's manifest holds `run.dependencies.approval: "required"`. [`codelead rebuild init`](../cli/codelead-rebuild-init.md) writes it for every new rebuild. The list says what each part needs before it can be built. See [`codelead rebuild dependencies`](../cli/codelead-rebuild-dependencies.md).
+5. **The dependency list is approved**, before Build and verify only, and only when the rebuild's manifest holds `run.dependencies.approval: "required"`. [`codelead rebuild init`](../cli/codelead-rebuild-init.md) writes it for every new rebuild. The list says what each part needs before it can be built. See [`codelead rebuild dependencies`](../cli/codelead-rebuild-dependencies.md). To read, change and approve the list in VS Code, use [the dependencies page](dependency-view.md).
    - **Approved, and unchanged since:** one line says so.
    - **Not approved, or changed since,** in approve mode: one question, on the page. It says how many dependencies, between how many parts. When the list changed, it says only what changed: each added and removed dependency in one sentence, ten at most, then "and N more". It names what to look at first, five at most, and the command that shows the whole tree. For example:
 

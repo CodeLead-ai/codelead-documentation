@@ -215,13 +215,28 @@ A run has three limits: parts, time and paid calls. You set them on the page, be
 ```
 
 - **The run reads them before each part.** A change made while it runs counts from its next part. The part in work keeps the limits it started with. The run says the change in one line: `The limits changed: parts 12 → all, cost $20 → $25. They count from this part.`
-- **Paid calls** are the calls to a provider that the rebuild's configuration does not call local. A local model's calls never count. A paid call that reports no cost is never read as free. A paid call that failed with no answer text counts too, when its provider reported what it cost. With a cost limit, the run stops after that part, and asks you.
+- **Free work only** lets CodeLead judge a part again and finish saved checks such as a build, tests or a walk. It can also use a model the settings identify as local. It skips a paid step to look for free work farther down the queue. If it cannot tell whether a provider is local, the call waits.
+- **Paid calls** count even when the provider reports a cost for an empty answer. If a paid call reports no cost and a cost limit is set, the run stops after that part and asks you.
 - **Time and paid calls count from your go-ahead.** A run that goes on by itself keeps counting them. The parts count each run's own.
 - **The cost limit holds inside a part too.** Before each paid step of a part, the run looks at what its cost limit leaves. A paid step is a repair round, the stronger model's try, or a turn of an intervention. When nothing is left, the step does not start. The model call in flight always finishes, because it is paid for already.
 - **An intervention starts only when the run can pay for all of it.** Its own limit is `run.models.intervene.maxCostUsd`, $5 by default. When the run has less than that left, the intervention does not start. A cut intervention would be lost work: its files are put back, and the next run pays for it again.
 - **The time limit works the same way.** Once it is reached, no repair round and no turn of an intervention starts. An intervention starts only when the run has its own minutes left: `run.models.intervene.maxMinutes`, 60 by default.
 
-So a run can pass its cost limit only by the step in flight. That is one model call, or one composition of a part with its own retries. It no longer passes it by a whole part.
+To run only the free checks and local work from the start, use `0`. Use `none` to remove the cost limit.
+
+```console
+codelead rebuild run --max-cost-usd 0 --max-minutes 45 --lane all
+```
+
+A run with money to spend can reach its limit while a call is in flight. That call finishes. Free work continues within the time and parts limits. Once it runs out, the last lines name the next paid step and count the parts that need paid work. Here is what one run with a limit of zero reported.
+
+<!-- described, not captured -->
+```output
+Free work only. Paid calls so far: $0.00. Free checks finished. Paid work waits. Next paid step: shell:menu (repair).
+43 parts judged again at no cost. 2 parts waiting for paid work. Paid calls: $0.00.
+```
+
+Once the run has switched to free work, raising the limit cannot restart paid calls. To pay for the next step, start a new run with money left to spend.
 
 For example, the limit is $5, and the paid calls reached $1.74 when the menu needs the stronger model's intervention. The run has $3.26 left, and the intervention may cost up to $5. So it does not start. No model call is made:
 
@@ -371,14 +386,15 @@ The session log shows each request sent again: a `model.call.fallback` event, wi
 
 ### Run until the plan is finished
 
-`--until-finished` takes away the limit on parts and the limit on time for this command. The cost limit stays. When the queue ends while parts are ready again, another run starts by itself, as long as the last run accepted a part. The page offers the same choice, with its warning.
+`--until-finished` takes away the limit on parts and the limit on time for this command. The cost limit stays. When the queue ends while parts are ready again, another run starts by itself, as long as the last run accepted a part. If the run finishes its free work and waits for a paid step, it cannot start another run by itself. The page offers the same choice, with its warning.
 
 ### When the run stops
 
-The run ends at the queue's end, at `--until`, at a limit, when `.codelead/STOP` appears, or on Ctrl+C. A second Ctrl+C stops at once.
+The run ends at the queue's end, at `--until`, or at the parts or time limit. It also ends when the budget leaves only paid work waiting, when `.codelead/STOP` appears, or on Ctrl+C. A second Ctrl+C stops at once.
 
 - **The parts limit and `--until`** let the part that is running finish.
-- **Stop, Ctrl+C, the time limit and the cost limit** are read inside the part that is running too. The model call in flight finishes. Then no further paid call starts: no repair round, no try on the stronger model, no turn of an intervention.
+- **Stop, Ctrl+C and the time limit** let the call in flight finish and the run check its work.
+- **The cost limit** stops further paid calls, including retries and turns on a stronger model. [Free work continues](#the-limits).
 
 It also ends when it finds that another run took its lock while it was silent, for example paused or stopped. It ends the same way when its lock file is gone after it was silent for more than 75 seconds. The reason is `lock-lost`, and nothing more is written. See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
 
@@ -442,7 +458,7 @@ The dry run prints the same notes as the run, such as `Note: <PART_ID> is accept
 Some parts wait on you to reopen another part. Their steps pass through that part's page, which stands and lacks what the steps click. The dry run names each such part on a `Not taken:` line, with the part to reopen and the command, its reason filled in. A run that ends at the queue's end says the same, and its summary holds the part as a `reopen-page` ask. See [When the walk stops on another part's page](../modernization/rebuild.md#when-the-walk-stops-on-another-parts-page).
 
 > [!WARNING]
-> A real run calls models for each part. With a paid provider, keep a cost limit. Set it on the page, or with `--max-cost-usd` for one run.
+> To check what can go ahead without paying for calls, use `--max-cost-usd 0`. A local model can still run.
 
 > [!TIP]
 > **For experienced users:** the run profile is the `run` block of `docs/codelead/rebuild/rebuild.json`. It holds the ladder, the day reset and the source of the walk's passwords. See [Rebuild manifest](../reference/rebuild-manifest.md). The run keeps the machine awake while it runs: on macOS with `caffeinate -i -s`, on Windows with the system's own call, from a hidden PowerShell.
@@ -471,7 +487,7 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 
 - **`--max-cost-usd <X|none>`**
 
-  The most that the run's paid calls may cost, in dollars, or `none`. A local model's calls never count. The default is the rebuild's limits.
+  Set the most the run may spend in dollars. Use `0` for [free work only](#the-limits) or `none` for no cost limit. Omit this option to use the rebuild's settings.
 
 - **`--max-minutes <M|none>`**
 
@@ -539,7 +555,7 @@ Some parts wait on you to reopen another part. Their steps pass through that par
   <!-- described, not captured -->
   ```output
   …
-  This run's paid calls reached $5.10, its limit of $5. It stops here; the call in flight was finished, and no further paid call was started.
+  This run's paid calls reached $5.10, its limit of $5. It stops here; the call in flight was finished, and no further paid call was started. Free checks finished. Paid work waits. Next paid step: <PART_ID> (composition).
   …
   ```
 

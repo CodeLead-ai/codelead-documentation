@@ -71,6 +71,7 @@ On the free plan, all eight views stay in the side bar. A pro view shows one row
 - [The Knowledge base view](knowledge-base-view.md)
 - [The Modernization view](modernization-view.md)
 - [The Modernize wizard](modernize-wizard.md)
+- [The dependencies page](dependency-view.md)
 - [The Board view](board-view.md)
 - [The Analyst view](analyst-view.md)
 - [The Explorer view](explorer-view.md)

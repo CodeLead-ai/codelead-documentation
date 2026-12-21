@@ -281,7 +281,7 @@ What [`codelead rebuild run`](../cli/codelead-rebuild-run.md) reads. Every key i
 The first three keys are Build and verify's limits. You set them on the page, before a run and while it runs. CodeLead writes them here for you. You never edit them by hand:
 
 - The run reads them again before each part. A change made while it runs counts from its next part. The part in work keeps the limits it started with.
-- The time and cost limits hold inside a part too. Once one is reached, no further paid call starts. The run stops after the call in flight.
+- When time runs out, the run finishes the call in flight and checks its work. When the paid calls reach their limit, [free work continues](../cli/codelead-rebuild-run.md#the-limits) until the queue runs out of free steps or another limit ends the run.
 - The command's own options win over them for that whole run.
 - An absent key means no limit, as before. A manifest from an earlier CodeLead keeps its numbers.
 - `"all"` and `"none"` are new words. An earlier CodeLead refuses a manifest that holds them.
@@ -289,7 +289,7 @@ The first three keys are Build and verify's limits. You set them on the page, be
 | Key | Type | What it holds |
 |---|---|---|
 | `maxParts` | whole number, 1 to 500, or `"all"` | The most parts that one run takes. `"all"`: no limit on parts. The default of a new rebuild is `"all"`. |
-| `maxCostUsd` | number above 0, at most 1000, or `"none"` | The most that the paid calls may cost, in dollars. A local model's calls never count. `"none"`: no limit on cost. The default of a new rebuild is 20. |
+| `maxCostUsd` | number from 0 to 1000, or `"none"` | The most the run may spend in dollars. `0` allows only free work such as judging parts again, finishing saved checks and using local models. `"none"` removes the cost limit. The default of a new rebuild is 20. |
 | `maxMinutes` | whole number, 1 to 10080, or `"none"` | The longest that the run may go on. `"none"`: no time limit. The default of a new rebuild is 480, eight hours. |
 | `notBuiltInARow` | whole number, 1 to 50 | The run stops when this many parts in a row are not built. The default is 5. |
 | `waitForModelsMinutes` | whole number, 0 to 1440 | How long the run waits for a model server that stopped answering. The default is 60. |

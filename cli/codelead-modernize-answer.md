@@ -48,7 +48,7 @@ The program takes twenty-two keys, from one table:
 | `rebuildStart` | stored | `yes` | | Only while Build and verify waits for your go-ahead. It starts that one run. |
 | `rebuildParts` | setting | A whole number from 1 to 500, or `all` | `all` | At any time. See [Set Build and verify's limits](#set-build-and-verifys-limits). |
 | `rebuildHours` | setting | Hours from 0.25 (15 minutes) to 168, or `none` | `8` | At any time. |
-| `rebuildCost` | setting | Dollars from 1 to 1000, or `none` | `20` | At any time. |
+| `rebuildCost` | setting | `0` for free work only, 1 to 1000 dollars, or `none` | `20` | At any time. |
 | `rebuildStronger` | setting | `source`, `none`, or `<provider>:<model>` | `source` when the old application has a repair model | At any time. See [Set Build and verify's stronger model](#set-build-and-verifys-stronger-model). |
 | `rebuildApproveUnattended` | setting | `on` or `off` | `off` | At any time. Whether a run that nobody attends approves the rebuild's dependency list by itself. |
 | `rebuildDependencies` | stored | `approve:<hash>` | | When Build and verify waits for the dependency list's approval. Its card gives the hash. Build and verify's next start takes it once. |
@@ -90,7 +90,7 @@ What the values mean:
 
 ### Set Build and verify's limits
 
-Build and verify stops at the first of three limits: parts, hours and paid calls. You give any of them, in one command:
+Use the parts and hours limits to control how much work the run takes on. The cost limit controls how much it can spend on paid calls. You can set all three together.
 
 ```console
 codelead modernize answer rebuildParts=all rebuildHours=36 rebuildCost=25
@@ -105,9 +105,10 @@ File: docs/codelead/rebuild/rebuild.json.
 
 The last line names the settings' file, for a reader of the terminal.
 
-- **You can set them at any time.** A run that goes on takes them at its next part. The part in work keeps the limits it started with.
+- **You can set them at any time.** The run reads them before its next part. Once it switches to free work only, spending can resume only in a new run.
 - **They go in a command of their own.** With another answer, the command is refused.
-- **`all` and `none` mean no limit.** `rebuildCost=none` says `No limit on cost: no amount stops the run.` `rebuildHours=none` says `No time limit: only the parts limit, the cost limit and Stop end the run.`
+- **`rebuildCost=0` allows [free work only](codelead-rebuild-run.md#the-limits).** The run can judge parts again, finish saved checks and use local models. Reaching a spending limit has the same effect. When only paid steps remain, the run names the next one and waits for you to start a new run.
+- **`all` and `none` mean no limit.** `rebuildCost=none` removes the spending limit. `rebuildHours=none` removes the time limit.
 - **Hours are kept as minutes.** `rebuildHours=1.5` is 90 minutes.
 - **Before the rebuild exists**, the limits are kept with the answers. Initialize the rebuild writes them into the rebuild's settings. This is how an unattended program gets its limits for its whole run.
 - **After it exists**, CodeLead writes them in the rebuild's manifest. With no run going on, it commits that file alone, when it had no other change. With a run going on, it only writes the file, and the run's next commit takes it.

@@ -207,7 +207,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--json`**
 
-  Prints the list, the approval's state and what to look at first, as one JSON object. Its fields are `edges`, `parts`, `changes`, `problems`, `circles`, `hash`, `approval`, `build` and `lookFirst`. `build` says whether the build needs the approval (`required` or `not asked`), and the setting `approveUnattended`.
+  Prints the list, the approval's state and what to look at first, as one JSON object. Its fields are `edges`, `parts`, `changes`, `problems`, `circles`, `hash`, `approval`, `build` and `lookFirst`. `build` says whether the build needs the approval (`required` or `not asked`), and the setting `approveUnattended`. Each part also has its `feature` and that feature's `featureTitle` (when it has one), and its `area`: the lane the plan puts it in.
 
 - **`--target <REPO>`**
 
@@ -462,6 +462,7 @@ The plan reads `dependencies.person.jsonl` each time it is made. The approval do
 - [`codelead rebuild`](codelead-rebuild.md): `--plan` prints the plan's parts, lanes and critical path.
 - [`codelead rebuild run`](codelead-rebuild-run.md): the run that builds the parts.
 - [`codelead rebuild init`](codelead-rebuild-init.md): makes the rebuild and its plan.
+- [The dependencies page](../extension/dependency-view.md): the same list as a page in VS Code.
 - [The rebuild](../modernization/rebuild.md#the-plan-and-its-parts)
 - [Evidence records](../concepts/evidence-records.md)
 - [Glossary](../concepts/glossary.md)

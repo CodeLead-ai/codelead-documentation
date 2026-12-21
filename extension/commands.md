@@ -46,6 +46,7 @@ To open the Command Palette, press Ctrl+Shift+P, or Cmd+Shift+P on macOS. Type `
 | **CodeLead: Confirm** | Pro plan | Opens the Confirm tab of a draft. | A draft's or a confirmation's right-click menu. |
 | **CodeLead: Explore an application** | A project exists, in a trusted folder, pro plan | Asks four questions, then runs `codelead analyst explore`. See [The Explorer view](explorer-view.md). | **+** in Explorer and on its project rows. |
 | **CodeLead: Modernize this application** | Pro plan | Opens the Modernize wizard. See [The Modernize wizard](modernize-wizard.md). | The rocket in Modernization. |
+| **CodeLead: Dependencies of the rebuild** | Pro plan | Opens the rebuild's dependency list as a page. See [The dependencies page](dependency-view.md). | **See the dependencies** in the Modernize wizard. |
 
 The Analyst commands, **Read the repository again**, Initialize and the wizard refuse to run in an untrusted folder. In an untrusted folder, the **+** of the Analyst and Explorer views, their right-click items, and the pencil of **Repository map** are hidden. **Read the repository again** and **Explore an application** are also hidden in the Command Palette. A hidden command still refuses when you run it another way, such as from a keyboard shortcut.
 
@@ -95,6 +96,7 @@ These commands have no entry in the Command Palette. A view's row or button runs
 | Confirm | `codelead.analyst.confirm` |
 | Explore an application | `codelead.analyst.explore` |
 | Modernize this application | `codelead.modernize.wizard` |
+| Dependencies of the rebuild | `codelead.dependencies` |
 
 Use an ID in a keyboard shortcut of your own, in VS Code's `keybindings.json`.
 

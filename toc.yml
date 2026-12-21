@@ -154,6 +154,8 @@
       href: extension/modernization-view.md
     - name: "The Modernize wizard"
       href: extension/modernize-wizard.md
+    - name: "The dependencies page"
+      href: extension/dependency-view.md
     - name: "The Board view"
       href: extension/board-view.md
     - name: "The Analyst view"
