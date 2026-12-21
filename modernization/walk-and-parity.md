@@ -153,6 +153,21 @@ The judge reads some findings before it counts them:
   ```
 
   When the old page went on, a refusal fails the step, unless its words are the old action's own. The step's words say which evidence decided, for example `(its own answer, proved 2026-12-19)`. For an existing rebuild, run `codelead rebuild journeys --prove` again to note the old answers. See [`codelead rebuild journeys`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
+- **A control that the old page disables.** The journeys' proof can note that the old page shows the step's control disabled. For example, the Basic Store sample disables **Delete client** for a client that has orders. The walk then looks at the rebuilt control and never clicks it, because a click could delete a row. The step passes when the rebuilt control is disabled too. A rebuilt control that can be clicked fails the step, and is still not clicked:
+
+  <!-- described, not captured -->
+  ```output
+  the old application disables "Delete client" here (proved 2026-12-19); the rebuilt page lets "Delete client" be clicked (the walk clicked nothing)
+  ```
+
+- **A form that the old page stops.** The proof can note that the old page's own script stopped the untouched form. Nothing was sent, and the page stayed. The rebuilt page must do the same. A rebuilt page that sends the form fails the step:
+
+  <!-- described, not captured -->
+  ```output
+  the old application stops this form in the page and sends nothing (proved 2026-12-19); the rebuilt page sent POST /api/orders/create 201
+  ```
+
+  After a step that passes on one of these two answers, the old application goes no further in the journey. So the walk does not walk the steps after it. Each one is blocked, with the words `not walked: it waits on …`, and it is not the rebuild's. See [What the proof keeps besides pass and fail](../cli/codelead-rebuild-journeys.md#what-the-proof-keeps-besides-pass-and-fail).
 - **A cross-origin block.** An origin is the scheme, the host and the port of an address. The API is up at another origin than the page's, and the browser gets no answer at all from it. The judge names this a cross-origin block: the API's CORS policy refuses the web application's origin, or the credentials that its calls send. A CORS policy is the API's rule for which origins may call it. The finding says so, in place of a wrong route.
 - **A page not accepted yet.** The step's control is on the page of a part that is not accepted yet. The finding says so, for example `nothing to click named "New client" on / (the page of home.index:screen, which is not accepted yet)`.
 - **What another part builds.** The step failed only on what another part builds, and that part does not build it yet. An example is the signed-in name that the old shell showed, which the shell's menu builds. The part judged gets no repair round, and waits on that part. See [What the old shell shows](rebuild.md#what-the-old-shell-shows).
@@ -195,12 +210,23 @@ The journeys that you record in the Observe stage can also run on the old applic
 
 The drafted journeys get the same proof. Once the rebuild holds its copy, the stage Initialize the rebuild asks you before it walks them on the old application. In the rebuild, `codelead rebuild journeys --prove` does the same at any time. A step that fails there is a defect of the draft. No part is judged on it, and the plan warns with `draft-defect`. For example, a draft that expects the edit form's own address after "Save", where the old application goes on to the client's page, fails there. See [`codelead rebuild journeys`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
 
+Not every step that fails there is a defect of the draft. A journey that needs a signed-in user is walked signed out, so its steps that fail are not proven. The old page can also answer a step itself: a control that it disables, or a form that it stops. See [What the proof keeps besides pass and fail](../cli/codelead-rebuild-journeys.md#what-the-proof-keeps-besides-pass-and-fail).
+
 Such a step is never held against the rebuild. Wherever a failing step is said, it is said apart:
 
 <!-- described, not captured -->
 ```output
 Not the rebuild's: orders.cancel-5 fails on the old application as well (the proof of 2026-11-25): a defect of the drafted journey, not of the rebuild. Every other step passes.
 ```
+
+A step that the proof did not prove is said for what it is, never as a defect:
+
+<!-- described, not captured -->
+```output
+Not the rebuild's: manage.change-password-post-3 is not proven on the old application (the proof of 2026-12-19 walked signed out, and its journey needs a signed-in user): not of the rebuild. Every other step passes.
+```
+
+A step that the old page answered itself is not said apart. The rebuild's walk judges it by that answer, so its failure is the rebuild's.
 
 - **The walk** says it after its counts, as above. When it adds `Every other step passes.`, the walk's exit code is 0.
 - **A part's acceptance** counts no regression and no finding at that step. Its line says `Not this part's: …`.

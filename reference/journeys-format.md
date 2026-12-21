@@ -325,7 +325,7 @@ Some evidence proves nothing, and the step then expects only the request:
 - an empty first choice on a field that is not required;
 - a field that the page's own action fills, such as `ClientId = clientId` from the page's address, because the page may show a chosen value. A model read before this rule does not hold these facts. Run `codelead model`, then [`codelead rebuild journeys --refresh`](../cli/codelead-rebuild-journeys.md), to draft such a step again.
 
-A rebuild then walks the journeys on the old application to prove each step. A step that fails there is a defect of the draft, and no part is judged on it. See [`codelead rebuild journeys --prove`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
+A rebuild then walks the journeys on the old application to prove each step. A step that fails there is a defect of the draft, and no part is judged on it. The old page can also answer a step itself. Its own script can stop the untouched form, so that nothing is sent. Then the proof notes `not-sent`, and the rebuilt page must also send nothing. See [`codelead rebuild journeys --prove`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
 
 ### Outcomes
 
