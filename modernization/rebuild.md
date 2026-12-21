@@ -137,7 +137,8 @@ The plan warns with `journeys-draft-moved` when the copy stands otherwise than t
 The plan cuts the rebuild into **parts**. CodeLead computes it from the System Model, the feature map, the manifest and the journeys, with no model call. A part is one of these:
 
 - a **prerequisite**, such as `identity-seam`, the place where the new code reads who the user is;
-- the **data access**, `data-access`, the way the new API reaches the old database;
+- the **data access**, `data-access`, the way the new API reaches the old database
+- the [kept account store](#how-the-api-uses-the-kept-account-store), `identity-store`, when the API keeps a mapped sign-in provider
 - a part of the **shell**: its start-up, its menu, its real-time channel;
 - an **endpoint** of the new API, such as `clients.index:endpoint`;
 - a **screen** of the new web application, such as `clients.index:screen`.
@@ -641,6 +642,33 @@ Ordinarily the contract tests read the same file as the walk: the API's own samp
 - **The gate starts on the seed.** Before a part's gate runs, CodeLead runs the day reset once. The line says `Gate: the sample database put back to the seed first (node scripts/reset-sample-seed.mjs), …`. It does this only with CodeLead's own reset.
 - **A test's own rows get fresh values.** An endpoint's request asks each row a test arranges to get a value made at run time. This applies to every column the schema keeps unique, such as a SKU. The request names those columns when the schema says them, for example `the schema keeps Products.Sku unique`.
 
+#### How the API uses the kept account store
+
+When you keep the existing sign-in provider and CodeLead can map its tables, the plan includes `identity-store`. It follows `identity-seam` and `data-access`. The seam tells the application who is signed in. The store connects the API to the provider’s tables. Account endpoints need that connection.
+
+In one rebuild, part 3 wrote to three places.
+
+- `api/Api/KeptIdentityStore.cs` defines the provider and maps its rows.
+- `api/Api/Program.cs` registers it with the API in one line.
+- `api/Api.Tests/KeptStoreContractTests.cs` checks the connection through the API’s test host.
+
+CodeLead checks the mapped tables, columns and keys against a disposable database made from the approved scripts. It runs the test and reads the test result. The test creates an account, links an external login, finds the account again and checks the password. CodeLead checks the rows in the database. It resets the database a second time and checks that the account and login are gone.
+
+Two messages can stop this step.
+
+- **Prepare the approved sample scripts before binding the account store.** Review the schema and seed scripts in the rebuild setup. Approve or supply them and run `codelead modernize run rebuild-init` again.
+- **The reset mapping is unverified or changed outside the held account store.** Compare the reset schema with the API’s mappings. Check the table names, keys and columns. Resolve unexpected changes and rerun the check. Never add a substitute table to make the check pass.
+
+An existing rebuild may already use substitute tables. CodeLead puts the affected account pages on hold. Other pages can continue when the mismatch is confined to those accounts. A controller and its tests normally move to the verified provider together. If their files exceed the answer allowance, the first `identity-store-move-…` step moves the controller with its smallest test file. Each remaining test file gets its own step. Every expected test in the files moved by that step must run and pass on the disposable sample. A skipped test stops the move.
+
+The preview totals the files to edit and gives a planning estimate that includes the request and overhead. The final prompt also contains the preflight specification and patch plan, so it can be larger. The preview shows a separate answer allowance based on the patch model’s reply cap. CodeLead reserves at least half the tokens for thinking and estimates two characters of edits per remaining token. A controller that cannot fit with even one test file waits for a smaller request or a higher cap.
+
+If the model’s reply is cut and its counts show that the request is too big for one reply, the run stops. The session and its cost remain in the record. The cut does not count against the part’s attempts. The same move waits for a changed request or a larger reply cap.
+
+When moving tests, change the host and data setup and remove any condition that could skip a test. Keep the request and assertion lines intact. If the patch changes a test’s behavior, the patch gate lists the affected tests together. Each entry names the file and test and shows what changed or went missing.
+
+Once a fresh scan finds no outside uses, `data-access-remove-substitutes` removes the old types and sets. The full reset and the tests from all the moves must pass. CodeLead can then judge the affected parts again without a paid call.
+
 #### Updating an existing rebuild that keeps Identity
 
 If registration works in the endpoint tests but the walk reports a missing user table, check which database each one used. A test that built its own schema can pass while the first write after a reset fails. These steps apply to a Windows rebuild with `identity=keep` and `database=sample-seed`.
@@ -649,7 +677,7 @@ If registration works in the endpoint tests but the walk reports a missing user 
 2. **Read the old application again.** In its folder run `codelead modernize run model`. Check `extractedBy.reading` in `docs/codelead/rebuild/system-model.json` (2 or later). Compare `database.identityStore` with `schema.json`. Check the provider version, context, connection name, user and key types, renamed columns, extra fields and every provider table marked `schemaOnly`. Resolve any question about the mapping or provider before continuing. A real identity store keeps its own named connection in external configuration.
 3. **Regenerate the sample and its note.** Review the files named by `SampleSeed/copied.json`. A note already present keeps those scripts in use. Moving just the note leaves the schema looking like one you supplied. After review, move the generated note and its scripts together to a private backup outside the rebuild. Also set aside any `copied.local.json` and `seed.local.sql` together. Preserve any custom SQL for review. In the old application's folder run `codelead modernize answer sampleSeed=make`, then `codelead modernize run rebuild-init`. This stage checks the existing rebuild. Review the regenerated `schema.sql`, `seed.sql` and `copied.json`. Keep the business data the tests need. All provider tables must exist and start empty. If you maintain the scripts yourself, reconcile your changes against the new schema and use `sampleSeed=mine` with your reviewed scripts and no stale note.
 4. **Check the recording separately.** If the walk used a recording, run [`codelead rebuild recorded-seed`](../cli/codelead-rebuild-recorded-seed.md) in the rebuild after reviewing the recording source. Confirm that it excluded all identity rows and wrote a fresh local note and seed. Keep both ignored. The tests still use the ordinary reset scripts. Never restore old account rows.
-5. **Review the owners’ revisions.** In the old application's folder run `codelead modernize run rebuild`. When an existing mapping disagrees with the regenerated sample, the run revises the owners automatically. For a kept user store this includes the landed parts `data-access`, `identity-seam`, `register:endpoint` and `sign-in:endpoint`. Check that they share the same mapped store and that their tests use the reviewed schema. Look for any remaining substitute user table, automatic schema creation or migration. Never add an invented table to the sample. Revise a screen only if its contract or heading changed. Keep protected pages, the menu and home in place and judge them again on a fresh walk. Use `--judge-again` for a landed part that needs only a new judgement.
+5. **Review the owners’ revisions.** In the old application's folder run `codelead modernize run rebuild`. Follow the [kept account store steps](#how-the-api-uses-the-kept-account-store). Check that registration and sign-in share the mapped store and that their tests use the reviewed schema. Look for any remaining substitute user table, automatic schema creation or migration. Never add an invented table to the sample. Revise a screen only if its contract or heading changed. Keep protected pages, the menu and home in place and judge them again on a fresh walk. Use `--judge-again` for a landed part that needs only a new judgement.
 6. **Check the form proof.** In the rebuild compare the journeys with `codelead rebuild journeys`. Review any changes before using `--refresh`. A store change alone leaves the steps unchanged. Keep a matching proof that already records the old answers. [Prove the journeys again](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application) if registration or sign-in steps or expectations changed. Repeat the proof too if a form step needs an observed answer under walk rules version 6 and has none. Run `codelead rebuild journeys --prove --base <URL>` only against a running, resettable copy of the old application with disposable data. It submits forms.
 7. **Verify both resets.** Run the API tests against the ordinary scripts on an isolated file. Register a disposable account, sign in, reset and verify the account is gone. Repeat the setup check with `codelead modernize run rebuild-init` in the old application's folder and walk the revised rebuild under the current rules. Confirm registration and sign-in work after the walk's final reset, including the local seed when present. The API's mapped tables, columns and keys must match that reset sample. A missing table such as `ApiUsers` when the provider maps `AspNetUsers` stops the walk. A “cannot tell” warning leaves the mapping unverified. Make the mappings explicit and repeat the check until it passes.
 

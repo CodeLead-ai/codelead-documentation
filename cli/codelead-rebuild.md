@@ -69,6 +69,8 @@ Without `--plan` and without a subcommand, `codelead rebuild` prints its help.
 
 `codelead rebuild` is part of the modernization program, which is in CodeLead's Pro plan. In a folder without the Pro plan, `--plan`, `run` and `journeys` are refused before anything runs, with exit code 1. `init` is refused with exit code 2. The help is free. A rebuild counts as on the Pro plan when its own folder has the plan, or the old application that its manifest names has it. See [Licence and plans](../concepts/licence-and-plans.md).
 
+When the rebuild keeps a mapped account store, the plan lists `identity-store` after `identity-seam` and `data-access`. It checks the provider on a disposable sample before the account endpoints use it. See [how the API uses the kept account store](../modernization/rebuild.md#how-the-api-uses-the-kept-account-store) for the checks, messages and steps to move existing controllers.
+
 ## Options
 
 These options belong to `codelead rebuild --plan`. Each subcommand has its own options.
