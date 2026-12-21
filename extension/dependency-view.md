@@ -14,7 +14,7 @@ The dependencies page shows what each feature of a [rebuild](../modernization/re
 - Open it with **CodeLead: Dependencies of the rebuild** in the Command Palette, or with **See the dependencies** in the [Modernize wizard](modernize-wizard.md). It needs the pro plan.
 - The page groups the features by area, in the order of the build. Select a feature to see what it needs, and what needs it.
 - Each dependency says who says so: the old application, the model, or a person. Each has a reason.
-- You add, remove and approve on the page. Every change asks for your reason. CodeLead makes the change, and the page reads the list again.
+- You add, remove, confirm and approve on the page. Every change asks for your reason. CodeLead makes the change, and the page reads the list again.
 
 ![The dependencies page for the Basic Store sample. A box at the top says Not approved yet: 149 dependencies between 85 parts, with the button Approve the list. Under it, Look at these first shows two dependencies that the model says. The tree is narrowed to the Clients area, and Clients: details is selected. A panel at the right shows what Clients: details needs. It needs the data access, Home: index, and Clients: create (form sent). Each has its reason and a Remove button.](../media/extension/dependency-view.png)
 
@@ -63,7 +63,7 @@ A rebuild that was made before approvals existed has no switch. The box says `Th
 
 This block lists the dependencies that deserve a look, in CodeLead's words. Each has a small label:
 
-- **the model**: the model says so, and the old application does not prove it.
+- **the model**: the model says so, and the old application does not prove it. The line leaves the block when a person confirms the dependency.
 - **changed**: the list differs from the list that was approved. A dependency was added or removed since.
 - **removed**: a person removed a dependency that the old application proves.
 - **not applied**: CodeLead could not apply a person's change.
@@ -99,7 +99,7 @@ Each dependency has one of three labels:
 | Label | Who says so |
 |---|---|
 | **proven** | The old application's code or a recorded [journey](../reference/journeys-format.md) shows it. |
-| **the model** | The plan only infers it. Check it. |
+| **the model** | The plan only infers it. Check it. Then confirm it, or remove it. |
 | a person's name | That person added it, with a reason. |
 
 ### The selected feature
@@ -134,12 +134,29 @@ A drop changes nothing by itself. It opens the form, and you can select **Cancel
 
 Select **Remove…** on the dependency, write the reason, then select **Remove**. The dependency stays in the list, crossed out, with your reason. When the old application proves the dependency, the page keeps the evidence's reason beside yours.
 
+### Confirm what the model says
+
+A dependency that only the model says has **Confirm…**, above **Remove…**. Use it when you checked the dependency and it is right.
+
+1. Select **Confirm…** on the dependency.
+2. Write the reason, then select **Confirm**.
+
+The dependency stays in the list, and the build does not change. An approval that you gave before stays valid. The dependency now reads **the model** and **confirmed by** your name, with your reason under the reason of the model. It leaves **Look at these first**, and its feature loses the `look` mark.
+
+When the dependency is wrong, select **Remove…** instead.
+
+![The dependencies page after a confirm. Look at these first shows one line, where it showed two before. The panel shows Clients: details. Its first dependency on Clients: create (form sent) reads the model and confirmed by Ana. Under the reason of the model is the line Confirmed by Ana, with her reason. That dependency has the buttons Withdraw and Remove. The second dependency still has the buttons Confirm and Remove.](../media/extension/dependency-view-confirmed.png)
+
+> [!NOTE]
+> **For team leads:** without a confirm, such a dependency asks for a look for ever, also after the list is approved. A list that always asks for a look is a list that people stop reading.
+
 ### Withdraw your change
 
-A dependency that a person added or removed has **Withdraw…**. It takes the change back, with a reason:
+A dependency that a person added, removed or confirmed has **Withdraw…**. It takes the change back, with a reason:
 
 - For an add, the dependency no longer applies.
 - For a removal, the dependency applies again.
+- For a confirmation, the dependency stays, and asks for a look again.
 
 ### While CodeLead works
 
@@ -179,12 +196,12 @@ The page shows a box named `The list cannot be shown`, with the reason and what 
 
 ## Details
 
-- **The commands.** The page reads with `codelead rebuild dependencies --json`, in the rebuild's folder. A change runs `add`, `remove`, `withdraw`, `approve` or `unattended` of the same command. You can run each by hand, and the page shows the result.
+- **The commands.** The page reads with `codelead rebuild dependencies --json`, in the rebuild's folder. A change runs `add`, `remove`, `confirm`, `withdraw`, `approve` or `unattended` of the same command. You can run each by hand, and the page shows the result.
 - **Your name.** CodeLead records a change under your git user name, as the command does without `--by`.
 - **The files.** CodeLead writes three files in the rebuild's folder, under `docs/codelead/rebuild/`: `dependencies.person.jsonl` (the changes of people), `dependencies.approval.json` (the approval) and `dependencies.json` (the list). You do not need to open them.
 - **The page follows the files.** When a file of the list or the plan changes, the page reads the list again. So a change that you make in a terminal shows on the page.
 - **What the page checks before it sends.** It sends only ids that are in the list that it read. When the list changed in between, it says so, and asks you to read the list again.
-- **An older CodeLead.** The grouping by area needs a CodeLead that says each part's feature. With an older CodeLead, the page shows all the features in one group.
+- **An older CodeLead.** The grouping by area needs a CodeLead that says each part's feature. With an older CodeLead, the page shows all the features in one group. A CodeLead made before `confirm` existed answers **Confirm** with `This CodeLead cannot confirm a dependency yet.`
 - **The area is not the lane.** [`codelead rebuild`](../cli/codelead-rebuild.md) `--plan` prints lanes, and it puts a part that two areas need in the lane `foundations`. The page does not follow the lanes. It groups a feature by the first word of its id: `clients.details` is under Clients.
 
 ## What it is not

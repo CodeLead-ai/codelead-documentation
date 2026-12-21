@@ -3,14 +3,14 @@ title: codelead rebuild dependencies
 description: See what each part of a rebuild's plan needs before it can be built, correct the list with a reason, and approve it.
 kind: reference
 area: cli
-date: 2026-12-20
+date: 2026-12-21
 ---
 
 # codelead rebuild dependencies
 
 **Applies to:** CodeLead 0.1 and later
 
-`codelead rebuild dependencies` shows the dependencies of a rebuild's plan as one list: what each part needs before it can be built, and why. You can add a dependency, remove one, and approve the list. Each change needs a reason in your words. Run it in the rebuild repository that [`codelead rebuild init`](codelead-rebuild-init.md) made.
+`codelead rebuild dependencies` shows the dependencies of a rebuild's plan as one list: what each part needs before it can be built, and why. You can add a dependency, remove one, confirm one that only the model says, and approve the list. Each change needs a reason in your words. Run it in the rebuild repository that [`codelead rebuild init`](codelead-rebuild-init.md) made.
 
 The plan follows your changes: a part is built after what it needs, as the list says. The build starts only on an approved list, when the rebuild requires it. See [What the build does with your changes](#what-the-build-does-with-your-changes) and [The approval where the build starts](#the-approval-where-the-build-starts).
 
@@ -24,6 +24,7 @@ The plan follows your changes: a part is built after what it needs, as the list 
 codelead rebuild dependencies [--part <PART>] [--depth <N>] [--dropped] [--json] [--target <REPO>]
 codelead rebuild dependencies add <FROM> <TO> --reason <WORDS> [--kind <KIND>] [--by <NAME>] [--target <REPO>]
 codelead rebuild dependencies remove <FROM> <TO> --reason <WORDS> [--what <NEED>] [--by <NAME>] [--target <REPO>]
+codelead rebuild dependencies confirm <FROM> <TO> --reason <WORDS> [--what <NEED>] [--by <NAME>] [--target <REPO>]
 codelead rebuild dependencies withdraw <CHANGE> --reason <WORDS> [--by <NAME>] [--target <REPO>]
 codelead rebuild dependencies approve [--by <NAME>] [--target <REPO>]
 codelead rebuild dependencies unattended on|off [--target <REPO>]
@@ -42,7 +43,7 @@ Each dependency has:
 
 - the part that needs, and the part that it needs;
 - a reason in plain words, such as `its page calls this endpoint`;
-- who says so: `[proven]` when the old application's code shows it, `[model]` when the plan only infers it, `[you]` when a person added it;
+- who says so: `[proven]` when the old application's code shows it, `[model]` when the plan only infers it, `[you]` when a person added it. A dependency of the model that a person confirmed is `[model, confirmed by <NAME>]`;
 - a kind, one of three:
   - `data`: a fact, or something that another part creates first;
   - `navigation`: a menu, a page, or a step of a [journey](../reference/journeys-format.md);
@@ -59,7 +60,7 @@ The command computes the plan as `codelead rebuild --plan` does. It makes no mod
    - what changed since the approval;
    - changes that do not apply, and circles;
    - open dependencies;
-   - the dependencies that the model infers;
+   - the dependencies that the model infers, until a person confirms them;
    - proven dependencies that a person removed.
 3. The tree.
 
@@ -79,13 +80,31 @@ Each change is one line in `docs/codelead/rebuild/dependencies.person.jsonl`, in
 
 - `add <FROM> <TO>` says that the part `FROM` needs the part `TO`. The tree marks it `[you]`, with your name and your reason.
 - `remove <FROM> <TO>` says that `FROM` does not need `TO`. You can remove a dependency that the evidence proves. It stays in the list, marked as removed, with your reason and what the evidence says.
-- `withdraw <CHANGE>` takes back one of your changes, an add or a remove.
+- `confirm <FROM> <TO>` says that a dependency of the model is right. See [Confirm what the model says](#confirm-what-the-model-says).
+- `withdraw <CHANGE>` takes back one of your changes: an add, a remove or a confirm.
 
 Every change needs `--reason`. The default for `--by` is your git user name.
 
 CodeLead refuses an add that closes a **circle**, where parts would each wait on another. The refusal names every part of the circle. When two parts share more than one dependency, `remove` lists them and changes nothing. Name one with `--what`.
 
 When a line of the file cannot be read, the command says the line's number and reads the other lines. When the plan changes later, a change can stop applying. For example, an add now closes a circle, or a remove names a dependency that the plan no longer has. The command lists such a change under **Look at these first**.
+
+### Confirm what the model says
+
+Some dependencies come from the model, not from the old application's code. The tree marks them `[model]`, and **Look at these first** lists them. Check each one. When it is right, confirm it with your reason.
+
+- `confirm <FROM> <TO>` adds one line to `dependencies.person.jsonl`, as every change does.
+- The dependency stays as it was. It still applies, and the build does not change.
+- An approval made before the confirm stays current, because the same dependencies apply.
+- **Look at these first** no longer lists it. The tree marks it `[model, confirmed by <NAME>]`.
+- `withdraw <CHANGE>` takes the confirmation back. Then the dependency asks for a look again.
+- You can still remove a confirmed dependency. The remove wins, and the confirmation stays in the file.
+- A plan can change after a confirm. The old application can prove the dependency later, or the plan can drop it. Then the confirmation is no longer needed. CodeLead does not apply it, and does not ask you to look at it.
+
+You can confirm only a dependency that the model says. When two parts share more than one dependency, name one with `--what`, as with `remove`.
+
+> [!NOTE]
+> **For team leads:** a CodeLead made before `confirm` existed cannot read a confirm line. It says the line's number, and it reads every other change. The approval's hash is the same for both versions.
 
 ### What the build does with your changes
 
@@ -114,7 +133,7 @@ With no file of changes, or an empty one, the plan is exactly as it was before.
 - `docs/codelead/rebuild/dependencies.approval.json`: who approved, when, and a hash of the dependencies that apply;
 - `docs/codelead/rebuild/dependencies.json`: the list as approved, with the plan's parts, for tools that read it.
 
-The hash covers the two parts of each dependency, what the dependency is, and whether a person removed it. It does not cover the state of a part, a reason or a time. So the approval stays current while the parts are built. It changes when a dependency is added or removed. Then the first line says how many were added and removed since the approval.
+The hash covers the two parts of each dependency, what the dependency is, and whether a person removed it. It does not cover the state of a part, a reason, a time or a confirmation. So the approval stays current while the parts are built. It changes when a dependency is added or removed. Then the first line says how many were added and removed since the approval.
 
 Before it approves, the command says what is still open: open dependencies, and changes that do not apply. It approves all the same, because you have seen them. When nothing changed since the last approval, it writes nothing.
 
@@ -171,7 +190,9 @@ The command refuses a change, and writes nothing, when:
 - there is no `--reason`;
 - a part that you name is not in the plan (the words name the nearest ids);
 - the add would close a circle, or the plan has that dependency already;
-- the remove names a dependency that the plan does not have, or one that a person added (withdraw that change instead).
+- the remove names a dependency that the plan does not have, or one that a person added (withdraw that change instead);
+- the confirm names a dependency that the old application proves, or one that a person added or removed;
+- the confirm names a dependency that a person confirmed already (the words name that change).
 
 The words say why, and what to do. The exit code is 1.
 
@@ -207,7 +228,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--json`**
 
-  Prints the list, the approval's state and what to look at first, as one JSON object. Its fields are `edges`, `parts`, `changes`, `problems`, `circles`, `hash`, `approval`, `build` and `lookFirst`. `build` says whether the build needs the approval (`required` or `not asked`), and the setting `approveUnattended`. Each part also has its `feature` and that feature's `featureTitle` (when it has one), and its `area`: the lane the plan puts it in.
+  Prints the list, the approval's state and what to look at first, as one JSON object. Its fields are `edges`, `parts`, `changes`, `problems`, `circles`, `hash`, `approval`, `build` and `lookFirst`. `build` says whether the build needs the approval (`required` or `not asked`), and the setting `approveUnattended`. Each part also has its `feature` and that feature's `featureTitle` (when it has one), and its `area`: the lane the plan puts it in. A confirmed dependency has `confirmed`: the change, who, when and why.
 
 - **`--target <REPO>`**
 
@@ -215,7 +236,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--reason <WORDS>`**
 
-  With `add`, `remove` and `withdraw`: why, in your words. It is required.
+  With `add`, `remove`, `confirm` and `withdraw`: why, in your words. It is required.
 
 - **`--kind <KIND>`**
 
@@ -223,11 +244,11 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--what <NEED>`**
 
-  With `remove`: which dependency, when the two parts share more than one. The refusal lists the values.
+  With `remove` and `confirm`: which dependency, when the two parts share more than one. The refusal lists the values.
 
 - **`--by <NAME>`**
 
-  With `add`, `remove`, `withdraw` and `approve`: who makes the change. The default is your git user name.
+  With `add`, `remove`, `confirm`, `withdraw` and `approve`: who makes the change. The default is your git user name.
 
 ## Examples
 
@@ -375,6 +396,64 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
   An approval made before reads changed until the list is approved again.
   ```
 
+- Confirm a dependency that only the model says. The model says that the details endpoint needs the create form first. Ana checked it:
+
+  ```console
+  codelead rebuild dependencies confirm clients.details:endpoint clients.create-post:screen --reason "the details page shows the client that the form made"
+  ```
+
+  ```output
+  Confirmed (change c4): GET /api/clients/details (clients.details:endpoint) needs page /clients/create
+    (clients.create-post:screen).
+  By Ana: the details page shows the client that the form made.
+  The model says: it works only after this page has run for the caller.
+  It is in docs/codelead/rebuild/dependencies.person.jsonl, and the tree marks it [model, confirmed by Ana].
+  It applies as before, and Look at these first no longer lists it.
+  ```
+
+  The tree then says who confirmed it. This is the end of `codelead rebuild dependencies --part clients.details:endpoint`:
+
+  ```output
+  The part clients.details:endpoint:
+  GET /api/clients/details (clients.details:endpoint) - planned
+    It needs:
+      the data access (data-access) - accepted
+        because it reads the database through this part [proven]
+      page /clients/create (clients.create-post:screen) - planned
+        because it works only after this page has run for the caller [model, confirmed by Ana]
+    What needs it:
+      page /clients/details (clients.details:screen) - planned
+        because its page calls this endpoint [proven]
+  …
+  ```
+
+- Try to confirm a dependency that the old application proves. Nothing is written, and the exit code is 1:
+
+  ```console
+  codelead rebuild dependencies confirm clients.details:screen clients.details:endpoint --reason "the page calls it"
+  ```
+
+  ```output
+  Refused: the old application proves that page /clients/details (clients.details:screen) needs GET
+    /api/clients/details (clients.details:endpoint): its page calls this endpoint.
+  There is nothing to confirm: confirm is for a dependency that only the model says.
+  Nothing was written.
+  ```
+
+- Take back the confirmation. The dependency still applies, and it asks for a look again:
+
+  ```console
+  codelead rebuild dependencies withdraw c4 --reason "the two pages are not linked after all"
+  ```
+
+  ```output
+  Withdrawn (change c5): change c4 no longer applies.
+  It was Ana's confirm: GET /api/clients/details (clients.details:endpoint) needs page /clients/create
+    (clients.create-post:screen).
+  By Ana: the two pages are not linked after all.
+  The dependency applies as before, and Look at these first lists it again.
+  ```
+
 - Approve the list. What is still open is said first:
 
   ```console
@@ -451,7 +530,7 @@ The examples come from CodeLead's tests. Their plan has 21 parts, in the shape o
 | File | What the command does with it |
 |---|---|
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest, to compute the plan as `codelead rebuild --plan` does, and `run.dependencies`. `unattended` writes `run.dependencies.approveUnattended`, and nothing else. |
-| `docs/codelead/rebuild/dependencies.person.jsonl` | Reads your changes. `add`, `remove` and `withdraw` each add one line. Nothing else writes it. |
+| `docs/codelead/rebuild/dependencies.person.jsonl` | Reads your changes. `add`, `remove`, `confirm` and `withdraw` each add one line. Nothing else writes it. |
 | `docs/codelead/rebuild/dependencies.approval.json` | Reads the approval. `approve` writes it, and so does a start of the build that you approved, or that the setting approved. |
 | `docs/codelead/rebuild/dependencies.json` | Written with the approval: the list as approved, for tools that read it. |
 
