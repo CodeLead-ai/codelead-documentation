@@ -34,7 +34,9 @@ date: 2026-11-20
 
 The first step of a plan often runs a scaffold command, such as an `npm create` command that makes the project's skeleton. CodeLead asks before it runs a scaffold and before it installs dependencies.
 
-When a step's validation fails, the step needs a repair. `/build-step --repair` asks for a patch that fixes it, then asks to run the validation again. `/build-step --show` shows where the build stands at any time.
+If a plain `dotnet test` run reports that every expected test in a changed C# file skipped, the step stays applied and unproven. Check the test setup and run `/build-step` again to validate the saved files without asking the model for a new patch. The validation notes show passed, skipped, failed and missing counts. A possible skip in the source alone gives a warning.
+
+When the build or a test fails, the step needs a repair. `/build-step --repair` asks for a patch that fixes it, then asks to run the validation again. `/build-step --show` shows where the build stands at any time.
 
 [`/create-app --auto`](create-app.md) runs `/build-step` for every step by itself and gives every recommended answer. It runs a failed scaffold command once more before it takes the recommended no. At a step with only a manual check, the step's gates decide, and the record says `manualValidation: "unconfirmed"`.
 
