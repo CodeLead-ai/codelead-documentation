@@ -192,7 +192,7 @@ See [The eight stages](../modernization/the-eight-stages.md) for what each one d
 | `gateSetAside` | object | Only while a gate entry that you set aside waits for the stage's next run: `entry` (its label), `reason` (your words), `at`. Gone when that run ends. See [Answers](#answers). |
 | `details` | object | Only when the stage's last run left something its card needs. `security`, on the Transform in place stage: the security findings whose fix changes who may do what, a row each, with your decisions and the choices left. See [A stage's card details](#a-stages-card-details). `rebuild`, on the Build and verify stage: its last run's progress when the run ended. See [A rebuild run's progress](#a-rebuild-runs-progress). `rebuildGround.lastRun`, when the check before Build and verify stopped an attempt after a run: the run its card speaks of, with `startedAt`, `endedAt`, `minutes`, `accepted`, `landed`, `words`, `summary` and its `stopped`. `afterRun`, when a step after the run failed: its `step` and `words`. |
 | `securityDecisions` | list | The Transform in place stage only, once you fixed or left open a single finding: what you decided for each one. Kept across the stage's runs. See [A stage's card details](#a-stages-card-details). |
-| `progress` | object | The Build and verify stage only, while its run goes on. Gone when the stage ends. See [A rebuild run's progress](#a-rebuild-runs-progress). |
+| `progress` | object | Only on the Build and verify stage, during the run and the final checks that follow it. Gone when the stage ends. See [A rebuild run's progress](#a-rebuild-runs-progress). |
 | `earlierRuns` | object | Only while the stage runs, when earlier runs left outputs or evidence: `outputs` and `evidence`, how many of each list, from its start, are earlier runs'. A run adds its own only when it ends, so while it runs, all of them are earlier runs'. Gone when the stage ends. |
 
 `coverage`, `skippedBy`, `skipReason`, `skippedAt`, `ways`, `interrupted`, `gateSetAside`, `details`, `securityDecisions`, `progress` and `earlierRuns` are written only when they apply, after `problem`. A file without them stays the same, byte for byte.
@@ -457,12 +457,13 @@ Example: a card with four findings, after a waiver, a fix and an open. A real ru
 
 ## A rebuild run's progress
 
-While **Build and verify** runs, its stage has `progress`. The program writes it from the run's own summary. It writes it when a part starts, at each step inside the part, and when a part's session ends. While a part is in work, the run also writes a sign of life on a timer, at least every 30 seconds. `at` changes at every write.
+While **Build and verify** runs, its stage has `progress`. The program writes it from the run's own summary. It writes it when a part starts, at each step inside the part, and when a part's session ends. The stage can still be `running` after the run ends. Read `progress.afterRun.words` to see why the run ended. Then read `progress.afterRun.phase` to see what the stage is doing now. `at` changes at every write.
 
 | Key | What it holds |
 |---|---|
 | `at` | When it was written. |
 | `run` | Which run the progress or the card is about: `startedAt`, `endedAt` once it ended, the `minutes` it worked, and `words`, such as `12-12 06:26Z to 20:24Z`. The stage's own `startedAt` and `finishedAt` are those of its last attempt. A later attempt that stops at its check keeps the last run's card, so the two can differ. Absent when an older CodeLead wrote it. |
+| `afterRun` | Present only while the stage finishes work after the run ends. `words` gives the run's own reason for stopping. `phase` is `walk` (walking the journeys), `parity` (comparing with the old application), `report` (writing the report) or `plan` (reading the updated plan). During `walk`, `journey` appears when the walk reports its position. `journey.at` counts from 1 and `journey.of` gives the total. Other phases omit `journey`. While `afterRun` is present, `working` and `asks` are absent and `needsYou` is `false`. |
 | `working` | The part in work: `part` (its id), `title`, `since`, and `step`: what the run does inside it now, and since when. See [The step inside a part](#the-step-inside-a-part). `titleWords` is the title as a person reads it, when it differs: a file's path in a title is said by the file's name, such as `the menu of the shell _Layout`. Absent between parts. |
 | `parts` | `total`: the parts with work left when the run started. `taken`: the parts that the run has tried; the part in work counts once one of its sessions has ended, so it is never counted as tried and not accepted while its first session runs. `accepted`: of those taken, the parts accepted. `parked`: the parts left for a person. `parkedEarlier`: how many of them an earlier run left so, and this run did not work on. `setAside`: of those taken, the parts that only the run can settle. Each is absent when there are none. These are this run's counts. The whole plan's are in `plan`. |
 | `parked` | Each part left for a person, with its `reason` and its `state` in one word (see [The states of a part](#the-states-of-a-part)). `from: "earlier-run"` marks a part that an earlier run left so. |
@@ -477,10 +478,10 @@ While **Build and verify** runs, its stage has `progress`. The program writes it
 | `limits` | How far the run is from its limits. See [The limits on the card](#the-limits-on-the-card). Absent when an earlier CodeLead wrote it. |
 | `plan` | The whole plan, first. See [The whole plan on the card](#the-whole-plan-on-the-card). Absent when an earlier CodeLead wrote it. |
 | `window` | When runs went on by themselves after your go-ahead: `runs`, and `partsTaken` and `accepted` over all of them. Absent for a single run. |
-| `alive` | The run's last sign of life: `at`, and `every`, how often one comes at most, in seconds (30). Each write is one. While a part is in work, the run writes one on a timer. When `at` is much older than `every`, the run gives no sign of life. Absent when an older CodeLead wrote it. |
+| `alive` | `at` gives the time of the last sign of life and `every` the interval in seconds (30). Each progress write is a sign of life. The run also writes one every 30 seconds while working on a part. During `afterRun`, the stage continues to write one every 30 seconds, even within a single long journey. When `at` is much older than `every`, the run gives no sign of life. Absent when an older CodeLead wrote it. |
 | `needsYou` | `false` when no ask for you is open: nothing is needed from you now. `true` when an ask in `asks` is for you. Absent when an older CodeLead wrote it. |
 | `standstills` | Each time the machine stood still while the run went on: `from`, `to`, `minutes` and `words`. The time is not counted in any minutes of the run. See [When the machine stands still](rebuild-run-summary.md#when-the-machine-stands-still). Absent when it never did. |
-| `stopping` | `true` after `codelead modernize stop`, while the run finishes its model call in flight and checks what it made. The stage stays `running` until the run has stopped and ended it. |
+| `stopping` | `true` after `codelead modernize stop`. If the run is still building a part, it finishes the model call in flight and checks what it made. During `afterRun`, Stop lets the final checks and report finish, then stops the program before any further stage starts. No further paid call starts. The stage stays `running` until that work finishes. |
 | `ladder` | The run's stronger model in words: `on`, `words`, `model`, and `off.why` when it is off for this run because it does not answer. Absent when an older CodeLead wrote it. |
 | `byRung` | The calls and cost of each model of the ladder: `rung`, `label` (`First model (with its repair rounds)`, `Stronger model`, `Intervention`), `calls`, `costUsd` when priced, `costWords` and `words`. The cost words are those of `byModel`: dollars when priced, `no charge` for a local model, `cost not reported` for another. A rung with no call says `not used`. Present when the ladder is on, or a model above the first was called. |
 
@@ -620,7 +621,7 @@ Example: the first part's session has ended, and one part is parked. A test's ru
 }
 ```
 
-When the stage ends, `progress` goes. Its last copy stays on the stage as `details.rebuild`, without `working`, `writtenWhen`, `alive`, `needsYou` and `stopping`. So the card can still show the parts, the parked ones, the cost and the report.
+When the stage ends, the program removes `progress`, including `progress.afterRun`. The stage keeps the run's summary in `details.rebuild`, including the parts, any asks, the cost and the report. It omits `afterRun`, `working`, `writtenWhen`, `alive`, `needsYou` and `stopping`. If an error prevents the stage from finishing after the run, `details.afterRun` can record the failed `step` and its `words` separately.
 
 ### The parts that wait on you
 
