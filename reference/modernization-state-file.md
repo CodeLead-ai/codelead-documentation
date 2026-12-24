@@ -130,6 +130,8 @@ The optional answers, here `security`, follow the five that the file always hold
 
 `codelead modernize status --json` prints the file as it is. One field is added: `"abandoned": true` on a `running` stage that no process runs (no live run lock is behind it, for example after a power loss). See [Statuses](#statuses). A `running` stage whose run may only be paused gets `quiet` instead, with `since` (its last heartbeat) and `words`. Nothing is certain yet: a start checks for one or two minutes first.
 
+When a run has stopped, the Build and verify stage in `codelead modernize status --json` can also have `automaticRechecks`. It lists part IDs from earlier Reopen questions that the next run can check for free because the walk rules changed. You can leave those questions alone. The list is absent when no part qualifies or CodeLead cannot read the plan. The saved questions stay in the state file.
+
 ## Top-level keys
 
 | Key | Type | What it holds |
