@@ -34,7 +34,13 @@ date: 2026-11-20
 
 The first step of a plan often runs a scaffold command, such as an `npm create` command that makes the project's skeleton. CodeLead asks before it runs a scaffold and before it installs dependencies.
 
-If a plain `dotnet test` run reports that every expected test in a changed C# file skipped, the step stays applied and unproven. Check the test setup and run `/build-step` again to validate the saved files without asking the model for a new patch. The validation notes show passed, skipped, failed and missing counts. A possible skip in the source alone gives a warning.
+If `dotnet test` reports a skip for a C# test this step added or changed, the step stays applied and unproven. A passing test in the same file cannot cover it. CodeLead compares against the first version it saw before the step, even after repairs. An uncertain match or a possible skip in the source gives a warning.
+
+Use the identifier printed beside the skipped test.
+
+- Correct the setup and run `/build-step` to check again for free.
+- Use `/build-step --allow-skip <id> <reason>` to allow this exact test version on this platform for this step. Run `/build-step` again. The result still counts as skipped and shows the reason. Recording the allowance is free.
+- Use `/build-step --repair-test <id>` to request a repair of this test. It can cost a model call.
 
 When the build or a test fails, the step needs a repair. `/build-step --repair` asks for a patch that fixes it, then asks to run the validation again. `/build-step --show` shows where the build stands at any time.
 
