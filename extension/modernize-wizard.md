@@ -3,7 +3,7 @@ title: The Modernize wizard
 description: The wizard page over the modernization program - its six steps, what each button runs, the answers it asks for, its problem card, and what it shows when something is refused.
 kind: concept
 area: extension
-date: 2026-12-21
+date: 2026-12-24
 ---
 
 # The Modernize wizard
@@ -122,6 +122,12 @@ While **Build and verify** runs, its card shows the run's progress, from the sta
 - a link to the run's live report.
 
 After **Stop**, the card says that the run is stopping. The run finishes the model call in flight and checks what it made, then ends. No further paid call starts, inside the part in work too: no repair round, no try on the stronger model, no turn of an intervention. The stage is shown stopped once the run has ended it. See [What a part stopped inside looks like](../cli/codelead-rebuild-run.md#what-a-part-stopped-inside-looks-like).
+
+**After the run has ended**, the stage still has work to do. It walks the journeys one last time, compares the rebuild with the old application, writes the report, and reads the plan again. This can take minutes. The card then reads `The run has ended.`, with the run's own reason, and says what the stage is doing now. For example: `Walking the journeys, 12 of 40`. The chip reads `final checks`, and no part is shown as in work.
+
+**Stop** in this phase lets the final checks and the report finish. Then it stops the program, before any further stage starts. No paid work can start during these checks. A click on an older view of the page starts nothing: the page says `The rebuild run has ended. Wait for the final checks to finish.` See [`afterRun` in the state file](../reference/modernization-state-file.md#a-rebuild-runs-progress).
+
+![The step Rebuild while the stage makes its final checks. The chip of Build and verify reads final checks. A card says The run has ended. Five parts in a row were not built. Under it: Walking the journeys, 12 of 40, updated just now. A Stop button follows, with the words Stop lets the final checks and report finish, then stops the program. No paid work can start during these checks. Below, the plan's bar shows 9 of 69 parts accepted in all.](../media/extension/modernize-wizard-final-checks.png)
 
 #### Build and verify's limits
 
