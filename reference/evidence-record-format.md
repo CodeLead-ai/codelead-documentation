@@ -232,6 +232,7 @@ Each repair round of `repair_rounds`:
 
 | Field | On | What it holds |
 |---|---|---|
+| `ordinal` | only in a rebuild | A whole number that gives the order in which CodeLead wrote the record. Evidence records and walk reports share one sequence in the rebuild folder. Older records have no `ordinal`. When both entries have one, the plan compares their numbers. Otherwise it compares their dates. |
 | `rebuild_part` | an implement of a rebuild part | `id`, the part's id, `composer`, the CodeLead build that composed it, and `model_reading`, the reading of the System Model that its request was composed from. |
 | `ladder` | every record of a session that the model ladder runs | `rung` (`compose`, `repair` or `intervene`), `provider`, `model`, `effort`, and `stops_after` on a reopen. |
 | `judged_again` | `judge-again` | `of`, the landing; `reason`, a person's words, or the run's own when it judged again by itself; `walker`; `target` (`plan`); `stepsChanged`; `note`; `against`; `cause`: `steps-changed` when an accepted landing was judged again because its own steps changed since its walk; `tests-changed` when another part's revision changed its tests in a file both built; and `waited-on` when the run judged a landing again because nothing else was ready and other parts waited on it. |

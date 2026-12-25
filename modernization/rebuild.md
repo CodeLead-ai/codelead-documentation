@@ -1189,6 +1189,7 @@ What happens then:
 - **What the check of accepted parts reads**: the plan, the evidence records and git, with no model call. It reads tests written in C# (xUnit, NUnit and MSTest) and in TypeScript or JavaScript (`it` and `test`). A changed test file in another language is a warning. The check never runs outside a rebuild.
 - **The report**: `codelead rebuild-report` writes `.codelead/rebuild-report.html`, which the wizard shows.
 - **Evidence**: `rebuild init` writes one record, `rebuild-init`. Each part's session writes its own.
+- CodeLead uses a **local counter** in `.codelead/rebuild-order` to number [evidence records](../reference/evidence-record-format.md#the-fields-of-a-rebuild) and walk reports in the order it writes them. The plan can tell which of two numbered entries came later even if the clock went back. CodeLead keeps the counter out of commits.
 
 ## What it is not
 
