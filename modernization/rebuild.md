@@ -481,15 +481,16 @@ A catch that checks the answer's status, and shows or rethrows what it does not 
 
 ### When a part's steps change
 
-A part stays accepted only while the walk that accepted it judged its own steps as the journeys write them now. A later stored walk of the tree, in which those steps pass, counts too. The steps can change in two ways:
+A part stays accepted only while the walk that accepted it judged its own steps as the journeys write them now. A later stored walk of the tree, in which those steps pass, counts too. Three things can trigger a new check.
 
 - The journeys change. For example, `codelead rebuild journeys --refresh` brings in journeys that begin with a sign-in.
 - The plan gives the part new steps. For example, the sign-in's screen now owns the typed sign-in of every journey.
+- The proof changes how a step is judged. For example, a new proof can show that the old application disables a button. The plan shows the previous and current answers when both are available. It distinguishes an acceptance that kept no answers from one missing an answer for a particular step. It also flags edited steps.
 
-Then the part is **accepted before, its steps changed since: to be judged again**. The plan warns with `steps-changed`. The parts that need it wait. The run judges the part again by itself first, with no model call:
+The plan marks the part for a free check with `steps-changed`. The parts that need it wait. The run judges the part again before spending on it.
 
 - When its own steps pass, it stays accepted.
-- When they fail, the judgement offers no repair round. The plan plans the part again: `accepted (ev-<ID>) by a walk of its earlier steps; its own step now, <STEP>, fails in the walk of <TIME>: revise it`.
+- When they fail, the plan calls for a revision at the part that owns the step. The judgement offers no repair round. For a proof recheck, the plan shows the recorded answer and the walk's explanation of the failure.
 
 The next composition revises in place what the part built, as for a [reopened part](#reopen-a-part). Its request says why, and quotes the walk's words for the failing steps. The check of accepted parts protects what the part built until its revision lands.
 
