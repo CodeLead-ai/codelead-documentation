@@ -216,10 +216,10 @@ A run has three limits: parts, time and paid calls. You set them on the page, be
 
 - **The run reads them before each part.** A change made while it runs counts from its next part. The part in work keeps the limits it started with. The run says the change in one line: `The limits changed: parts 12 → all, cost $20 → $25. They count from this part.`
 - **Free work only** lets CodeLead judge a part again and finish saved checks such as a build, tests or a walk. It can also use a model the settings identify as local. It skips a paid step to look for free work farther down the queue. If it cannot tell whether a provider is local, the call waits.
-- **Paid calls** count even when the provider reports a cost for an empty answer. If a paid call reports no cost and a cost limit is set, the run stops after that part and asks you.
+- **Paid calls** count even when the provider reports a cost for an empty answer. A paid call with no known cost can still incur a charge. CodeLead warns before the run about models with no price. For a provider that reports its own costs, it warns if the last run had a paid call without a cost. With a positive cost limit, the run stops after the first such part and asks you. Choose a model CodeLead can price, or run with no cost limit.
 - **Time and paid calls count from your go-ahead.** A run that goes on by itself keeps counting them. The parts count each run's own.
-- **The cost limit holds inside a part too.** Before each paid step of a part, the run looks at what its cost limit leaves. A paid step is a repair round, the stronger model's try, or a turn of an intervention. When nothing is left, the step does not start. The model call in flight always finishes, because it is paid for already.
-- **An intervention starts only when the run can pay for all of it.** Its own limit is `run.models.intervene.maxCostUsd`, $5 by default. When the run has less than that left, the intervention does not start. A cut intervention would be lost work: its files are put back, and the next run pays for it again.
+- **The run checks counted costs inside a part too.** It checks the remaining amount before each paid step. A paid step is a repair round, the stronger model's try, or a turn of an intervention. When nothing is left, the step does not start. The model call in flight always finishes, because it is paid for already.
+- **An intervention needs its allowance left in the run.** Its own limit is `run.models.intervene.maxCostUsd`, $5 by default. When the run has less than that left, the intervention does not start. A cut intervention would be lost work: its files are put back, and the next run pays for it again.
 - **The time limit works the same way.** Once it is reached, no repair round and no turn of an intervention starts. An intervention starts only when the run has its own minutes left: `run.models.intervene.maxMinutes`, 60 by default.
 
 To run only the free checks and local work from the start, use `0`. Use `none` to remove the cost limit.
@@ -242,12 +242,12 @@ For example, the limit is $5, and the paid calls reached $1.74 when the menu nee
 
 <!-- described, not captured -->
 ```output
-… shell:menu: parked (0.2 min); the intervention was not started: the run's cost limit of $5 leaves $3.26, and an intervention may cost up to $5 (run.models.intervene.maxCostUsd). Start a run with a higher limit, or lower that bound. Nothing is counted against the part, and its intervention is still to come.
+… shell:menu: parked (0.2 min); the intervention was not started: the run's cost limit of $5 leaves $3.26, and the intervention needs an allowance of $5 (run.models.intervene.maxCostUsd). Start a run with a higher limit, or lower that bound. Nothing is counted against the part, and its intervention is still to come.
 ```
 
 - **Nothing is counted against the part.** It is not set aside, and no ask is written for you. The run goes on with the other parts.
 - **The way out.** Start a run with a higher limit, and the menu's intervention runs first. Or lower `run.models.intervene.maxCostUsd`, so that the intervention fits in what is left.
-- **With enough left, it starts.** With $5 left, the intervention starts, and its own $5 bounds it, as before.
+- **With enough left, it starts.** With $5 left, the intervention starts. Its $5 limit applies to known costs. When the model has no price, only the turn and time limits bound the intervention.
 
 Three more guards stop a run of a day or more:
 
@@ -394,7 +394,7 @@ The run ends at the queue's end, at `--until`, or at the parts or time limit. It
 
 - **The parts limit and `--until`** let the part that is running finish.
 - **Stop, Ctrl+C and the time limit** let the call in flight finish and the run check its work.
-- **The cost limit** stops further paid calls, including retries and turns on a stronger model. [Free work continues](#the-limits).
+- **The cost limit**, once reached by counted costs, stops further paid calls, including retries and turns on a stronger model. [Free work continues](#the-limits).
 
 It also ends when it finds that another run took its lock while it was silent, for example paused or stopped. It ends the same way when its lock file is gone after it was silent for more than 75 seconds. The reason is `lock-lost`, and nothing more is written. See [When a run finds its lock was taken](../concepts/unattended-runs.md#when-a-run-finds-its-lock-was-taken).
 
@@ -487,7 +487,7 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 
 - **`--max-cost-usd <X|none>`**
 
-  Set the most the run may spend in dollars. Use `0` for [free work only](#the-limits) or `none` for no cost limit. Omit this option to use the rebuild's settings.
+  Set the limit on costs CodeLead can count, in dollars. Use `0` for [free work only](#the-limits) or `none` for no cost limit. Omit this option to use the rebuild's settings.
 
 - **`--max-minutes <M|none>`**
 

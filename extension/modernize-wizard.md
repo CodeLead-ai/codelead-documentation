@@ -341,7 +341,7 @@ The button **Use the old application's model settings** runs `codelead modernize
 
 ### The stronger model
 
-Sometimes the first model cannot finish a part. The part parks after its tries, or its walk does not accept it after its repair rounds. A stronger model then takes it over by itself: 2 more tries, then one longer try with tools, at most $5. Only then is the part left for you. Without a stronger model, such a part waits for you, and so does every part that needs it.
+Sometimes the first model cannot finish a part. The part parks after its tries, or its walk does not accept it after its repair rounds. A stronger model then takes it over by itself: 2 more tries, then one longer try with tools. By default that try has a $5 limit on costs CodeLead can count. When the model has no price, only the turn and time limits bound that try. Only then is the part left for you. Without a stronger model, such a part waits for you, and so does every part that needs it.
 
 When the rebuild is set up, the program asks you once, on the page:
 
@@ -351,12 +351,12 @@ A rebuild made by an earlier CodeLead with no stronger model gets the same quest
 
 | Answer | Does | Leaves | You lose |
 |---|---|---|---|
-| **Use** the old application's repair model (recommended) | Sets the old application's repair model as the rebuild's stronger model. | The first model and the rest of the rebuild's settings. | Paid calls for those parts, within the run's cost limit. A local model costs only its time. |
+| **Use** the old application's repair model (recommended) | Sets the old application's repair model as the rebuild's stronger model. | The first model and the rest of the rebuild's settings. | Paid calls for those parts. Only known costs count toward the limit. A local model costs only its time. |
 | **Another model…** | You choose a provider of the rebuild's settings and one of its models. CodeLead checks that the model answers. | The first model and the rest of the rebuild's settings. | Paid calls for those parts, when the model is a remote one. |
 | **No stronger model** | The run uses the first model only. CodeLead does not ask again. | The rebuild's settings as they are. | A part that the first model cannot finish waits for you, and so does every part that needs it. |
 
 - **The default** is the repair model of the old application's settings. Its button names the provider and the model, so taking it is one click. When the old application has no repair model, nothing is recommended, and the card says why. When its repair model has the same name as the first model, on any provider, nothing is recommended either. Its button then says `(the same model as the first)`.
-- **A paid model** is said so. The card names the run's cost limit. Once paid calls reach it, only free work continues.
+- **A paid model** is said so. The card names the run's cost limit. Once counted costs reach it, only free work continues. If CodeLead has no price for a model, the run warns you before Start. With a positive cost limit, the run stops after the first part with a paid call whose cost is unknown. Choose a model CodeLead can price, or run with no cost limit.
 - **Never a key.** **Another model…** offers the providers that the settings already hold, with their key's state. When a key is not set, the card links to the Settings page. CodeLead then copies the key into the rebuild's git-ignored `.env`. No value is shown.
 - **The models to choose from.** Before the question, and before Build and verify's start question, CodeLead asks each provider for its list of models. It asks only a provider that needs no key, or whose key is set, and waits at most 15 seconds for each. The field then offers those models. When a provider gives no list, its line says so.
 - **With nobody to ask**, an unattended program takes the old application's repair model only on two conditions. First, the rebuild already calls it for its repair rounds, or it is local. Second, a cost limit is set, or it is local. Otherwise the rebuild has no stronger model, and one line says why. The stage is never held by it.

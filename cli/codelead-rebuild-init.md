@@ -76,14 +76,16 @@ A yes to a remote model is your decision, and CodeLead never gives it. The rebui
 
 ### The stronger model
 
-Sometimes the first model cannot finish a part: the part parks after its tries, or its walk does not accept it after its repair rounds. A **stronger model** then takes the part over by itself. It gets 2 more tries, then one longer try with tools (an intervention, at most $5). Only then is the part left for you.
+Sometimes the first model cannot finish a part: the part parks after its tries, or its walk does not accept it after its repair rounds. A **stronger model** then takes the part over by itself. It gets 2 more tries, then one longer try with tools (an intervention, by default limited to $5 in counted costs). Only then is the part left for you.
 
-By default, `init` sets the old application's repair model as the rebuild's stronger model. It writes it into the run profile as `run.models`. The line says it:
+By default, `init` sets the old application's repair model as the rebuild's stronger model. It writes it into the run profile as `run.models`. For a model with a known price, the line reads as follows.
 
 <!-- described, not captured -->
 ```output
 Stronger model: remote-provider big-model, the old application's repair model: it takes over a part the first model cannot finish (2 tries, then one intervention of at most $5), then a person.
 ```
+
+If CodeLead has no price for your choice, it tells you at setup. Only time and turns limit that intervention. A provider that reports costs can count toward the limit only when it supplies the cost of each call. With a positive cost limit, the run stops after the first part with an unpriced paid call. Choose a model CodeLead can price, or run with no cost limit.
 
 `--stronger-model` chooses another answer:
 

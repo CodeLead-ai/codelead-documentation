@@ -692,6 +692,10 @@ It stays across the stage's runs. A file without it keeps its bytes.
 | `source` | The old application's repair model, when it has one: `provider`, `model`, `where`, `address`, `words`, and `repairRoleAlready` (the rebuild already calls it for its repair rounds). `same: true` when it has the first model's name, on any provider. |
 | `recommended`, `why` | `source` when the old application has a repair model that is not the first model itself, else `null`. |
 | `words` | One line, such as `Stronger model: remote-provider big-model (the old application's repair model)`. |
+| `priceWarnings` | Warnings for active models with no price or roles that cannot be resolved. Each warning names the affected roles or rungs. An empty list means the check found none. Older views can omit this field. |
+| `unresolved` | True when a role or rung cannot be resolved. The warning identifies the problem. Only resolved paid models appear in `cost.paidModels`. |
+| `source.priceRisk`, `intervention.priceRisk` | `unpriced` when no price is available, or `reported` when the provider must supply the cost. Absent for local or priced models and in older views. An unpriced intervention has time and turn limits only. |
+| `candidates[].pricing` | The provider's `kind` is `local`, `reported` or `table`. For a table, `models` holds base names and `decisions` gives the `id` and `priced` flag for each listed model. Check a typed id with [models --pricing --model](../cli/codelead-models.md). |
 | `tries`, `intervention` | The tries a part gets on it (2), and the intervention after them: `maxCostUsd`, `maxTurns`, `maxMinutes` and `words`. |
 | `paid` | `true` when the model is a remote one. |
 | `implications` | For `source`, `model` and `none`: `does`, `leaves`, `loses`. An answer of the limits alone says them again with the new cost limit, and leaves the rest as it was. |
@@ -710,7 +714,7 @@ The recommended values come from the plan and the pace:
 
 - **Parts:** always `all`. The time and the cost limits are the guards.
 - **Hours:** the estimate and half again, from 1 to 168. While the pace is unknown, `recommended` is `null`.
-- **Cost:** the estimate and half again, plus the intervention allowance for parts waiting for the stronger model, counted by the whole plan’s `stronger` group. Parts waiting on the person add nothing. Without a ladder or with no parts in that group, there is no allowance. Round up to the next $5, at least $5. While the pace is unknown, `recommended` is `null`.
+- **Cost:** the estimate and half again. Add the intervention allowance for each part in the whole plan’s `stronger` group when intervention costs can be counted. Parts waiting on the person add nothing. Without a ladder or with no parts in that group, there is no allowance. Round up to the next $5, at least $5. While the pace is unknown, `recommended` is `null`.
 
 An unknown pace leaves your entered limits intact. New rebuilds still start with the defaults of 8 hours and $20.
 

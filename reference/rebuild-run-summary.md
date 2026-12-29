@@ -289,7 +289,9 @@ The outcomes of a part:
 
 ### Ladder words
 
-`settings.ladder` is the line after `Ladder:`. It has three forms:
+`settings.ladder` is the line after `Ladder:`. The example below assumes a priced intervention. If CodeLead has no price for the intervention model, the line gives only the time and turn limits. For a provider that reports costs, the dollar amount applies to reported costs only. Missing costs can leave actual charges higher than the total shown.
+
+The line has three forms:
 
 - **On**: `on. First model: lab-server coder-model; its repair rounds on remote-provider big-model. Stronger model: remote-provider big-model (the old application's repair model): 2 tries for a part the first model cannot finish, then one intervention on it (effort high; at most 40 turns, $5, 60 minutes), then a person`.
 - **Off**: `off: no stronger model. A part the first model cannot finish is left for a person, and so is every part that needs it`.

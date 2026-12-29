@@ -19,7 +19,7 @@ date: 2026-11-20
 ## Synopsis
 
 ```console
-codelead models [--provider <PROVIDER>]
+codelead models [--provider <PROVIDER>] [--pricing [--model <ID>...]]
 codelead models -h|--help
 ```
 
@@ -42,6 +42,16 @@ When the provider is Anthropic and its key is not set, CodeLead cannot ask the A
 - **`--provider <PROVIDER>`**
 
   The provider to list models from: a name under `providers` in `.codelead/config.json`, such as `lmstudio`, `openrouter` or `anthropic`. The default is the default role's provider.
+
+- **`--pricing`**
+
+  Show how CodeLead counts costs for this provider, without contacting it. The JSON field `kind` reads `local` for free calls or `reported` when the provider must report the cost. When it reads `table`, the `models` list contains the base names in the price table. A dated name or an alias can have a price even when it is absent from that list.
+
+- **`--pricing --model <ID>...`**
+
+  Pass one or more exact ids, including any name typed in a picker. For example, `codelead models --provider anthropic --pricing --model claude-opus-4-5-20251101` returns `kind` set to `table` and a `decisions` entry with that `id` and `priced` set to `true`. Use these answers for listed models too. CodeLead checks each name with the same rule it uses to count calls. For `local` and `reported`, the provider's policy applies to every id.
+
+  A paid call with no known cost can still incur a charge. CodeLead cannot count that charge against the run or intervention limit. With a cost limit, Build and verify stops after the first part that makes such a call. Free work only stops before any paid call.
 
 ## Examples
 
