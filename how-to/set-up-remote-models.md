@@ -101,6 +101,7 @@ CodeLead records the tokens of every call. It also records the cost, when it is 
 
 - OpenRouter reports the cost of each call. CodeLead keeps it as the provider reported it.
 - The Anthropic API reports no cost. CodeLead prices the tokens from its own price table, and marks the cost `computed`. For a model that is not in the table, it says once `No Anthropic price for model …`, and records the calls without a cost.
+- The table holds the models of Anthropic's price page, as read on the date that the message names. A name with a snapshot date after it, such as `claude-opus-4-5-20251101`, takes the price of its model. A newer model that the table does not hold yet has no price, even when its name begins like an older one. Under a cost limit, a rebuild run stops after the first part that calls such a model, because it cannot count the calls. Choose a model that the table holds, or run without a cost limit.
 
 You find the cost in three places:
 
