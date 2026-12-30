@@ -29,6 +29,59 @@ The second stage, **Record the journeys**, is a person's work. Someone who knows
 
 `continue` counts the recordings that were drafted into journeys. It also continues with zero recordings. The rebuild then has only the journeys that the model drafted from the code.
 
+### A recording that is not drafted
+
+The rebuild reads a recording only through its **draft**: the file `journeys.json` beside `recording.json`. [`codelead analyst draft`](../analyst/reference/analyst-draft.md) writes it. It calls no model.
+
+When a recording has no draft, `continue` does not pass it by. It names the recording and asks one question. For example, with three recordings and one draft:
+
+<!-- described, not captured -->
+```output
+  The rebuild reads a recording only through its draft, the journeys.json beside it. It will not read these:
+  Not drafted: analyst-recordings/2026-11-20T09-30-00Z
+  Not drafted: analyst-recordings/2026-11-20T10-15-00Z
+2 of 3 recordings are not drafted. What should Continue do?
+  1. Draft them now and continue (recommended)
+     …
+  2. Continue without them
+     …
+  3. Do not continue
+     …
+[1-3]
+```
+
+- **Draft them now and continue**: CodeLead writes the drafts, then runs the next stages. When a draft fails, CodeLead says which recording and why, and does not continue. The other drafts stay.
+- **Continue without them**: the next stages run. The rebuild does not read these recordings.
+- **Do not continue**: no stage runs. The step waits. Its card names these recordings, with the time when `continue` read the folder.
+
+A long list is cut: ten recordings are named, then a line such as `And 5 more in the folder analyst-recordings.` The step's card names them all.
+
+A draft can also be there, and the walk's check refuses it. The question then says `Draft refused:` with the reason. CodeLead does not draft that recording again, because the result would be the same. Correct the draft until [`codelead analyst check`](../analyst/reference/analyst-check.md) finds no problem.
+
+When nobody can answer, `continue` does not choose for you. This is so in unattended mode, and in a run with no terminal and no `--answers channel`. The step waits. It prints the recordings and the two answers that it takes. Give one, then continue:
+
+```console
+codelead modernize answer undraftedRecordings=draft
+codelead modernize continue
+```
+
+`undraftedRecordings=leave-out` goes on without them. The next `continue` takes the answer once.
+
+The answer is only for the recordings that the step's card names together with the two answers. `continue` writes that card when it stops. In unattended mode, a step that you open again also writes it, when recordings are not read. Without such a card, the answer is refused, and CodeLead says to run `continue`. When the recordings in the folder change after your answer, the answer is not used. `continue` says so, and asks again or waits again.
+
+### When the step is done already
+
+A second `continue` does not ask again. The program goes on. When you made a recording since, and it is not drafted, one line names it. What you can do depends on the rebuild:
+
+- **The rebuild is not made yet**: open the step again, then continue. `continue` asks about the recording.
+
+  ```console
+  codelead modernize run recordings
+  codelead modernize continue
+  ```
+
+- **The rebuild is made already**: it took its journeys when it was made. It does not read a later recording, even once you draft it. `continue` says so. You can still open the step again and draft the recording: a rebuild that you make later reads it. The question and the card say this too.
+
 > [!NOTE]
 > **New to this?** A recording is better evidence than code: it shows what a real person does in the application. The more journeys you record, the more the walk of the new application can check.
 
@@ -101,13 +154,13 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 | Code | Meaning |
 |---|---|
-| `0` | The run ended at a stage that waits for you, or every stage is done. |
+| `0` | The run ended at a stage that waits for you, or every stage is done. Also when a recording is not drafted and the program did not go on. |
 | `1` | A stage failed. |
 | `2` | The command was refused: a folder without the Pro plan, another process runs a program here, or the state file cannot be read. |
 
 ## Files
 
-`continue` reads and writes `.codelead/modernization.json`. It reads the Analyst's recordings. Each stage that runs writes its own files. See [`codelead modernize`](codelead-modernize.md#files).
+`continue` reads and writes `.codelead/modernization.json`. It reads the Analyst's recordings. When you choose to draft, it writes `journeys.json` and `journeys.md` beside each recording that has no draft. Each stage that runs writes its own files. See [`codelead modernize`](codelead-modernize.md#files).
 
 ## See also
 

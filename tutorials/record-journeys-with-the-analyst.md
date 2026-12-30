@@ -267,7 +267,7 @@ When the product exists already, step `s02` fails: the store refuses the SKU, as
 
 1. Stop IIS Express: press **Q** in its terminal.
 2. Delete the product `Desk lamp` in the store, or restore your copy of the database.
-3. Keep `analyst-recordings/` when you will modernize the store. The program's Observe stage counts each recording that holds a `journeys.json`. Otherwise, delete the folder.
+3. Keep `analyst-recordings/` when you will modernize the store. The program's Observe stage counts each recording that is drafted, and names each one that is not. Otherwise, delete the folder.
 
 ## Next steps
 

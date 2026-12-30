@@ -253,6 +253,17 @@ The problem of the Observe stage, which waits for your recordings:
 }
 ```
 
+This problem is written when the step opens, and again when `continue` does not go on. When a recording is not drafted, the reason then ends with the recordings and the time. For example: `When Continue last ran (2026-11-20 10:20 UTC): 2 recordings, 1 drafted. Not drafted, so the rebuild does not read it: analyst-recordings/2026-11-20T09-30-00Z.` The fix says how to draft it.
+
+While this stage waits, `codelead modernize status` reads the folder again. With `--json`, the stage whose `id` is `recordings` in `stages` then has these two keys as the folder is now, not as the file holds them:
+
+| Key | What it says |
+|---|---|
+| `problem` | The same problem. The recordings follow `In the folder now:` in the reason. When every recording is drafted, no recording is named. |
+| `summary` | The step's one line, with the same counts. It is there only when the file has it. |
+
+`status` does not write the file.
+
 ### Installed capabilities
 
 `codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile"]`. These describe the installed program, not the version that wrote the state file. A folder with no program gives the same object, beside `"started": false` and `words`, with exit code 1. A missing features list means none of these capabilities is advertised.
@@ -753,6 +764,7 @@ When a limit stops a run, the stage waits with a card that names the limit. See 
 | `rebuildStronger` | setting | `source`, `none` or `<provider>:<model>` | Build and verify's stronger model. Before the rebuild exists, it is kept here, and Initialize the rebuild writes it. After that, it goes into the rebuild's settings and is not kept, except `none`: kept so that CodeLead does not ask again. See [The stronger model](../extension/modernize-wizard.md#the-stronger-model). |
 | `rebuildApproveUnattended` | setting | `on` or `off` | Whether a run that nobody attends approves the rebuild's dependency list by itself. Before the rebuild exists, it is kept here, and Initialize the rebuild writes it. After that, it goes into the rebuild's manifest (`run.dependencies.approveUnattended`) and is not kept. |
 | `rebuildDependencies` | stored, taken once | `approve:<hash>` | A person's approval of the dependency list that Build and verify's card showed, named by its hash. The next start of Build and verify takes it, and removes it. A list that changed since is asked again. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). |
+| `undraftedRecordings` | stored, taken once | `draft` or `leave-out` | What the next `codelead modernize continue` does with the recordings that the rebuild does not read: draft them, or go on without them. Kept with a short code of those recordings, for example `draft:3f0c9a1b2d4e`: the answer is not used for other recordings. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
 | `rebuildChanges` | act | `commit` or `leave` | The answer to the rebuild run's ask of kind `changes`. It is written for the run, which takes it at its next part (or for the next run, before its first part). The answer keeps the files that the ask showed: `commit` commits only those. The ask leaves the card at once. |

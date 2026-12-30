@@ -282,7 +282,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 ## Files
 
-`status` reads `.codelead/modernization.json` and, when a stage is `running`, `.codelead/run.lock`. It reads `.codelead/question.json` when a run waits on a question. It writes nothing.
+`status` reads `.codelead/modernization.json` and, when a stage is `running`, `.codelead/run.lock`. It reads `.codelead/question.json` when a run waits on a question. While the recordings wait, it reads `analyst-recordings/`. It writes nothing.
 
 ## See also
 

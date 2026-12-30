@@ -72,7 +72,15 @@ The program waits for you here. The step shows the program's own instructions, f
 
 1. In the [Analyst view](analyst-view.md), select **+**, **Record a journey**, and walk through the application. With a run profile, `codelead analyst record --base <address>` starts the application first and stops it after.
 2. The recordings appear in the step's list as you make them. A click opens the recording page.
-3. When the journeys that you need are recorded, select **Continue**. It runs `codelead modernize continue`.
+3. Draft each recording: in the Analyst view, right-click the recording's row and select **Draft from a recording**. With an extension before 0.7.47, open the row and right-click its `recording.json`. The rebuild reads only drafted recordings. A draft calls no model.
+4. When the journeys that you need are recorded, select **Continue**. It runs `codelead modernize continue`.
+
+When a recording is not drafted, **Continue** asks one question before it goes on. For example: `2 of 3 recordings are not drafted. What should Continue do?` The answers are **Draft them now and continue** (recommended), **Continue without them** and **Do not continue**. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted).
+
+What the step shows depends on the version of the extension:
+
+- **0.7.47 or later**: the step names the recordings that are not drafted, as the folder is now. The question of **Continue** is inside the step. When the step is done, it says how many recordings the rebuild reads, and names each one that it does not read.
+- **Earlier**: the question is at the top of the page. After **Do not continue**, the step names the recordings as they were when Continue last ran, with that time. The list does not change when you draft one. Select **Continue** again, and CodeLead reads the folder again.
 
 See [Record a journey](../analyst/record-a-journey.md).
 

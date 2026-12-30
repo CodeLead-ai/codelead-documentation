@@ -125,7 +125,7 @@ The draft reads a person's recording and an Explorer's recording in the same way
 |---|---|
 | `0` | The draft was written, and the walk can read it. |
 | `1` | The draft was written, and the check found problems. Fix them as `journeys.md` says. Also an option that the command does not know, and a folder without the pro plan. |
-| `2` | Nothing was written: the recording cannot be read, is not JSON, or is not a `codelead.recording/1` recording. |
+| `2` | Nothing was written: the recording cannot be read, is not JSON, is not a `codelead.recording/1` recording, or holds no step. |
 
 ## Files
 

@@ -364,7 +364,7 @@ Observed: `explore-clerk/recording.json:s06`; the screen `screen:/Products/Creat
 | The file that `CODELEAD_WALK_CREDENTIALS` names | `explore`, `replay` | The passwords of given accounts, by account, when a role's variable is not set. It must be outside the folder where the command runs. |
 | The licence of the folder | `codelead analyst`, before every subcommand | The pro plan. See [Licence and plans](../concepts/licence-and-plans.md). |
 
-The Analyst writes no evidence record and nothing under `.codelead/`. The modernization program reads its files: the Observe stage counts each `analyst-recordings/<TIME>/journeys.json`, and [`codelead rebuild init`](../cli/codelead-rebuild-init.md) reads those files and each exploration's `stories.json`.
+The Analyst writes no evidence record and nothing under `.codelead/`. The modernization program reads its files: the Observe stage counts each `analyst-recordings/<TIME>/journeys.json` that the walk's check accepts, and names each recording that has none. Also, [`codelead rebuild init`](../cli/codelead-rebuild-init.md) reads those files and each exploration's `stories.json`.
 
 ## See also
 

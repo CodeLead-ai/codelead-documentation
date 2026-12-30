@@ -122,7 +122,7 @@ The manifest's `run` block is the **run profile**. It says how CodeLead starts t
 
 A **journey** is a path that a person takes through the application, step by step, with what each step must show. CodeLead merges the rebuild's journeys, `docs/codelead/rebuild/journeys.json`, from three sources:
 
-1. **The Analyst's recordings**, from the Observe stage. A recording counts when its `journeys.json` passes the walk's check as a whole.
+1. **The Analyst's recordings**, from the Observe stage. A recording counts when its `journeys.json` passes the walk's check as a whole. A recording with no `journeys.json` is not read: [`codelead modernize continue`](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted) names it and asks you.
 2. **The System Model's draft**, `journeys.draft.json`.
 3. **The Explorer's stories**, from the Read stage: one journey for each screen that it reached.
 
