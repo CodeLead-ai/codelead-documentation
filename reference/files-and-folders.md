@@ -13,7 +13,7 @@ date: 2026-11-24
 CodeLead keeps everything it knows about a project in plain files inside the project: settings, [evidence records](../concepts/evidence-records.md), session logs, documents and reports. This page lists each file, the command that writes it, its schema when it has one, and whether it belongs in git. The examples come from a folder of the Basic Store sample.
 
 > [!NOTE]
-> **New to this?** "In git: yes" means that you commit the file, so that your team and your reviewers see it. "In git: no" means that the file belongs to one machine or one run. "No, ignored" means that CodeLead adds the file to a `.gitignore` itself. For a file marked only "No", add it to your own `.gitignore`.
+> **New to this?** "Yes" means the file belongs in git so your team and reviewers can see it. "With a landing" means CodeLead includes changes automatically. "Commit yourself" means you decide when to commit the file. "In git: no" means that the file belongs to one machine or one run. "No, ignored" means that CodeLead adds the file to a `.gitignore` itself. For a file marked only "No", add it to your own `.gitignore`.
 
 ## After codelead init
 
@@ -155,16 +155,28 @@ These are the project's documents. CodeLead writes them so that people read them
 
 ### The rebuild
 
-[`codelead rebuild init`](../cli/codelead-rebuild-init.md) makes a new repository. Beside the template's files, it writes:
+[`codelead rebuild init`](../cli/codelead-rebuild-init.md) makes a new repository. The table includes files written at setup and during later runs.
+
+**In git** tells you what belongs in the repository. A landing automatically includes changed copies of the catalog, pinned items, project log, repository map, knowledge base and generated conventions profile. It also includes new evidence records, even when staged, and records CodeLead finished writing after a checkpoint, even in an earlier run in this folder. If you edit a committed record, your edit stays out. Board cards and the files marked **commit yourself** stay under your control.
 
 | Path | Schema | In git | What it holds |
 |---|---|---|---|
-| `docs/codelead/rebuild/rebuild.json` | `codelead.rebuild/1` | Yes | The manifest and its run profile. See [Rebuild manifest](rebuild-manifest.md). |
-| `docs/codelead/rebuild/journeys.json` | `codelead.journeys/1` | Yes | The merged journeys. See [Journeys format](journeys-format.md). |
-| `docs/codelead/rebuild/rebuild-plan.json`, `.md` | `codelead.rebuild-plan/1` | Yes | The plan, its parts and its lanes. |
-| `docs/codelead/rebuild/layout-proposal.json` | `codelead.layout-proposal/1` | Yes | The split of the C# controllers that the model proposed. |
+| `docs/codelead/rebuild/rebuild.json` | `codelead.rebuild/1` | Yes, commit yourself | The manifest and its run profile. See [Rebuild manifest](rebuild-manifest.md). |
+| `docs/codelead/rebuild/journeys.json` | `codelead.journeys/1` | Yes, commit yourself | The merged journeys. See [Journeys format](journeys-format.md). |
+| `docs/codelead/rebuild/rebuild-plan.json`, `.md` | `codelead.rebuild-plan/1` | Yes, with a landing | The plan, its parts, lane claims and heartbeats. |
+| `docs/codelead/rebuild/journeys-proof.json` | `codelead.journeys-proof/1` | Yes, with a landing | What the old application did at each step. |
+| `docs/codelead/parity/walk.json`, `.md` and `rebuild-parity.json`, `.md` | `codelead.walk/1`, `codelead.rebuild-parity/1` | Yes, with a landing | The latest walk and parity reports. |
+| `.codelead/changes-accepted.json` | `codelead.changes-accepted/1` | Yes, with a landing | Changes a person accepted. |
+| `.codelead/setup-writes.json` | `codelead.setup-writes/1` | Yes, with a landing | Files CodeLead wrote at setup. |
+| `.codelead/landings-settled.json` | `codelead.landings-settled/1` | Yes, with a landing | Earlier landings committed by other means. |
+| `docs/codelead/rebuild/dependencies.json` | `codelead.dependencies/1` | Yes, with a landing | The approved list of dependencies. |
+| `docs/codelead/rebuild/dependencies.approval.json` | `codelead.dependency-approval/1` | Yes, with a landing | The approval that another clone needs before starting the build. |
+| `docs/codelead/rebuild/dependencies.person.jsonl` | `codelead.dependency-change/1` | Yes, commit yourself | Your changes to the list. |
+| `.codelead/evidence-rewrites/*.json` | | No, ignored | A path and hash for each record CodeLead rewrites. Only this folder needs them to recognize completed records after a restart. |
+| `.codelead/round-recovery/*.json` | `codelead.round-recovery/1` | No, ignored | The exact bytes saved before restoring a failed round in this folder. |
+| `docs/codelead/rebuild/layout-proposal.json` | `codelead.layout-proposal/1` | Yes, with a landing | The split of the C# controllers that the model proposed. |
 | `scripts/reset-sample-seed.mjs` | | Yes | The day reset of a sample database, with `--database sample-seed`. |
-| `.codelead/config.json`, `.codelead/validation.json`, `.codelead/CONVENTIONS.md` | | Yes | CodeLead initialized in the rebuild. |
+| `.codelead/config.json`, `.codelead/validation.json`, `.codelead/CONVENTIONS.md` | | Yes, commit yourself | Settings and rules for the rebuild. |
 
 ## Files at the project's root
 

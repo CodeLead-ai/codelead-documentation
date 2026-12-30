@@ -157,11 +157,11 @@ The two asks about commits have **Let the run go on** as their first way, recomm
 
 ### Each landing is committed
 
-The run commits each part when it lands: only the files that its patches changed or created, and CodeLead's own records. A repair round after the landing commits every file that the part's patches changed since its last commit. So a round whose commit failed is not lost: the next round's commit holds its files too. When the run cannot tell those files, it commits nothing, and one line says so. It never commits the whole folder.
+When each part lands, the run commits the files its patches changed or created, files CodeLead wrote for that part and its [generated records](../reference/files-and-folders.md#the-rebuild). The plan carries the lane claim and heartbeat. The commit includes the latest walk report available before the checkpoint. It also includes new evidence and records CodeLead completed after an earlier checkpoint in this folder. A repair round after the landing commits every file that the part's patches changed since its last commit. So a round whose commit failed is not lost: the next round's commit holds its files too. When the run cannot tell those files, it commits nothing, and one line says so. It never commits the whole folder.
 
-A file of yours in the folder is never in such a commit, and it does not stop the commit. A file that `.gitignore` ignores is never forced into a commit: it may hold a secret. A file inside a repository of its own in the folder cannot be committed. Both are named in one line. When git refuses the commit, for example a pre-commit hook, its words are said, and your staged files stay as they were.
+The run leaves unrelated edits alone, including staged settings, corrections to journeys and edits to older evidence records. A file that `.gitignore` ignores is never forced into a commit: it may hold a secret. A file inside a repository of its own in the folder cannot be committed. Both are named in one line. When git refuses the commit, for example a pre-commit hook, its words are said, and your staged files stay as they were.
 
-git commits a file whole. You may have edited a file and not committed the edit. When a part then changes that same file, your edit goes into the part's commit. The run names the file in one line, in the commit's message, and in the part's evidence record (`edits_before`):
+git commits a file whole. You may have edited a file and not committed the edit. When a part then commits that same file, your edit can go into the part's commit. If the file returns to its last committed version before the checkpoint, the run leaves it out of the notice. The run names the file in one line, in the commit's message, and in the part's evidence record (`edits_before`):
 
 <!-- described, not captured -->
 ```output

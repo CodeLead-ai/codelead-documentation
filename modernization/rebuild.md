@@ -695,9 +695,9 @@ Note: The sample database api/Api/sample-seed.db was tracked, and every walk cha
 
 #### A landing's commit
 
-A part's landing commits what its patches changed or created, and CodeLead's own files, and nothing else. A file that the gate made, such as a test run's results, is left out of the commit. The line names it: `Left out of the commit: api/Api.Tests/TestResults, which the gate made (not the patch's): …`.
+A landing commits the part's patches and CodeLead's [generated files](../reference/files-and-folders.md#the-rebuild). The plan carries the lane's claim and renewed heartbeat to other clones. The checkpoint comes before the walk, so its commit can include the previous walk report. The next landing picks up the new report. If you edit a generated file by hand, the landing includes that edit too. Corrections to journeys, personal changes to dependencies, the manifest, settings and board cards stay out. A file that the gate made, such as a test run's results, is left out of the commit. The line names it: `Left out of the commit: api/Api.Tests/TestResults, which the gate made (not the patch's): …`.
 
-`codelead rebuild run` commits each landing when it lands. You do not need to set anything: the run turns this on for itself, unless the machine or the run profile sets `CODELEAD_CHECKPOINT_COMMITS`. The commit is on the branch that the rebuild is on. A file of yours in the rebuild folder is never in it, and does not stop it. A repair round after the landing commits every file that the part's patches changed since its last commit, never the whole folder. So a round whose commit failed is not lost: the next round's commit holds its files too. An evidence record names a checkpoint commit only when its own round made that commit.
+`codelead rebuild run` commits each landing when it lands. You do not need to set anything: the run turns this on for itself, unless the machine or the run profile sets `CODELEAD_CHECKPOINT_COMMITS`. The commit is on the branch that the rebuild is on. Unrelated edits stay in your working tree and do not stop the commit. A repair round after the landing commits every file that the part's patches changed since its last commit, never the whole folder. So a round whose commit failed is not lost: the next round's commit holds its files too. An evidence record names a checkpoint commit only when its own round made that commit.
 
 git commits a file whole. You may have edited a file and not committed the edit. When a part then changes that same file, your edit goes into the part's commit. The run says so, in its line, in the commit's message, and in the part's evidence record (`edits_before`):
 
@@ -708,10 +708,11 @@ Committed together with edits that were already in it, not yet committed: web/sr
 
 An older run did not commit its landings. The next run commits them once it has passed its checks and holds the clone, before its first part, in one commit of CodeLead's. The commit names each part. It holds what each landing's own commit would have held:
 
-- files its applied patches created or changed, including earlier repair rounds;
-- the lock files its install rewrote;
-- the files CodeLead wrote for it;
-- CodeLead's records.
+- Files created or changed by applied patches, including earlier repair rounds
+- Lock files rewritten by the install and files CodeLead wrote for the part
+- The generated project documents, knowledge, conventions profile, repository map, plan, layout proposal, approved dependency list and approval, last walk, parity and journey proof
+- Notes about accepted changes, setup writes and settled landings
+- New evidence records, including staged ones, and records CodeLead completed after a checkpoint. A local note keeps each rewritten record’s path and hash. The next landing can include the completed record even after a restart. A later personal edit to a committed record stays out. If the note is missing or unreadable, check the changed record and commit it yourself.
 
 One line says so:
 
