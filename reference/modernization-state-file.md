@@ -225,7 +225,9 @@ Every stage that failed or waits carries a problem with four texts and its ways 
 | `ways` | The ways on, each one a button for the wizard's page. See [The ways on](#the-ways-on). |
 | `parts` | Only on a card of Build and verify: the parts that wait on you, one row each. See [The parts that wait on you](#the-parts-that-wait-on-you). |
 | `gateEntry` | Only when the problem is a gate entry that could not be started, or that failed before any change: the entry's label. |
-| `detail` | Only when the problem keeps the machine's own words of what failed: an error as it was thrown, which may name a file's path. The page shows it folded, under Details. The reason then says what happened in plain words, and names no path. |
+| `detail` | Only when the problem keeps the machine's own words: an error as it was thrown, or where a setting is. It may name a file's path. The page shows it folded, under Details. The reason then says what happened in plain words, and names no path. |
+| `needs` | Only when the old application did not answer. `source-profile`: say how CodeLead starts it ([`codelead modernize source`](../cli/codelead-modernize-source.md)). Nothing is recorded, the record does not have your yes, it serves another address, or it cannot be read. `source-start`: CodeLead tried to start it from the record, and it did not come up. The record can be right: look at the application. The problem **Start the old application** has one of the two. **Record the journeys** has `source-profile` when nothing answered as the step opened and CodeLead may not start the application. |
+| `log` | Only with `source-start`, and only when CodeLead started the application: the file that holds the application's own output, from this folder, such as `.codelead/acceptance/servers/source.log`. A path outside the folder is not read. |
 | `advice` | Only for a failure of the machine whose fix CodeLead's own words cannot name: the model's advice. See [The model's advice](#the-models-advice). |
 | `by` | The build of the CodeLead that wrote the problem, as its `BUILD` stamp says it, for example `0.1.0+5285223a 2026-12-10T01:00:00.000Z`. Written whenever a stage ends with a problem and the build is known. Last in the problem. See [Which CodeLead wrote a problem](#which-codelead-wrote-a-problem). |
 
@@ -236,8 +238,8 @@ The problem of the Observe stage, which waits for your recordings:
 ```json
 {
   "title": "Record the journeys",
-  "reason": "The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them",
-  "fix": "Record each journey with the Analyst view's \"Record a journey\", or run codelead analyst record --base http://localhost:5080/; then continue",
+  "reason": "The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them.",
+  "fix": "Record each journey with the Analyst view's \"Record a journey\", or run codelead analyst record --base http://localhost:5080/; then continue. When the application is not running, CodeLead starts it as the recorder opens and stops it as the recorder closes.",
   "retry": "codelead modernize continue",
   "ways": [
     {
@@ -253,11 +255,13 @@ The problem of the Observe stage, which waits for your recordings:
 
 ### Installed capabilities
 
-`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model"]`. These describe the installed program, not the version that wrote the state file. A missing features list means none of these capabilities is advertised.
+`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile"]`. These describe the installed program, not the version that wrote the state file. A folder with no program gives the same object, beside `"started": false` and `words`, with exit code 1. A missing features list means none of these capabilities is advertised.
 
 `run-limits` says that the program writes Build and verify's [limits](#build-and-verifys-limits), and takes the answers `rebuildParts`, `rebuildHours` and `rebuildCost`. A page without it shows no limits panel.
 
 `stronger-model` says that the view holds the [stronger model](#the-stronger-model-in-the-view), and that a question may have `form: "stronger-model"`. It also says that the progress holds `ladder`, `byRung` and `plan.stronger`, and that the program takes the answer `rebuildStronger`. A page without it shows no stronger model's field: the question's text form asks instead.
+
+`source-profile` says that a page can ask how the old application starts and record the answer: `codelead modernize source` takes `--detect`, `--json` and `--use-address`, and a problem may have `needs`. A page without it shows no such block. See [What CodeLead can infer](../cli/codelead-modernize-source.md#what-codelead-can-infer).
 
 A page that sees `answers-page` starts runs with `--answers page`. Otherwise it keeps using `--answers channel`. A page that sees `run-go-on` may append `--go-on` to the last command of a way with `goOn: true`: `then` when present, otherwise `command`. The earlier command of a two-command way never gets the flag. This includes a page-created **See what this stage needs now** way for a problem written by an earlier CodeLead. Keep **Run only this stage** without the flag. The unmodified command continues to work on older installations.
 

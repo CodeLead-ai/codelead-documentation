@@ -92,7 +92,7 @@ CodeLead's changes, and your way back, both need git. CodeLead also reads the bu
 
    Check two rows. The model server's row is `ok`, and `MSBuild (Visual Studio, for .NET Framework projects)` is `ok`.
 
-7. Let CodeLead start the old application for the Explorer. Record the run profile with the IIS Express preset:
+7. Let CodeLead start the old application. The wizard asks how it starts, on its first step, so you can leave this for [Read the application](#read-the-application). The other way is this command:
 
    ```console
    codelead modernize source --preset iis-express --url http://localhost:5080/
@@ -105,7 +105,7 @@ CodeLead's changes, and your way back, both need git. CodeLead also reads the bu
    git commit -m "CodeLead initialized"
    ```
 
-**What you have now**: a git baseline that you can return to, and a built application. CodeLead is initialized, and it knows how to start the application.
+**What you have now**: a git baseline that you can return to, and a built application. CodeLead is initialized. It knows how to start the application, or the wizard will ask.
 
 > [!TIP]
 > If the folder is not a git repository yet, run `git init`, add a `.gitignore` for `bin/`, `obj/`, `packages/` and the `.mdf` and `.ldf` files under `App_Data/`, and commit. If `codelead doctor` shows a model server that does not answer, see [Set up local models](../how-to/set-up-local-models.md).
@@ -115,7 +115,7 @@ CodeLead's changes, and your way back, both need git. CodeLead also reads the bu
 Stage 1 of 8, **Read**, surveys the code and changes nothing. Then the Explorer, a CodeLead tool, visits the running application's screens and sends no form. See [The dossier](../modernization/dossier.md).
 
 1. Start the program.
-   - **In the wizard**: in the **Modernization** view, select **Modernize this application** (the rocket in the view's title bar). In the step **The application**, type the address `http://localhost:5080/`, choose the mode **Approve each landing**, and select **Start**. In this mode, CodeLead asks you before it keeps each change.
+   - **In the wizard**: in the **Modernization** view, select **Modernize this application** (the rocket in the view's title bar). In the step **The application**, type the address `http://localhost:5080/`, and say how CodeLead starts the application when the page asks. Then choose the mode **Approve each landing**, and select **Start**. In this mode, CodeLead asks you before it keeps each change.
    - **In a terminal**: run [`codelead modernize start`](../cli/codelead-modernize-start.md):
 
      ```console

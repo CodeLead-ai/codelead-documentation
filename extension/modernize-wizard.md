@@ -56,7 +56,7 @@ In chat: /modernize --run read
 
 The step shows the **Folder**, the **Web project** and the **Kind**. Before Read runs, the last two say "Identified when Read runs".
 
-- **Application address**: the address of the running old application, for example `http://localhost:5080/`. It is optional. With it, the Read stage also explores the screens. You can change it until the program starts.
+- **Application address**: the address of the running old application, for example `http://localhost:5080/`. It is optional. With it, the Read stage also explores the screens. You can change it until the program starts. The application must answer at the address: start it yourself, or let CodeLead start it. See [Start the old application for CodeLead](../modernization/source-run-profile.md).
 - **Mode**: **Approve each landing** (the default), or **Run unattended**. See [Approve mode and unattended mode](../modernization/the-program.md#approve-mode-and-unattended-mode). After the start, you can change it here whenever no stage is running: choose the other mode, then select **Change to …**. It applies from the next stage on. The page runs [`codelead modernize mode`](../cli/codelead-modernize-mode.md) for you.
 - **Start** runs `codelead modernize start`, with `--base <address>` and `--unattended` when you chose them.
 
@@ -64,13 +64,13 @@ When the folder holds several web projects, the program refuses to start and nam
 
 ### 2. Read
 
-The step says `Read the code and explore the application's screens. The dossier and sitemap appear here as they are written.` It shows the time so far, and a link to each output, such as `docs/codelead/dossier/DOSSIER.md`. A dossier page opens as a page of the Modernization view. While the stage runs, **Stop** runs `codelead modernize stop`. See [The dossier](../modernization/dossier.md).
+The step says `Read the code and explore the application's screens. The dossier and sitemap appear here as they are written.` It shows the time so far, and a link to each output, such as `docs/codelead/dossier/DOSSIER.md`. A dossier page opens as a page of the Modernization view. While the stage runs, **Stop** runs `codelead modernize stop`. The stage waits with the card **Start the old application** when nothing answers at an `http` address of this machine and no run profile is recorded. The card gives the way out, then **Retry**. See [The dossier](../modernization/dossier.md).
 
 ### 3. Recordings
 
 The program waits for you here. The step shows the program's own instructions, for example the title "Record the journeys" with what to record and how.
 
-1. In the [Analyst view](analyst-view.md), select **+**, **Record a journey**, and walk through the application.
+1. In the [Analyst view](analyst-view.md), select **+**, **Record a journey**, and walk through the application. With a run profile, `codelead analyst record --base <address>` starts the application first and stops it after.
 2. The recordings appear in the step's list as you make them. A click opens the recording page.
 3. When the journeys that you need are recorded, select **Continue**. It runs `codelead modernize continue`.
 

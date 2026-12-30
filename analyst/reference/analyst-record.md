@@ -38,6 +38,22 @@ With no options, the control window opens on its **setup**: the application's ad
 
 With `--no-window`, the terminal asks what is missing instead: the address, then `form` or `windows`, then the account under Windows sign-in.
 
+### Start the old application first
+
+A folder that CodeLead modernizes has a modernization program or a run profile. There, `--base` also looks at the application before the recorder opens:
+
+- When the address is the one of the [run profile](../../modernization/source-run-profile.md) and nothing answers there, CodeLead starts the application. It stops it when the command ends, also on Ctrl+C.
+- Whatever already answers is used as it is, and never stopped. This is so for an error page such as 404 or 500, and with a run profile that CodeLead refuses. One line says what answered, and who started it.
+
+The recorder stays closed in one case only: the address is `http` on this machine, nothing answers there, and CodeLead does not start the application. The words say the way out, and the exit code is 2. CodeLead does not start it when:
+
+- there is no run profile, or the profile is refused;
+- the profile does not have your yes;
+- the profile serves another address;
+- it was started and did not get ready in time.
+
+These lines go to standard error. In any other folder, and with an address given in the control window or by `--continue`, start the application yourself.
+
 ### Roles, journeys and steps
 
 1. **Start role** opens a window for a role, at the application's address. Each role has its own cookies. Its window's title begins with the role's name.
@@ -197,7 +213,7 @@ The recording keeps each action and the values typed into ordinary fields. It ke
 |---|---|
 | `0` | The recording was written, and the control window was closed. |
 | `1` | The recording stopped on an error, such as Chromium not installed. Also an option that the command does not know, and a folder without the pro plan. |
-| `2` | Refused before anything was recorded: an option with a wrong value, a setup that was given up, or a folder that `--continue` cannot reopen, such as one whose application does not answer. |
+| `2` | Refused before anything was recorded: an option with a wrong value, a setup that was given up, or a folder that `--continue` cannot reopen, such as one whose application does not answer. Also an old application that does not answer and that CodeLead did not start. |
 
 ## Files
 

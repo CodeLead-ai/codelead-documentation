@@ -97,7 +97,7 @@ This status comes from a Mac, which has no Visual Studio's MSBuild. The Model st
 
 | Stage | It waits for | You do | Then |
 |---|---|---|---|
-| Read | The old application, when the program must start it and cannot (`Start the old application`). | Start the application by hand, or record how to start it. | `codelead modernize run read` |
+| Read | The old application, when nothing answers at its address and CodeLead cannot start it (`Start the old application`). | Start the application by hand, or record how to start it. | `codelead modernize run read` |
 | Read | An Explorer that explored nothing: every sign-in was refused, or no role reached a screen (`The Explorer's sign-in as clerk was not accepted`). The dossier is written. | Try the address and the sign-in in a browser. Check each account and its `CODELEAD_WALK_PASSWORD_<ROLE>`. Or go on without the crawl. | `codelead modernize run read`, or `codelead modernize skip read --reason "<WHY>"`, then `next` |
 | Observe | The recordings, always. | Record the journeys with the Analyst. | `codelead modernize continue` |
 | Pin | Provable facts that remain (`6 facts still wait at the in-memory level`). | Run the stage again, or accept the coverage. | `codelead modernize run pins`, or `codelead modernize answer pins=enough` |

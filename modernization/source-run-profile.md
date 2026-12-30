@@ -8,10 +8,10 @@ date: 2026-11-20
 
 # Start the old application for CodeLead
 
-This guide records the old application's **run profile**: how CodeLead starts the application on this machine, and where it answers. With the profile, the Read stage starts the application for the Explorer, waits until it answers, and stops it when the Explorer is done. Without it, you start the application yourself before the Read stage.
+This guide records the old application's **run profile**: how CodeLead starts the application on this machine, and where it answers. With the profile, the Read stage starts the application for the Explorer, waits until it answers, and stops it when the Explorer is done. The recorder and the proof of the journeys do the same. Without it, you start the application yourself.
 
 **In short**
-- You record a run profile with the IIS Express preset on Windows, or with your own command.
+- You record a run profile with a preset (IIS Express on Windows, or `dotnet run`), or with your own command.
 - You know that recording the profile is your yes to CodeLead starting the application.
 - You check the profile, and see what the Read stage does when the application does not answer.
 
@@ -23,6 +23,17 @@ This guide records the old application's **run profile**: how CodeLead starts th
 
 > [!NOTE]
 > **New to this?** An old ASP.NET application does not start by itself. On Windows, Visual Studio starts it with IIS Express, a small web server. The run profile tells CodeLead how to do the same.
+
+## Choose how CodeLead starts it
+
+CodeLead knows some ways by name. Each is a **preset**. The list grows as CodeLead supports more technologies:
+
+| Technology | Way | `--preset` | What it starts |
+|---|---|---|---|
+| .NET Framework | IIS Express | `iis-express` | A .NET Framework web application, served by IIS Express on Windows. |
+| .NET (Core, 5 and later) | dotnet run | `dotnet-run` | An SDK-style .NET web application, started with dotnet run on Windows, macOS or Linux. |
+
+When none of them starts your application, [record your own command](#record-a-profile-with-your-own-command). It works for any technology.
 
 ## Record the profile with the IIS Express preset
 
@@ -46,9 +57,22 @@ The preset runs on Windows only. On another system it is refused, with the line 
 Refused: IIS Express runs on Windows, and this machine is macOS: run the preset on the Windows machine the application runs on, or record another way to start it here (an SDK project: codelead modernize source --url http://localhost:5080/ --command dotnet -- run --project <web project>.csproj --urls http://localhost:5080).
 ```
 
+## Record the profile with the dotnet run preset
+
+Use this preset for an SDK-style web project, on Windows, macOS or Linux:
+
+```console
+codelead modernize source --preset dotnet-run --url http://localhost:5101/
+```
+
+CodeLead composes `dotnet run --project <the web project's file> --urls http://localhost:5101`. The preset is refused for a .NET Framework project.
+
+> [!NOTE]
+> An application that sets its own address in its code or its settings can ignore `--urls`. It then does not answer at the URL. Give `--url` the address that the application uses, or record your own command.
+
 ## Record a profile with your own command
 
-Use your own command for an SDK-style project, or for any other way to start the application. Name one executable with `--command`. Put the arguments that start with `-` after `--`:
+Use your own command for any other way to start the application. Name one executable with `--command`. Put the arguments that start with `-` after `--`:
 
 ```console
 codelead modernize source --url http://localhost:5080/ --command dotnet -- run --project WebApplication1/webapp.csproj --urls http://localhost:5080
@@ -59,14 +83,14 @@ codelead modernize source --url http://localhost:5080/ --command dotnet -- run -
 The old application's run profile is recorded in .codelead/config.json (modernization.source):
   command: dotnet run --project WebApplication1/webapp.csproj --urls http://localhost:5080
   answers at: http://localhost:5080/ (ready when / answers with a page, a redirect or a sign-in challenge (HTTP 200 to 399, 401 or 403), within 120 s)
-  allowed: yes, CodeLead starts it for the stages that need it running (the read stage's Explorer crawl) and stops it after
+  allowed: yes, CodeLead starts it when it is needed (the read stage's Explorer crawl, the recorder, the proof of the journeys) and stops it after
 Then: codelead modernize start (or codelead modernize run read): the read stage starts the application for the Explorer's crawl and stops it after.
 ```
 
 CodeLead never runs a shell line. A command with a space in it is refused:
 
 ```output
-Refused: the run profile is not recorded: modernization.source.command "dotnet run" holds whitespace: it names one executable (on the PATH, or a path without spaces), and its arguments go in modernization.source.args.
+Refused: The program is one executable (its name, or a path without spaces), not a whole command line: its arguments are given apart from it.
 ```
 
 > [!TIP]
@@ -85,9 +109,11 @@ codelead modernize source --url http://localhost:5080/ --command dotnet --no-all
 The old application's run profile is recorded in .codelead/config.json (modernization.source):
   command: dotnet run
   answers at: http://localhost:5080/ (ready when / answers with a page, a redirect or a sign-in challenge (HTTP 200 to 399, 401 or 403), within 120 s)
-  allowed: no, CodeLead does not start it: start it by hand before the read stage, or record the profile again without --no-allow
+  allowed: no, CodeLead does not start it: start it by hand before the read stage, the recordings and the proof of the journeys, or give your yes with codelead modernize source --allow
 Then: codelead modernize start (or codelead modernize run read): the read stage waits for you to start the application.
 ```
+
+To change your mind later, run `codelead modernize source --allow` or `codelead modernize source --no-allow` alone. Each changes only your yes. The command, the address and the rest of the profile stay as you recorded them.
 
 ## Check that it worked
 
@@ -108,7 +134,20 @@ When it works, the stage's line says that CodeLead started the application and s
 
 When the application does not answer within the time, or when the profile has no yes, the stage waits. Its problem is titled **Start the old application**, and it says what CodeLead tried and the way out. Start the application by hand, or fix the profile, then run `codelead modernize run read`.
 
+With no profile, the stage waits in the same way when nothing answers at an `http` address of this machine. An address on another machine, or an `https` one, is crawled as you gave it.
+
 When the address already answers before the stage, CodeLead uses the application as it is, and never stops it.
+
+## The other steps that use it
+
+- **The recordings.** In the old application's folder, [`codelead analyst record --base <URL>`](../analyst/reference/analyst-record.md) starts the application before the recorder opens, and stops it when the recorder ends.
+- **The proof of the journeys.** The step that sets up the rebuild, and [`codelead rebuild journeys --prove`](../cli/codelead-rebuild-journeys.md), start it for the walk and stop it after.
+
+Each of them stops the application only when it started it. When you press Ctrl+C, or when the command is asked to end, the application is stopped too. When the application does not answer and CodeLead may not start it, each says the same way out and does nothing.
+
+The recorder and `codelead rebuild journeys --prove` work on whatever answers at the address, also when it answers an error page. One line says what answered, and who started it. They wait for you only when nothing answers and CodeLead cannot or may not start the application.
+
+The address must be the profile's own. When nothing answers at the program's address and the profile serves another one, the problem names both. Record the profile for the program's address. Or record it again with `--use-address`: the program then reads the profile's address.
 
 ## Take the profile out
 

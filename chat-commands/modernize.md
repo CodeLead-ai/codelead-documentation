@@ -43,7 +43,8 @@ date: 2026-11-25
 /modernize --answer <KEY>=<VALUE>...
 /modernize --skip <STAGE> --reason <WHY>
 /modernize --source --command <EXE> [--args <WORDS>...] --url http://localhost:<PORT>/ [--ready <PATH>] [--cwd <FOLDER>] [--start-ms <MS>] [--env NAME=value...] [--no-allow] [-- <ARGUMENTS>]
-/modernize --source --preset iis-express --url http://localhost:<PORT>/ [--project <NAME>]
+/modernize --source --preset iis-express|dotnet-run --url http://localhost:<PORT>/ [--project <NAME>]
+/modernize --source --allow|--no-allow
 /modernize --source --show
 /modernize --source --clear
 ```
@@ -144,8 +145,9 @@ Each option belongs to one action. The action's section below says more.
 | `--cwd <FOLDER>` | `--source` | The folder to start it in. |
 | `--start-ms <MS>` | `--source` | How long to wait for it to start. |
 | `--env NAME=value` | `--source` | Environment variables for it. |
-| `--no-allow` | `--source` | Records the profile, but CodeLead does not start the application. |
-| `--preset iis-express` | `--source` | Starts it with IIS Express, on Windows. |
+| `--allow` | `--source` | Alone: gives your yes to the recorded profile, and changes nothing else. |
+| `--no-allow` | `--source` | Records the profile, but CodeLead does not start the application. Alone: takes your yes from the recorded profile. |
+| `--preset <NAME>` | `--source` | `iis-express` starts it with IIS Express, on Windows. `dotnet-run` starts an SDK-style project with `dotnet run`. |
 | `--show` | `--source` | Prints the run profile. |
 | `--clear` | `--source` | Removes the run profile. |
 
@@ -620,7 +622,8 @@ nonsense is not a stage of the program: read, recordings, pins, in-place, model,
 
 ```console
 /modernize --source --command <EXE> [--args <WORDS>...] --url http://localhost:<PORT>/ [--ready <PATH>] [--cwd <FOLDER>] [--start-ms <MS>] [--env NAME=value...] [--no-allow] [-- <ARGUMENTS>]
-/modernize --source --preset iis-express --url http://localhost:<PORT>/ [--project <NAME>]
+/modernize --source --preset iis-express|dotnet-run --url http://localhost:<PORT>/ [--project <NAME>]
+/modernize --source --allow|--no-allow
 /modernize --source --show
 /modernize --source --clear
 ```
@@ -631,7 +634,7 @@ Records how CodeLead starts the old application: its run profile, `modernization
 - `--url <URL>`: where the application answers.
 - `--ready <PATH>`: the page that must answer before the application counts as ready. The default is `/`. The application is ready when the page answers with a page, a redirect or a sign-in challenge: HTTP 200 to 399, 401 or 403. A server error (5xx) is not ready.
 - `--cwd <FOLDER>`, `--start-ms <MS>`, `--env NAME=value`: the folder, the time to wait (the default is 120 s), and environment variables.
-- `--preset iis-express`: IIS Express on Windows, for a .NET Framework web project; `--project <NAME>` names the web project.
+- `--preset iis-express`: IIS Express on Windows, for a .NET Framework web project. `--preset dotnet-run`: `dotnet run` on any system, for an SDK-style web project. `--project <NAME>` names the web project.
 - `--show`: prints the profile. `--clear`: removes it.
 
 Record a profile for an application that you start yourself:
@@ -645,11 +648,11 @@ Record a profile for an application that you start yourself:
 The old application's run profile is recorded in .codelead/config.json (modernization.source):
   command: dotnet run --urls http://localhost:5000
   answers at: http://localhost:5000/ (ready when / answers with a page, a redirect or a sign-in challenge (HTTP 200 to 399, 401 or 403), within 120 s)
-  allowed: no, CodeLead does not start it: start it by hand before the read stage, or record the profile again without --no-allow
+  allowed: no, CodeLead does not start it: start it by hand before the read stage, the recordings and the proof of the journeys, or give your yes with codelead modernize source --allow
 Then: codelead modernize start (or codelead modernize run read): the read stage waits for you to start the application.
 ```
 
-The preset needs Windows:
+The IIS Express preset needs Windows:
 
 ```output
 Refused: IIS Express runs on Windows, and this machine is macOS: run the preset on the Windows machine the application runs on, or record another way to start it here (…).

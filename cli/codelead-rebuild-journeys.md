@@ -151,7 +151,7 @@ No step fails for the draft's own reason, and the proof is not complete: 12 step
 
 When nothing could be walked, for example because nothing answers at the address, the command writes no proof, and the exit code is 1 too. Its words then start with `The journeys … were not walked on the old application`.
 
-The walk sends the journeys' forms. What they write stays in the old application's data, so run it against a copy you can reset. CodeLead starts nothing here: pass `--base`, or record the old application's run profile with `codelead modernize source`.
+The walk sends the journeys' forms. What they write stays in the old application's data, so run it against a copy you can reset. With a [run profile](../modernization/source-run-profile.md) of the old application, CodeLead starts it for the walk when nothing answers at its address. It stops it after. An application that already answered is never stopped. With no profile, start the application yourself and pass `--base`. Whatever answers is walked as it is, also an error page. One line says what answered. When nothing answers and CodeLead may not start it, nothing is walked. The words then say the way out, and the exit code is 1.
 
 ### Where the difference is said
 

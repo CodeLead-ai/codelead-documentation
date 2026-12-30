@@ -57,7 +57,7 @@ The `read` stage reads each password when it runs: from `CODELEAD_WALK_PASSWORD_
 
 A role's name starts with a letter, then holds letters, digits or underscores. A wrong `--as` is refused before any work, with exit code 2, and nothing is recorded.
 
-When a run profile is recorded with [`codelead modernize source`](codelead-modernize-source.md), CodeLead starts the old application for the crawl and stops it after. Its address is then the default for `--base`.
+When a run profile is recorded with [`codelead modernize source`](codelead-modernize-source.md), CodeLead starts the old application for the crawl and stops it after. Its address is then the default for `--base`. With `--project`, that holds only when the run profile is that project's. A profile made with `--preset` says its project. A command of your own counts when the folder holds one web project. Otherwise give `--base`. With no run profile, the read stage waits for you when nothing answers at an `http` address of this machine.
 
 ### The default answers
 

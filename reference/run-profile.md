@@ -1,6 +1,6 @@
 ---
 title: Run profile
-description: How CodeLead starts an application for a walk - the old application's profile in modernization.source, with the iis-express preset, and the rebuild's run block, codelead.run-profile/1, key by key.
+description: How CodeLead starts an application for a walk - the old application's profile in modernization.source, with the iis-express and dotnet-run presets, and the rebuild's run block, codelead.run-profile/1, key by key.
 kind: reference
 area: reference
 date: 2026-11-20
@@ -36,7 +36,7 @@ A command in a profile is one executable and its arguments. CodeLead starts it w
 
 ## The old application's run profile
 
-The old application's profile lives in its own configuration, under `modernization.source`. The Read stage of the [modernization program](../modernization/the-program.md) starts the application from it for the Explorer. It waits until the application answers, and stops it when the crawl ends. See [Start the old application for CodeLead](../modernization/source-run-profile.md).
+The old application's profile lives in its own configuration, under `modernization.source`. The Read stage of the [modernization program](../modernization/the-program.md) starts the application from it for the Explorer. It waits until the application answers, and stops it when the crawl ends. The recorder and the proof of the journeys start it in the same way. See [Start the old application for CodeLead](../modernization/source-run-profile.md).
 
 | Key | Type | Required | What it does |
 |---|---|---|---|
@@ -80,8 +80,20 @@ and prints it in words:
 The old application's run profile is recorded in .codelead/config.json (modernization.source):
   command: dotnet run --project WebApplication1/webapp.csproj --urls http://localhost:5080
   answers at: http://localhost:5080/ (ready when / answers with a page, a redirect or a sign-in challenge (HTTP 200 to 399, 401 or 403), within 120 s)
-  allowed: yes, CodeLead starts it for the stages that need it running (the read stage's Explorer crawl) and stops it after
+  allowed: yes, CodeLead starts it when it is needed (the read stage's Explorer crawl, the recorder, the proof of the journeys) and stops it after
 ```
+
+### Secrets in the profile
+
+Put a secret in an environment variable, not in an argument. `env` in the profile sets one. A secret that is set on the machine already does not need to be in the profile at all.
+
+CodeLead never shows the values of `env`. In the command, it hides what it can tell is a secret:
+
+- the value after an option whose name says so, such as `--password`, `--db-pass`, `--token` or `--api-key`;
+- a password inside a connection string or an address;
+- a key that has the shape of a known kind of key.
+
+It cannot know that the value after `-p` is a password, so it shows that one. When a profile is refused, the words say where the fault is, never the value.
 
 ### The iis-express preset
 
@@ -109,6 +121,10 @@ codelead modernize source --preset iis-express --url http://localhost:5080/
 ```output
 Refused: IIS Express runs on Windows, and this machine is macOS: run the preset on the Windows machine the application runs on, or record another way to start it here (an SDK project: codelead modernize source --url http://localhost:5080/ --command dotnet -- run --project <web project>.csproj --urls http://localhost:5080).
 ```
+
+### The dotnet-run preset
+
+`--preset dotnet-run` composes the profile that starts an SDK-style web project, on every system. The block is the one of the example with `dotnet` above, with the web project's own file. It is refused for a .NET Framework project, and for a project that names several frameworks. An application that sets its own address can ignore `--urls`.
 
 `codelead modernize source --show` prints the profile, and `--clear` takes it out. `--no-allow` records the profile without your yes.
 
@@ -335,10 +351,10 @@ A rebuild made before approvals existed has no `dependencies` block. Its build i
 
 ## A refused profile
 
-A profile with problems is refused whole. Each problem names its key:
+A profile with problems is refused whole. Each problem names its key. For example, `codelead modernize source --show` says this of a profile that was written by hand:
 
 ```output
-Refused: the run profile is not recorded: modernization.source.command "dotnet run" holds whitespace: it names one executable (on the PATH, or a path without spaces), and its arguments go in modernization.source.args.
+Refused: the run profile (modernization.source in .codelead/config.json) is refused: modernization.source.command "dotnet run" holds whitespace: it names one executable (on the PATH, or a path without spaces), and its arguments go in modernization.source.args.
 ```
 
 Other examples of the words:

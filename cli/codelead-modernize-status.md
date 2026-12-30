@@ -95,7 +95,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--json`**
 
-  Prints the state file as it is. The default is the summary in words.
+  Prints the state file as it is. The default is the summary in words. With no program in the folder, it prints what the installed CodeLead can do. See the last example.
 
 ## Examples
 
@@ -256,6 +256,20 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
   ```output
   No modernization program has been started in this folder yet (.codelead/modernization.json is not here). Steps typed by hand with /modernize do not start it. Start it with codelead modernize start [--base <url>] [--unattended]: it reads the application again, and the recordings and pins already in the folder stay and are used.
+  ```
+
+  With `--json`, a page or a script gets the same words, and what the installed CodeLead can do. There are no stages. The exit code is still 1, and the words also go to standard error:
+
+  <!-- described, not captured -->
+  ```json
+  {
+    "started": false,
+    "words": "No modernization program has been started in this folder yet …",
+    "codelead": {
+      "version": "0.1.0",
+      "features": ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile"]
+    }
+  }
   ```
 
 ## Exit codes
