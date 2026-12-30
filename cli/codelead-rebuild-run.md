@@ -125,11 +125,11 @@ Before the first part, the run prints its notes. An accepted part whose endpoint
 Note: <PART_ID> is accepted no more (<RECORD>): its endpoint <METHOD> <ROUTE> is no longer in the code: the part <OTHER_PART_ID> removed it in <RECORD> (checkpoint <COMMIT>); it is planned again, to be rebuilt.
 ```
 
-An accepted part whose own steps changed since its walk is a note too. The run judges it again by itself before anything that needs it:
+The run checks an accepted part again before anything that needs it. The note names the reason when known, such as an edited step, a changed proof answer or an answer missing from the earlier record. Otherwise it says `its steps changed since`.
 
 <!-- described, not captured -->
 ```output
-Note: <PART_ID> is accepted before, its steps changed since (<RECORD>): the run judges it again by itself, with no model call, before anything that needs it; if its own steps fail, it is planned again, to be revised in place.
+Note: <PART_ID> is accepted before, <REASON> (<RECORD>): the run judges it again by itself, with no model call, before anything that needs it; if its own steps fail, it is planned again, to be revised in place.
 ```
 
 A part that the run judges again by itself is said as `<PART_ID> (<TITLE>), part <N> of <M>: judged again by itself, with no model call (…).` The run never makes the same judgement twice. When the plan asks for it again with nothing new, the part is set aside for the rest of the run. It is listed for a person. Something new is a page or a part that the judgement waited on, accepted after it. Then the judgement made after it is a new one, and the run makes it. It does so once for each such acceptance.
@@ -181,7 +181,7 @@ The run says each part's state with one plain word: `accepted`, `present`, `land
 The run judges a part again by itself in these cases:
 
 - The page of its step's control, or what its step looks for, is built since. For example, the shell's menu now shows the signed-in name.
-- Its own steps changed since the walk that accepted it, or no walk could reach them before.
+- Its steps changed, their proof answers changed or were missing from the earlier acceptance, or no walk could reach the steps before.
 - Nothing planned has its needs met, and planned parts wait on it. It landed and was not accepted. The judgement offers no repair round, and its record says what keeps the part:
 
 <!-- described, not captured -->

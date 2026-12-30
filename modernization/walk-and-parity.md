@@ -110,7 +110,7 @@ In the Rebuild stage, the walk judges each part that lands. The part is accepted
 
 CodeLead reuses a stored walk only when the walk rules and the proof answers for matching steps agree. This applies both to judging a part and to establishing the baseline before a change. A change to the date or wording of the proof alone has no effect.
 
-If only the answers differ, the run walks the current tree at no cost before selecting work. This also applies to `--next` and `--intervene`. If the proof changes during that walk, CodeLead retries once. If it changes again, wait for the proof to finish and run again. A rebuild configured without servers continues with gate checks alone.
+If only the answers differ, the run walks the current tree at no cost before selecting work. This also applies to `--next` and `--intervene`. If an account mapping needs repair before any part can be walked safely, that repair comes first. When the plan can isolate the mismatch, the check proceeds for the other parts. The report shows the free proof check separately and says whether it finished or stopped. If the proof changes during that walk, CodeLead retries once. If it changes again, wait for the proof to finish and run again. A rebuild configured without servers continues with gate checks alone.
 
 Reports carry `rulesVersion` and the walker changes this version when its pass, fail or blocked rules change. A report without that version, or with a different version, is not reused. CodeLead says why and walks the current tree once. The plan also ignores its old page-presence and waiting evidence. The old report remains a record of what that earlier walker saw.
 

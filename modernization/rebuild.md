@@ -494,11 +494,11 @@ The plan marks the part for a free check with `steps-changed`. The parts that ne
 
 The next composition revises in place what the part built, as for a [reopened part](#reopen-a-part). Its request says why, and quotes the walk's words for the failing steps. The check of accepted parts protects what the part built until its revision lands.
 
-The run judges the part again only once what it needs is there. When a part it needs is not accepted yet, the run's note says so. On the Basic Store sample:
+The run judges the part again only once what it needs is there. The note names any part it still needs. Where the reason is known, the run describes the edit, changed proof answer or missing evidence in place of `its steps changed since`. For example, an edited step can produce this note.
 
 <!-- described, not captured -->
 ```output
-Note: clients.details:screen is accepted before, its steps changed since (ev-<ID>): the run judges it again by itself, with no model call, before anything that needs it, once what it needs is there (it waits on clients.edit-get:screen (landed, not accepted)); if its own steps fail, it is planned again, to be revised in place.
+Note: clients.details:screen is accepted before, <STEP_ID> was edited (ev-<ID>): the run judges it again by itself, with no model call, before anything that needs it, once what it needs is there (it waits on clients.edit-get:screen (landed, not accepted)); if its own steps fail, it is planned again, to be revised in place.
 ```
 
 - When nothing planned is ready, the run judges again by itself the landed part it waits on, to learn what keeps it.
