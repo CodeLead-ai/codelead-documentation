@@ -209,6 +209,7 @@ All of them are optional. A user's own values can hold no placeholder but `{stam
 | `id` | string | Yes | The journey's id. Unique in the file. |
 | `steps` | list | Yes | The steps, at least one. |
 | `description` | string | No | What the journey is about, in a person's words, at most 4000 characters. The walk carries it to the report and judges nothing by it. |
+| `proofRequired` | List of step IDs | No | [Corrected or imported steps](journey-corrections.md) in this journey that need a matching pass on the old application before they can judge the rebuild. |
 | `source` | `{ kind, file }` | No | Where a merged journey came from: `kind` is `model`, `analyst` or `explorer`, and `file` the file it was read from. `rebuild init` writes it. |
 | `day` | `one` or `fresh` | No | `one`: the steps must fall on one day of the server's. `fresh`: the same, with an account that has done nothing yet today. Such a journey starts at the root. |
 | `clock` | `controlled` | No | The journey needs a server clock that CodeLead sets. It is walked only where the run profile declares how, with consent. |

@@ -47,6 +47,7 @@ These pages hold the exact facts behind the rest of the documentation. They list
 
 ## Formats
 
+- [Journey corrections](journey-corrections.md) explains how to keep a corrected expectation across rebuilds.
 - [Journeys format](journeys-format.md): `codelead.journeys/1`, the journeys that the walk follows.
 - [Evidence record format](evidence-record-format.md): `codelead.evidence/1`.
 

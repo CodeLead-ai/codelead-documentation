@@ -468,6 +468,8 @@
       href: reference/modernization-state-file.md
     - name: "Journeys format"
       href: reference/journeys-format.md
+    - name: "Journey corrections"
+      href: reference/journey-corrections.md
     - name: "Specification files"
       href: reference/spec-files.md
     - name: "Parity waivers"

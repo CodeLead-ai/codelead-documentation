@@ -80,7 +80,7 @@ A second `continue` does not ask again. The program goes on. When you made a rec
   codelead modernize continue
   ```
 
-- **The rebuild is made already**: it took its journeys when it was made. It does not read a later recording, even once you draft it. `continue` says so. You can still open the step again and draft the recording: a rebuild that you make later reads it. The question and the card say this too.
+- **If the rebuild already exists**, draft the recording, then run [`codelead rebuild journeys --refresh --include-recordings`](codelead-rebuild-journeys.md) in the rebuild. This adds new confirmed recordings and preserves your existing journeys. In the same rebuild folder, run `codelead rebuild journeys --prove` against a test copy of the old application before the new steps can judge the rebuild. The walk submits forms and can change data.
 
 > [!NOTE]
 > **New to this?** A recording is better evidence than code: it shows what a real person does in the application. The more journeys you record, the more the walk of the new application can check.

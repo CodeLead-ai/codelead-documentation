@@ -149,6 +149,7 @@ These are the project's documents. CodeLead writes them so that people read them
 | `extraction-gate.md` | | The extraction gate's report: each finding with the key to record a reason under. |
 | `extraction-dispositions.json` | `codelead.extraction-dispositions/1` | The reasons that a person, or the program, recorded for the gate. |
 | `feature-map.json`, `feature-map.md` | `codelead.rebuild-map/1` | The features of the old application. |
+| [`journeys.corrections.json`](journey-corrections.md) | `codelead.journeys-corrections/1` | Model expectations a person confirmed. Commit this file with the old application. |
 | `journeys.draft.json` | `codelead.journeys/1` | The journeys that the model drafted. |
 | `truth.draft.json` | `codelead.system-model-truth/1` | The truth set drafted from the model, for a person to confirm. |
 | `schema.json`, `schema.md` | `codelead.schema-from-code/1` | The database schema read from the code. |

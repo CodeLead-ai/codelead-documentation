@@ -19,7 +19,8 @@ date: 2026-11-25
 ## Synopsis
 
 ```console
-codelead rebuild journeys [--target <REPO>] [--refresh]
+codelead rebuild journeys [--target <REPO>] [--refresh [--include-recordings]]
+codelead rebuild journeys --keep-expectation <STEP> [--export <FILE>] [--target <REPO>]
 codelead rebuild journeys --prove [--base <URL>] [--target <REPO>]
 codelead rebuild journeys -h|--help
 ```
@@ -69,15 +70,20 @@ What you wrote in a user that the copy holds too is kept, such as a test account
 The command then prints what it did: the journeys replaced, added, removed and kept, each by id. When the draft's journey is the same as a kept journey, CodeLead keeps the kept one. A draft's journey that the walk's check refuses in the new file is left out, on a `Left out:` line with the reason.
 
 > [!IMPORTANT]
-> CodeLead cannot tell your edits of a drafted journey from the draft's own changes. A drafted journey that you changed without a `note` or a `covers` list is replaced. Add a `note` to a step of the journey before you refresh, to keep it. After the refresh, `git diff` shows every change.
+> A refresh can replace an unsaved edit to a drafted journey unless a step has a `note` or a `covers` list. A conflict with a saved correction stops the refresh even without a note. [Resolve the conflict](../reference/journey-corrections.md#resolve-a-conflict) before retrying. Check `git diff` after refreshing.
 
 ### When the refresh writes nothing
 
 `--refresh` refuses, and leaves the copy as it was, when:
 
+- **The merge would remove a journey kept in this copy.** Compare the kept journey with the incoming draft for duplicate routes and expectations. Check the users they reference and resolve the conflict before refreshing again.
 - the draft signs its users in another way than a kept journey does. One journeys file signs its users in one way only;
 - the merged journeys are not a file that the walk takes;
-- there is no draft in the old application, or the draft cannot be read.
+- the old application's draft is missing or unreadable
+- the corrections file is unreadable, unsupported, ambiguous or contains a private value
+- a corrected journey fails validation or the local journey conflicts with the correction.
+
+With `--include-recordings`, a missing old application folder stops the import. A recording already imported keeps its local copy even if you draft the recording again. If a recording uses another sign-in method, record again using the choice the command names. Other compatible recordings can still be imported. Check the final counts and the reasons for omitted recordings.
 
 The words say why. A refused refresh has the exit code 1.
 
@@ -107,7 +113,9 @@ Without a password for each account, [`codelead rebuild run`](codelead-rebuild-r
 
 ### With --prove: the journeys walked on the old application
 
-The draft writes each step's expectation from the System Model. A wrong one makes the run repair a screen that is right. So `--prove` walks the copy on the old application, with the same walk, its old addresses as written. A step that fails there is a defect of the draft:
+The draft writes each step's expectation from the System Model. A wrong one makes the run repair a screen that is right. So `--prove` walks the copy on the old application, with the same walk, its old addresses as written. An unchanged draft can fail because it expects the wrong result. A saved correction or an imported recording can also be wrong. For a correction, [replace or drop it](../reference/journey-corrections.md#resolve-a-conflict) before refreshing. For an imported journey, check the expectation in the rebuild’s copy. Run `codelead rebuild journeys --prove` in the rebuild after correcting either one.
+
+Here is an example of a draft defect.
 
 <!-- described, not captured -->
 ```output
@@ -142,7 +150,7 @@ Not proven on the old application: the proof walked signed out, and these journe
 
 A proof written before these answers reads as before: every step that fails there is a defect of the draft. Run `--prove` again to record the answers. An older CodeLead reads a new proof as before too, so it judges no part on these steps.
 
-**What the exit code says.** The command writes the proof even when a step fails on the old application. The exit code is then 1, on purpose: the draft has a defect, and a person must look at it. Correct the step in the journeys, or draft it anew, then prove the journeys again. The exit code 1 does not mean that the proof is missing, and it stops nothing. The plan and the run read the proof all the same, and judge no part on that step. The exit code is 0 when no step is a defect of the draft. Each other step then passes, is answered by the old page, is not proven, or is only blocked. A proof with steps not proven or blocked is not complete, and its last line says what is left:
+**What the exit code says.** The command writes the proof even when a step fails on the old application. Exit code 1 calls for a review of the failing expectation. Check whether it came from the draft, a saved correction or a recording before changing it and proving the journeys again. The exit code 1 does not mean that the proof is missing, and it stops nothing. The plan and the run read the proof all the same, and judge no part on that step. The exit code is 0 when no step is a defect of the draft. Each other step then passes, is answered by the old page, is not proven, or is only blocked. A proof with steps not proven or blocked is not complete, and its last line says what is left:
 
 <!-- described, not captured -->
 ```output
@@ -167,7 +175,19 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 - **`--refresh`**
 
-  Writes the copy anew from the draft, and prints what it kept and what it replaced. Without it, nothing is written.
+  Updates the copy from the draft and [saved corrections](../reference/journey-corrections.md). The command reports which corrections applied and why it left others out. Resolve conflicting local edits before refreshing.
+
+- **`--include-recordings`**
+
+  Use with `--refresh` to import only new confirmed Analyst recordings into an existing rebuild. Existing journeys and users stay as written. CodeLead skips sources already imported, reports duplicates and refuses a draft that fails the walk's check. The final line counts journeys and recordings separately. An undrafted recording counts as one recording left out and supplies no journeys. A recording with at least one journey imported counts once. If the sign-in differs, record again and choose the option used by the rebuild (New users, Given accounts or Integrated). To refresh model journeys too, run `--refresh` separately. From the rebuild, run `--prove` against a resettable copy of the old application. Only imported steps that pass with their current definition can judge the rebuild. Older CodeLead versions refuse the `proofRequired` field in the updated copy.
+
+- **`--keep-expectation <STEP>`**
+
+  Preview an edited model step's expectation and its destination, then type `yes` in the terminal to save it beside the old application's draft. Use the step ID in the rebuild. Run `--refresh` and then `--prove` to use the saved correction here.
+
+- **`--export <FILE>`**
+
+  With `--keep-expectation`, write the confirmed corrections to a new file. Copy it beside the original draft as `journeys.corrections.json` when you have write access.
 
 - **`--prove`**
 
@@ -280,7 +300,7 @@ A journey that the refresh keeps is listed with its reason, in the form `Kept as
 | Code | Meaning |
 |---|---|
 | `0` | The copy was compared with the draft, whether it stands as the draft or otherwise. With `--refresh`: the copy was written. With `--prove`: the proof was written, and no step is a defect of the draft. Each other step passes on the old application, is answered by the old page, is not proven, or is only blocked there. |
-| `1` | No rebuild manifest, a copy that cannot be read, or a draft that is missing or cannot be read. With `--refresh`: the refresh was refused, and nothing was written. With `--prove`: the proof was written, and a step fails on the old application, a defect of the draft for a person to correct; or nothing could be walked, and nothing was written. A folder without the Pro plan is refused too. |
+| `1` | No rebuild manifest, a copy that cannot be read, or a draft that is missing or cannot be read. With `--refresh`: the refresh was refused, and nothing was written. With `--prove`: the proof was written, and a draft, corrected or imported expectation failed on the old application, or nothing could be walked, and nothing was written. A folder without the Pro plan is refused too. |
 
 ## Files
 
