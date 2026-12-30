@@ -144,7 +144,7 @@ The rebuild's manifest says whether the build needs the approval: `run.dependenc
 The approval is checked where paid work on the plan can start: the program's **Build and verify** stage, [`codelead rebuild run`](codelead-rebuild-run.md#the-dependency-lists-approval), and the chat's `/modernize --transform T9 --next` and `--intervene`. Work with no model call never waits for it, such as a part that the plan judges again by itself.
 
 - **Approved, and unchanged since:** one line says so, and the work starts.
-- **Not approved, or changed since, and a person is there:** one question. It says how many dependencies, between how many parts. When the list changed, it says only the difference: each added and removed dependency in one sentence, ten at most. It names what to look at first, five at most, and the command that shows the tree. For example:
+- **Not approved, or changed since, and a person is there:** one question. It says how many dependencies, between how many parts. When the list changed, it says only the difference: each added and removed dependency in one sentence, ten at most. It names what to look at first, five at most, and the command that shows the tree. The question has 12 lines at most. When there is more to say, the changes come first. A line then counts what is not shown, such as `And 4 more: codelead rebuild dependencies shows them all.` For example:
 
   <!-- described, not captured -->
   ```output

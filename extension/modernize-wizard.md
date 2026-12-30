@@ -385,7 +385,7 @@ When the stronger model you chose does not answer, a parked part's card does not
 
 The program checks these things of the rebuild itself. It checks them at the end of **Initialize the rebuild**, and again before **Build and verify** makes any model call. A rebuild that cannot succeed is not run for hours.
 
-1. **The rebuild's own changes are committed.** An older run could leave its landings uncommitted. The program commits them first, their files alone, and says so in one line. A change CodeLead has no record of making, such as an edit of yours, is never committed on its own. CodeLead checks a finished part again only on code that is saved in a commit. So the program asks you one question about it, with three buttons:
+1. **The rebuild's own changes are committed.** An older run could leave its landings uncommitted. The program commits them first, their files alone, and says so in one line. A change CodeLead has no record of making, such as an edit of yours, is never committed on its own. CodeLead checks a finished part again only on code that is saved in a commit. So the program asks you one question about it. It names ten files at most, each with what CodeLead knows of it. When there are more, a line counts the others and names the git command that shows them all. The question has three buttons:
 
    | Button | What it does | What it leaves | What you lose |
    |---|---|---|---|
