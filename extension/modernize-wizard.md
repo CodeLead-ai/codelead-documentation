@@ -160,7 +160,7 @@ The parts and hours limits tell **Build and verify** when to stop. The cost limi
 - **Run until the plan is finished** takes away the limits on parts and time. It shows its warning first, and you tick its box.
 - **Free work continues when the cost limit is reached.** CodeLead can judge parts again, finish saved checks and use local models. To start with free work only, [set `rebuildCost=0` from the terminal](../cli/codelead-modernize-answer.md#set-build-and-verifys-limits). The run names the next paid step when only paid work remains. Start another run to spend again.
 - **Cost stays apart.** A local model's calls never count. **No limit on cost** is a choice of its own, with its own warning and box. It is never the default. When every model is local, the card says so, and shows no cost limit.
-- **The whole plan comes first.** A second run never reads as a start from zero: `9 of 69 parts accepted in all · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. Then every run's time and cost: `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`.
+- **The whole plan comes first.** A second run never reads as a start from zero: `9 of 69 parts accepted and finished · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. Then every run's time and cost: `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`.
 - **While it runs**, the card shows how far each limit is: `11 of 12 parts of this run · 4 h 37 min of 8 h · $1.18 of $20`, and the estimate: `57 parts left, about 24 hours at this pace`.
 - **At 80 percent** of the cost or the time limit, the card warns you, with **Raise the limit**.
 - **A change while it runs** counts from the next part. The part in work finishes as it is.

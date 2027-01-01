@@ -267,7 +267,7 @@ PASS    orders.cancel · Click the first link to `/Orders/Details` (…) — too
 
 Then "Cancel this order" is clicked on an order that is still placed. So the cancel is walked, on the old application by the proof, and on the rebuild by its walk, with the same rule. The step that opens the order changed, so prove the journeys again with `codelead rebuild journeys --prove`. Until then, the earlier proof still holds the cancel as failing on the old application. When no order tried offers the control, the cancel fails as before, and its words say how many orders were tried. When it fails on the old application too, it is still the draft's defect, not the rebuild's. See [A row whose page must offer a control](../reference/journeys-format.md#a-row-whose-page-must-offer-a-control).
 
-The cancel changes the data: the order is cancelled after it. The rebuild's walk runs the run profile's reset before every journey, so the next journey finds the data as the sample holds it. The proof on the old application runs no reset: what its journeys write stays in the old application's data. Put that data back before you prove the journeys again, or the next proof may find no placed order left.
+The cancel changes the data: the order is cancelled after it. The rebuild's walk runs the run profile's reset before every journey, so the next journey finds the data as the sample holds it. For the old application, you can [approve your own reset before each journey](source-run-profile.md#restore-a-disposable-copy-before-each-journey). Without it, restore the copy before the proof. The proof walks independent reads first and marks failures after a request that can write as unproven.
 
 ## Parity
 

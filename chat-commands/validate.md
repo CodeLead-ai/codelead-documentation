@@ -78,6 +78,8 @@ When the session knows the task's chain of evidence records (an `/implement` or 
 | `What did you verify?` (with `--override`) | Nothing: you type what you checked. | Your words are required. |
 | `Mark validation as manually passed? [y/N]` (with `--override`) | No: "CodeLead did not see it pass; say yes once you checked it yourself". | No. |
 
+In an unattended run, CodeLead does not ask for the validation scope. It takes the one it recommends, and says which and why. See [Unattended runs and the run lock](../concepts/unattended-runs.md#who-answers).
+
 ## What you see
 
 The result says the verdict. In the terminal, the last line is the closing line. In the chat, the same words are the result message, with **Show details** for the full validation block.

@@ -534,9 +534,10 @@ Each step also has `since`, when it began. It may have `role` and `model`, `roun
 | Key | What it holds |
 |---|---|
 | `total` | The parts to build: every part the plan does not drop. |
-| `accepted` | The parts accepted, by every run so far. |
+| `accepted` | The parts accepted and finished, by every run so far. An accepted part that is not finished yet is not in this count: it is in `left`. |
+| `unfinishedBefore` | The parts an earlier run accepted that are not finished yet. It has the same keys as `thisRun.unfinished`. Absent when there are none. |
 | `rechecking` | `total` counts earlier acceptances, split into `checked` and `pending` across all reasons. When reasons include more than changed walk rules, `walkRules` gives the count for those rules alone. `otherPending` counts checks without an earlier acceptance separately. The field disappears when no checks remain. |
-| `thisRun` | This run's own count: `accepted`, `taken`, `leftAtStart` (the parts left when it started) and `words`, such as `This run: 0 of 60 parts left accepted · 1 taken`. |
+| `thisRun` | This run's own count: `accepted`, `taken`, `leftAtStart` (the parts left when it started) and `words`, such as `This run: 0 of 60 parts left accepted · 1 taken`. `unfinished` is there when some of those parts are not finished yet. Its `parts` says how many. Its other keys say what they wait for: `dependency` (another part), `person` (you), `later` (you, after the run), `parked`, `stronger` (the stronger model), `blocked` (the plan's blockers) or `left` (a run can take it now). |
 | `left` | The parts not finished. |
 | `ready` | Of those left, the parts a run can take now. |
 | `parked` | Of those left, the parked parts. |
@@ -548,7 +549,7 @@ Each step also has `since`, when it began. It may have `role` and `model`, `roun
 | `forRun` | The parts left that a run can take at all: none parked, none asked about. |
 | `runs` | Every run so far, this one too: `count`, `minutes`, `costUsd` (the paid calls, when a model is paid), `atLeast: true` when a run could not say all it paid, `thisRun` (`minutes`, `costUsd`) and `words`, such as `All runs: 3, 9 h 12 min, $3.41 · this run: 14 min, $0.06`. |
 | `pace`, `estimate` | The pace and the estimate, when the pace is known. |
-| `words` | The whole plan's line: `9 of 69 parts accepted in all · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. |
+| `words` | The whole plan's line: `9 of 69 parts accepted and finished · this run: 0 so far · 60 left (1 parked, 38 wait on a part)`. |
 | `estimateWords` | The parts left and the estimate: `57 parts left, about 24 hours at this pace`. |
 
 The time and cost of every run come from the runs' summaries. An older summary counts too: its calls by model, else its cost.
@@ -604,6 +605,7 @@ Each part that the run took has one state, said with one plain word. The run's l
 | `commits-off` | The run is set not to save its work as commits: the run profile or the machine sets `CODELEAD_CHECKPOINT_COMMITS` to another value than `1`. The words say where the setting is. | `parts`, `files` | **Let the run go on** (recommended, `codelead modernize answer rebuildGoOn=commits-off`), **Stop the run** |
 | `again` | The run before set the same part aside for the same cause. | `runs`: in how many runs in a row | **Reopen <part>**, **Stop the run** |
 | `reopen-page` | The part's own steps pass through another part's page, which stood and lacked what they click. Reopening this part does not help. | `detail` | **Reopen <the other part>**, with `reason` filled with what the steps click there |
+| `failing-tests` | Tests of earlier landings fail on the code as it stands. One ask a run, for every such test. The words name the tests and the command that shows each failure. | `parts`, when more than one part owns them | None: correct the code or the test, then start the run again |
 
 Each way carries what it does, what it leaves and what you lose. An answer given while the run goes on is taken at its next part. The stage may read `running` with no run alive behind it. Then the answer is kept for the next run, which takes it before its first part. The words say so.
 

@@ -92,6 +92,8 @@ When the request asks to fix a bug and the preflight does not find its cause, th
 | `Choose validation scope [1-3], or press Enter for 1:` | 1, the widest scope. | 1. |
 | `Continue?` before code goes to a remote model, when your privacy settings ask | Nothing: the step is hard to undo. | Nothing: type `y` or `n`. |
 
+In an unattended run, CodeLead does not ask for the validation scope. It takes the one it recommends, and says which and why. See [Unattended runs and the run lock](../concepts/unattended-runs.md#who-answers).
+
 ## What you see
 
 | Outcome | Headline | The way on |

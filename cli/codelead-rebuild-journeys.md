@@ -130,7 +130,9 @@ Some steps send a form whose answer the old code cannot tell. For such a step, t
 
 #### What the proof keeps besides pass and fail
 
-A step that does not pass on the old application is not always a defect of the draft. The proof keeps three other answers, each as a field of the step in `journeys-proof.json`:
+A step that does not pass on the old application is not always a defect of the draft. The proof records these other answers on each step in `journeys-proof.json`.
+
+- **Not proven after a request that can write.** Without a reset, the proof tries independent reads first and keeps prerequisites in order. If an earlier journey sent a request that can write, a later failure or blocked step gets `notProven` set to `after-write`. It waits for proof on clean data. The plan and the walk leave it out of judgement. Restore the copy and [set or approve a reset before each journey](../modernization/source-run-profile.md#restore-a-disposable-copy-before-each-journey) before proving it again.
 
 - **Not proven, because the proof walked signed out.** Some journeys need a signed-in user. CodeLead finds them with the rule that gives the rebuild's walk its own accounts. A step of the journey expects a page that the old application shows only to a signed-in person. The journey itself does not sign in. The proof walks the old application as a new visitor, so these journeys are walked signed out. Their steps that do not pass get `"notProven": "signed-out"`. The proof notes nothing else of such a journey. No part is judged on the steps that fail there, as before. No way exists yet to prove them signed in: CodeLead does not sign in or register on the old application by itself. A person decides how.
 - **A control that the old page disables.** The step's last action clicks a control, and the old page shows that control disabled. For example, the Basic Store sample disables **Delete client** for a client that has orders. The step gets `"observed": "disabled"`. The walk of the rebuild then looks at the rebuilt control, and never clicks it. The step passes when the rebuilt control is disabled too. It fails when the control can be clicked, or is not there.
@@ -159,7 +161,17 @@ No step fails for the draft's own reason, and the proof is not complete: 12 step
 
 When nothing could be walked, for example because nothing answers at the address, the command writes no proof, and the exit code is 1 too. Its words then start with `The journeys … were not walked on the old application`.
 
-The walk sends the journeys' forms. What they write stays in the old application's data, so run it against a copy you can reset. With a [run profile](../modernization/source-run-profile.md) of the old application, CodeLead starts it for the walk when nothing answers at its address. It stops it after. An application that already answered is never stopped. With no profile, start the application yourself and pass `--base`. Whatever answers is walked as it is, also an error page. One line says what answered. When nothing answers and CodeLead may not start it, nothing is walked. The words then say the way out, and the exit code is 1.
+A request that can write is a POST, PUT, PATCH or DELETE sent to the application's own machine, on any port, over HTTP or HTTPS. It counts when it is sent, even when no answer comes back. A request to an action that the System Model identifies as writing data counts too. The handshake of a live connection, at an address that ends in `/negotiate`, does not count. A request that the System Model shows to only read data does not count either. An unknown GET or incomplete traffic alone leaves later failures open to judgement. The page's own answers, such as a disabled control or a form it stopped, still count.
+
+The proof prints the counts of the earlier proof and of this walk. Then it compares the two step by step. It looks only at steps that you have not changed since. A step counts when it passed before, or the old page answered it, and its answer is different now. A step that passes now does not count, except when the old page's answer to its form changed. The rebuild is held to that answer. For example, a registration went on before, and now the old page shows its form again because the name is taken. When a step counts, CodeLead asks before it replaces the file. It names at most ten steps, fewer when the names are long. For example, **Delete client** passed before, and now the old page disables it. So CodeLead asks, even when another step passes for the first time.
+
+The question names both addresses when the earlier proof was recorded at another one. It also says when the earlier proof ran without resets and this walk ran with them. A step that you dropped or changed never counts, so a proof after `--refresh` is written with no question for it.
+
+Choose Yes if the old application itself changed. Choose No to keep the earlier proof. An unattended run keeps it by itself. When the earlier proof is kept, the exit code is 1, because nothing was written. The command then prints this walk's failed, blocked and unproven steps, marked `This walk, not saved`. To choose again, run `codelead rebuild journeys --prove` in a terminal. A saved proof that cannot be read is replaced, and one line says so.
+
+The field `isolation` in the file says whether a reset ran before each journey (`reset`) or not (`none`). Without resets, a pass can also depend on data that an earlier journey left. One line says so when a walk without resets follows a proof that had them. An older file has no such field.
+
+The walk sends the journeys' forms. Use a disposable copy. An optional reset runs before each journey only with your approval for this proof. Without it, restore the copy yourself before the proof. If the reset fails, the proof stops, says why, and any previous proof file stays unchanged. With a [run profile](../modernization/source-run-profile.md) of the old application, CodeLead starts it for the walk when nothing answers at its address. It stops it after. An application that already answered is never stopped. With no profile, start the application yourself and pass `--base`. Whatever answers is walked as it is, also an error page. One line says what answered. When nothing answers and CodeLead may not start it, nothing is walked. The words then say the way out, and the exit code is 1.
 
 ### Where the difference is said
 
@@ -300,7 +312,7 @@ A journey that the refresh keeps is listed with its reason, in the form `Kept as
 | Code | Meaning |
 |---|---|
 | `0` | The copy was compared with the draft, whether it stands as the draft or otherwise. With `--refresh`: the copy was written. With `--prove`: the proof was written, and no step is a defect of the draft. Each other step passes on the old application, is answered by the old page, is not proven, or is only blocked there. |
-| `1` | No rebuild manifest, a copy that cannot be read, or a draft that is missing or cannot be read. With `--refresh`: the refresh was refused, and nothing was written. With `--prove`: the proof was written, and a draft, corrected or imported expectation failed on the old application, or nothing could be walked, and nothing was written. A folder without the Pro plan is refused too. |
+| `1` | No rebuild manifest, a copy that cannot be read, or a draft that is missing or cannot be read. With `--refresh`: the refresh was refused, and nothing was written. With `--prove`: the proof was written, and a draft, corrected or imported expectation failed on the old application, or nothing was written, because nothing could be walked, the proof stopped, or the earlier proof was kept. A folder without the Pro plan is refused too. |
 
 ## Files
 
@@ -309,7 +321,7 @@ A journey that the refresh keeps is listed with its reason, in the form `Kept as
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest: the old application's folder (`source.repository`), and the copy's file when `run.journeys` names another one. |
 | `docs/codelead/rebuild/journeys.json` | Reads the copy. `--refresh` writes it. |
 | `docs/codelead/rebuild/journeys.draft.json` in the old application | Reads the draft. Never writes it. |
-| `docs/codelead/rebuild/journeys-proof.json` | `--prove` writes it: each step's result on the old application, by the step's hash. A step can also carry `observed` (`stayed`, `went-on`, `disabled` or `not-sent`) and `notProven` (`signed-out`). |
+| `docs/codelead/rebuild/journeys-proof.json` | `--prove` writes it: each step's result on the old application, by the step's hash. A step can also carry `observed` (`stayed`, `went-on`, `disabled` or `not-sent`) and `notProven` (`signed-out` or `after-write`). The file's `isolation` says whether resets ran (`reset` or `none`). |
 
 ## See also
 

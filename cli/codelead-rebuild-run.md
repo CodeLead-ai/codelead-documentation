@@ -390,7 +390,7 @@ The session log shows each request sent again: a `model.call.fallback` event, wi
 
 ### When the run stops
 
-The run ends at the queue's end, at `--until`, or at the parts or time limit. It also ends when the budget leaves only paid work waiting, when `.codelead/STOP` appears, or on Ctrl+C. A second Ctrl+C stops at once.
+The run ends at the queue's end, at `--until`, or at the parts or time limit. It also ends when the budget leaves only paid work waiting, when `.codelead/STOP` appears, or on Ctrl+C. A second Ctrl+C stops at once: the summary, the run journal and the run report then say that the run was interrupted.
 
 - **The parts limit and `--until`** let the part that is running finish.
 - **Stop, Ctrl+C and the time limit** let the call in flight finish and the run check its work.
@@ -583,6 +583,24 @@ Some parts wait on you to reopen another part. Their steps pass through that par
 ## Files
 
 The live `.codelead/run-report.html` names the active part as **In work** both at the top and in its table, even before the first session finishes. Its totals count that part separately from pending work. Every part touched during the run has a row, including a part judged again that was absent from the starting list. The top line counts accepted parts and parts present by the walk. Rows with warnings can also include parts not walked or waiting on another page; the table explains this.
+
+The report keeps two numbers apart when they differ:
+
+- **What this run accepted.** For example, `This run: 50 of 64 parts left accepted (48 finished, 2 not finished yet) · 52 taken`.
+- **What the plan counts as finished.** An accepted part can still need something. The plan then counts it with the parts left.
+
+In the bar, such a part is under `accepted in this run, not finished yet`. A part from an earlier run is under `accepted before this run, not finished yet`. The part's row says what it needs:
+
+| The row says | What it means |
+|---|---|
+| `Accepted · waits on another part` | Some of its steps need a part that is not done yet. |
+| `Accepted · waits on you` | You decide something first. An endpoint that reads no data yet can be one of these. |
+| `Accepted · to check again` | A new check is owed, for example after the walk rules changed. |
+| `Accepted · for the stronger model` | The stronger model takes it next. |
+| `Accepted · held by the plan's blockers` | The plan has a blocker that you resolve first. |
+| `Accepted · not finished yet` | A run can take it now. |
+
+When a gate did not pass, the part's row says what that means and who acts next. Often a run takes the part again by itself. When the part waits for you, the row says so. For a part that the run set aside with a question for you, it says `Set aside · waits on you`.
 
 
 | File | What the run does with it |

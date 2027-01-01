@@ -638,9 +638,10 @@ When CodeLead's separate check of the API's HTTP answers refuses a walk, the pla
 
 #### The tests and the sample database
 
-Ordinarily the contract tests read the same file as the walk: the API's own sample database, in its content root. It outlives a run. A row that a failed test run left is still there at the next run. So two rules keep the gate honest:
+Ordinarily the contract tests read the same file as the walk: the API's own sample database, in its content root. It outlives a run. A row that a failed test run left is still there at the next run. So three rules keep the tests honest:
 
 - **The gate starts on the seed.** Before a part's gate runs, CodeLead runs the day reset once. The line says `Gate: the sample database put back to the seed first (node scripts/reset-sample-seed.mjs), …`. It does this only with CodeLead's own reset.
+- **The check of earlier tests starts on the seed too.** At its start, a run can read the tests of earlier landings. A walk may have left its own rows in the file, such as the recorded rows of this machine. So CodeLead runs the day reset first. It runs only CodeLead's own reset, and only when it is allowed. The line says `Tests of earlier landings: the sample database put back to the seed first (node scripts/reset-sample-seed.mjs), …`. When the reset fails, the run says so first, in the summary and in the ask. A failing test can then come from the rows that were left, and not from the code. Correct the reset before the code.
 - **A test's own rows get fresh values.** An endpoint's request asks each row a test arranges to get a value made at run time. This applies to every column the schema keeps unique, such as a SKU. The request names those columns when the schema says them, for example `the schema keeps Products.Sku unique`.
 
 #### How the API uses the kept account store
@@ -910,7 +911,9 @@ For a read-only comparison, run `npx tsx scripts/replayDependencyWaits.ts <suppl
 
    **Tests of earlier landings.** A rebuild run can check the declared API tests once across previously accepted parts, including in Free work only. The summary groups results by file and names the outstanding tests. Earlier acceptances stay in place. If an account move will check a particular test, the summary names that step. The test still has to pass during the move. For other confirmed skips, the original owner gets the same three choices above. If the checkpoint cannot establish who changed the test, CodeLead shows a warning.
 
-   CodeLead saves the checks in `.codelead/earlier-tests.json` in the rebuild folder. It reuses the results while the code, profile, platform and recorded inputs stay the same. Choose **Check again for free** after correcting an external service or other setup outside the project.
+   **When an earlier test fails**, the run goes on and the acceptances stay. The run says it in its output, in the summary, and as one ask on the page for all the failing tests. For example: `1 test of earlier landings fails on the code as it stands, in 1 file: Api.Tests.OrdersContractTests.Index_returnsOrders.` The ask also gives the command that shows each failure. With CodeLead's sample database, run the day reset first, then the tests: `node scripts/reset-sample-seed.mjs`, then `npm run api:test`. Correct the code or the test, then start the run again. The next run checks the tests again for free, and the ask goes when they pass. When a new part lands in the same run, the run owes the failing tests another reading, before its next part. Until then, and when the run ends first, the ask stays and says `These tests were read before the last landing and not again since.` A part that is only judged again causes no new reading.
+
+   CodeLead saves the checks in `.codelead/earlier-tests.json` in the rebuild folder. It reuses the results while the code, profile, platform and recorded inputs stay the same. It never reuses a failure. Choose **Check again for free** after correcting an external service or other setup outside the project.
 
    A possible skip in the source is a warning. If the runner has its own report settings or CodeLead cannot match results to methods, the affected result is unknown. A warning alone leaves the part free to proceed. A separate, clearly matched skip still counts. The account moves described above still require every expected test to run and pass on the disposable sample.
 

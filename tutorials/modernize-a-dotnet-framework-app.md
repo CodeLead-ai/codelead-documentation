@@ -90,7 +90,7 @@ CodeLead's changes, and your way back, both need git. CodeLead also reads the bu
    codelead doctor
    ```
 
-   Check two rows. The model server's row is `ok`, and `MSBuild (Visual Studio, for .NET Framework projects)` is `ok`.
+   Check three rows. The model server's row is `ok`, `MSBuild (Visual Studio, for .NET Framework projects)` is `ok`, and `Reference assemblies, .NET Framework 4.5 (targeting pack)` is `ok`. A current Visual Studio does not bring the 4.5 pack. When the row says `missing`, see [Get the targeting pack](../how-to/build-on-windows.md#get-the-targeting-pack-of-the-projects-version), and then build the solution again.
 
 7. Let CodeLead start the old application. The wizard asks how it starts, on its first step, so you can leave this for [Read the application](#read-the-application). The other way is this command:
 

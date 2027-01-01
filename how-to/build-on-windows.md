@@ -38,10 +38,83 @@ Install one of these:
 - **Visual Studio** 2022 or later, any edition, with the workload **ASP.NET and web development**. Use this on a developer's machine. It also installs IIS Express, which runs the old application.
 - **Build Tools for Visual Studio**, with the workload **Web development build tools**. Its id is `Microsoft.VisualStudio.Workload.WebBuildTools`. Use this on a build machine, where nobody opens the code.
 
-Then make sure that the project's .NET Framework version has its reference assemblies. When a build says `MSB3644` (the reference assemblies for a version were not found), install that version's developer pack or targeting pack.
+### Get the targeting pack of the project's version
 
-> [!IMPORTANT]
-> MSBuild's `-restore` does not restore the packages of a `packages.config` file. Build the solution once in Visual Studio, which restores them, before CodeLead builds it.
+An old project needs the **reference assemblies** of its .NET Framework version, also called the **targeting pack**. Each version has its own. A current Visual Studio leaves old versions out, such as 4.5. So a new machine can have Visual Studio, and still not build the project.
+
+Run `codelead doctor` in the project's folder. It names the version that the projects need, and says whether the pack is there. When it is missing, get it in one of two ways:
+
+- **With an installer.** In the Visual Studio Installer, look under **Individual components** for the version's targeting pack. Or install the Developer Pack from [Microsoft's page](https://aka.ms/msbuild/developerpacks).
+- **From a NuGet package**, when the installers do not offer the version. For 4.5:
+
+  <!-- described, not captured -->
+  1. Download the package `Microsoft.NETFramework.ReferenceAssemblies.net45` from nuget.org.
+  2. Open the `.nupkg` file as a zip file.
+  3. As an administrator, copy its folder `build\.NETFramework\v4.5` to `C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.5`.
+
+Then run `codelead doctor` again. When CodeLead finds the pack, the row reads:
+
+<!-- described, not captured -->
+```output
+ok       Reference assemblies, .NET Framework 4.5 (targeting pack)  found in C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.5; needed by webapp
+```
+
+> [!NOTE]
+> The steps and the outputs about the targeting pack, the packages and the database files come from CodeLead's code and tests. They were not captured on a Windows machine.
+
+CodeLead also says it before the gate builds the project, and before it asks a model for the pins. It never stops for it: the build decides. When the build fails with `MSB3644`, the result says `The .NET Framework 4.5 targeting pack is not on this machine`, and no repair runs.
+
+### When CodeLead blames the machine, and when the code
+
+CodeLead blames the machine only for what your **last commit** already asked for. It reads all the old projects of the build together. For anything else, the failure is the code's. Then a repair can run, and a note says what to look at first.
+
+- **A targeting pack.** A project asked for 4.5 in the last commit: the machine lacks the pack. The project file changed from 4.5 to 4.8.1 since then: the code comes first.
+- **A package.** The last commit already had it, at that version: the machine lacks it. It was added or changed since then: the code comes first.
+- **Some of each.** The machine is blamed, and the words also name the new packages. When the package source does not have a new package, the code comes first.
+
+Sometimes a build only says that a type was not found, while packages are missing and their restore failed. When your last commit had all of them, CodeLead asks you to put the restore right first. If the build still fails after that, CodeLead looks at the code.
+
+Other changes to the project file do not count. For example, an old project file lists every source file, so a new source file changes it. That says nothing about the machine.
+
+A **half-done upgrade** is always the code's. For example, the project file reads EntityFramework 6.5.0, and `packages.config` still lists 6.4.4. No restore can bring 6.5.0. The note says:
+
+<!-- described, not captured -->
+```output
+Note: webapp.csproj reads EntityFramework 6.5.0 and packages.config lists EntityFramework 6.4.4: they must agree.
+```
+
+A **changed path** is the code's too. For example, the project file reads `build\net48\x.props` from a package that is on the machine and has only `build\net45`. When your last commit already had the path, the package on the machine is not whole. Then delete its folder first, and run the check again. A restore alone skips a folder that is there.
+
+CodeLead cannot compare a version that only a `Directory.Build.props` file sets. It then blames the machine. Without a git repository, it has no last commit to compare with. Then it blames the machine too, except for a half-done upgrade, which needs no comparison.
+
+### The packages of an old project
+
+An old project lists its NuGet packages in a `packages.config` file. They are often not in git. MSBuild's `-restore` alone does not restore them. So CodeLead looks first. When a package that the project reads is not there, CodeLead restores it before the build:
+
+<!-- described, not captured -->
+```output
+webapp keeps its packages in a packages.config, and 23 packages it reads are not in the folder packages: restoring them before the build.
+```
+
+This needs MSBuild 16.5 or later (Visual Studio 2019 or later), and a network that reaches the package source. When the restore fails, the build still runs. If the build then fails for the packages, the result says why the restore failed and what to run:
+
+<!-- described, not captured -->
+```output
+Next:
+  - Put right what stopped the restore (most often the network, a proxy, or the sign-in of a private package source). CodeLead tries the restore again by itself at the next check after 10 minutes. Restoring by hand works at once
+  - Or restore them yourself: build the solution once in Visual Studio. Or, in the folder that holds WebApplication1, run: nuget restore "WebApplication1/webapp.csproj" -PackagesDirectory "packages"
+```
+
+When the package source does not have a package, the result names the package instead. A restore that failed is not repeated for 10 minutes. When the package source did not answer, the other projects wait those 10 minutes too. When a project's own restore failed and its `packages.config` changes, CodeLead tries that project again at once. A project that only waits for the source still waits. CodeLead writes no packages outside the repository.
+
+A command that you declare yourself gets the same restore when its arguments hold `-restore`.
+
+### Database files from another machine
+
+A database file (`.mdf`) remembers the version of the SQL Server or LocalDB that wrote it. An older LocalDB cannot open a newer file. This happens when you copy an application from one machine to another. CodeLead then says `The database files are newer than the SQL Server or LocalDB of this machine`. The files are not damaged. You have two ways:
+
+- Install the same LocalDB version as on the first machine, or a newer one. An instance that is already on the machine keeps its old version, so create it again after the install. `SqlLocalDB info MSSQLLocalDB` shows the version of an instance.
+- Or use database files made on this machine. A backup made by the newer version does not open here either.
 
 ## Check what CodeLead found
 
@@ -60,6 +133,15 @@ missing  MSBuild (Visual Studio, for .NET Framework projects)  not found: needed
 ```
 
 The row is not required: a folder with no .NET Framework project does not need MSBuild.
+
+In a folder with old projects, one more row names the targeting pack that they need. On a new Windows machine, it can read:
+
+<!-- described, not captured -->
+```output
+missing  Reference assemblies, .NET Framework 4.5 (targeting pack)  not in C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.5; needed by webapp  → Install the .NET Framework 4.5 targeting pack: …
+```
+
+On a Mac, the row is `skip`, with `not checked here: they are looked for on Windows only`.
 
 ### Where CodeLead looks
 
@@ -122,7 +204,7 @@ Keep the entries that the pins added to this file. See [Declare validation comma
 
 ## Check that it worked
 
-1. Run `codelead doctor`. The MSBuild row is `ok`.
+1. Run `codelead doctor` in the project's folder. The MSBuild row and the reference assemblies' row are `ok`.
 2. In the chat of the old application, run [`/validate`](../chat-commands/validate.md). The scope's row names MSBuild, and its build passes.
 3. Run the pins: [`/modernize --pin webapp`](../chat-commands/modernize.md#--pin). They no longer stop with `The pins of webapp need Visual Studio's MSBuild, and it is not on this machine.`
 

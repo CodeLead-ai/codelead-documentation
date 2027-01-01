@@ -145,9 +145,39 @@ When the address already answers before the stage, CodeLead uses the application
 
 Each of them stops the application only when it started it. When you press Ctrl+C, or when the command is asked to end, the application is stopped too. When the application does not answer and CodeLead may not start it, each says the same way out and does nothing.
 
-The recorder and `codelead rebuild journeys --prove` work on whatever answers at the address, also when it answers an error page. One line says what answered, and who started it. They wait for you only when nothing answers and CodeLead cannot or may not start the application.
+The recorder and `codelead rebuild journeys --prove` work on whatever answers at the address, also when it answers an error page. One line says what answered, and who started it. When nothing answers and CodeLead cannot or may not start the application, they wait for you to start it.
 
 The address must be the profile's own. When nothing answers at the program's address and the profile serves another one, the problem names both. Record the profile for the program's address. Or record it again with `--use-address`: the program then reads the profile's address.
+
+## Restore a disposable copy before each journey
+
+A fresh browser starts with no cookies. It can still see rows an earlier journey changed on the server. If you have a command that restores a **disposable local copy** while the application runs, add a `reset` entry inside `modernization.source` in the old application's `.codelead/config.json`. For example, if your script lives in `tools`, the value of `reset` could be
+
+```json
+{
+  "command": "node",
+  "args": ["restore-copy.cjs"],
+  "cwd": "tools"
+}
+```
+
+Use one executable and separate arguments. The optional `cwd` is a folder inside the old application, relative to its root. Keep secrets out of the command. CodeLead displays it for approval.
+
+1. Confirm that the application uses a copy of the data you can lose. Check that the restore command works while the application is running.
+2. Run [the proof](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application) at the profile's own local address. The setup stage can ask the same question.
+3. Check the executable, arguments, folder and address. Choose Yes only if you can discard changes to that copy. The command runs before every journey, including the first one. A failure stops the walk and leaves any earlier proof file in place. Check the command, restore the copy and try again.
+
+For example, the question for a local copy could look like this.
+
+> Run ["node","restore-copy.cjs"] in "/work/old/tools" before each journey at http://localhost:5080? Only approve a copy of the data that you can lose. Each reset discards changes. It gets the system's own variables only.
+
+The reset runs in the resolved folder you approved. If a link points elsewhere after approval, the proof stops. The reset gets the system's own variables only, such as `PATH`, `HOME`, `TEMP`, `USERPROFILE`, `PROGRAMFILES` and `DOTNET_ROOT`. Set anything else it needs inside the script. It gets no variable from a `.env` file, no key, and nothing from the profile's own `env`.
+
+When a reset fails, the words say how: it could not start, it exited with a code, or it was stopped after 120 seconds. CodeLead never shows or stores what the command printed, because that can hold a password. Run the command yourself to read it.
+
+When you record the run profile again, CodeLead keeps the reset and says so. A reset that is not valid is left out, and one line says that too.
+
+Permission to start the application covers startup alone. An unattended proof, a different address (even `localhost` instead of `127.0.0.1`) or a No leaves the reset off. When the settings file cannot be read, CodeLead says that it does not know whether a reset is set. Correct the file first. An invalid reset prevents CodeLead from starting the application from that profile. Check it with `codelead modernize source --show`. Without a reset, restore the copy yourself before the proof. Independent reads run first. Failures after a request that can write wait for proof on clean data. The last journey can leave changes in the copy even with resets enabled.
 
 ## Take the profile out
 

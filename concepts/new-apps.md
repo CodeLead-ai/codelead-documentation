@@ -219,7 +219,7 @@ Where it helps to build the increment again, an option names how to do it in the
 - **A cut reply.** When the model's reply for a step stops at its cap, CodeLead applies nothing of it. This holds for the step's patch, its retry and its validation repair. The next request to the model says that the reply was cut, and asks for a shorter patch.
 - **The polish and the review pass.** With the `repair` role set, `greenfield.polishOnRepairRole` puts the polish step or the polish increment on the repair role's model. `greenfield.reviewPassAfterBuild` adds one last step or increment, `Quality and UX review`, in which that model reviews the app. A review pass that does not land never makes the build fail.
 - **A pause.** "No" to "Continue to the next increment?" pauses the run: "Incremental build paused after 2/4 increments. The app builds and every completed increment is committed." Run `/build-incremental` again to continue.
-- **The rebuild.** The rebuild of a [modernization](../modernization/rebuild.md) writes the same run journal and run report in the new application's folder.
+- **The rebuild.** The rebuild of a [modernization](../modernization/rebuild.md) writes the same run journal and run report in the new application's folder. Its rows are parts, and its advice is for parts. The next run takes most parts again by itself. A part that waits for you says so.
 - **The repository map.** When a build finishes in an initialized folder, CodeLead writes the new app's [repository map](repository-map.md).
 
 ## Related content

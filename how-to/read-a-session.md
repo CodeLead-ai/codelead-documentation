@@ -119,6 +119,7 @@ Some failed calls have no `retry` at all, because CodeLead never asks them once 
 | `model.call.fallback` | The model server refused the fields that ask for the least thinking, with a 400 error. CodeLead sends the same call again in another way. `refused` and `next` name the two ways (`pair`, `switch`, `effort-none`), and `words` holds the server's words. When every way was refused, the call's `model.error` holds `thinkingFieldsRefused`. |
 | `model.prompt_budget` | The size of a patch, retry or repair prompt, its budget, and each part that was cut to fit. |
 | `model.reply_cut` | A reply that stopped at its cap. |
+| `validation.scope_chosen` | In a run with nobody to ask: the validation scope that CodeLead took because it recommends it, out of how many, and the row of the answer table. An unattended run writes it instead of the `user.input` answer for this question. |
 | `validation.result` | Each command of the gate, with its status, its exit code and the start of its output. |
 
 A new app's build adds its own events, such as `increment.started`.

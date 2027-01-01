@@ -35,6 +35,7 @@ Nobody types in an unattended run. CodeLead answers each question itself, with t
 - **No** to "Mark validation as manually passed?". No person checked it, so CodeLead never says that a person did.
 - **One retry** of a failed scaffold command, by itself. After a second failure, "Retry scaffold command?" gets the recommended no.
 - **The default** of each clarifying question of the preflight.
+- **The recommended validation scope**, when several were found. The question is not shown. The run says what it took and why: `Nobody is here to choose the validation scope. CodeLead takes the one it recommends of the 4 it found: every touched project (api, web). Reason: 2 projects have changed files; each is validated in turn.`
 - **Yes** to "Set the 1 failing pin aside and land the 7 that pass?". A [pin](../modernization/pins.md) that cannot run in the test process is set aside, and its text stays on the evidence record. The run says so: `The unattended run: the failing pins are set aside, as CodeLead recommends (…)`.
 
 Two kinds of question stop the run, because nobody is there to choose:

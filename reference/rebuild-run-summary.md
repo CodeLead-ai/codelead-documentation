@@ -29,13 +29,15 @@ The JSON file says `"status": "running"` while the run goes, and `"ended"` at th
 
 ## The markdown summary
 
+The line `This run` counts the parts this run accepted. When some of them are not finished yet, it says so: `This run: 50 of 64 parts left accepted (48 finished, 2 not finished yet) · 52 taken`. The whole plan counts the finished ones, and says the others beside them: `45 of 81 parts accepted and finished (2 more accepted, not finished yet)`.
+
 If fewer steps pass at the end, the first line under the title gives the earlier and later pass counts. Both walks must cover the same steps under the same rules and journey specification. The JSON summary keeps those counts in `walkDecline.before`, `after` and `total`.
 
 <!-- described, not captured -->
 ```markdown
 # Rebuild run 2026-11-20 06:00Z
 
-**The whole plan**: 15 of 69 parts accepted in all · this run: 6 so far · 54 left (1 parked, 38 wait on a part).
+**The whole plan**: 15 of 69 parts accepted and finished · this run: 6 so far · 54 left (1 parked, 38 wait on a part).
 
 This run: 6 of 60 parts left accepted · 7 taken.
 
@@ -261,7 +263,7 @@ The outcomes of a part:
 | Key | What it holds |
 |---|---|
 | `part` | The part. |
-| `kind` | `ladder-ask`, `set-aside`, `repairs-left`, `parked`, `not-accepted`, `changes`, `commit-failed`, `commits-off`, `again` or `reopen-page`. A summary written by an older CodeLead may hold `refused`: it is read as a part set aside. |
+| `kind` | `ladder-ask`, `set-aside`, `repairs-left`, `parked`, `not-accepted`, `changes`, `commit-failed`, `commits-off`, `again`, `reopen-page` or `failing-tests`. `failing-tests` is one ask for all the tests of earlier landings that fail, with their parts. A summary written by an older CodeLead may hold `refused`: it is read as a part set aside. |
 | `reopen` | For `reopen-page`: each part to reopen, with `why` and `state`. The part's own steps pass through that part's page. The page stood (`state`: `accepted`, `satisfied` or `not-walked`) and lacked what the steps click. `why` says what it lacked. It is the reason that reopen is offered with. Reopening the waiting part does not help. |
 | `word` | The part's state in one plain word. |
 | `where` | Where the ask is: a card on the board, or a line of the plan. |
