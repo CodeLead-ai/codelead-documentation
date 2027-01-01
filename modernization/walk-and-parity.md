@@ -214,7 +214,7 @@ The journeys that you record in the Observe stage can also run on the old applic
 
 The drafted journeys get the same proof. Once the rebuild holds its copy, the stage Initialize the rebuild asks you before it walks them on the old application. In the rebuild, `codelead rebuild journeys --prove` does the same at any time. A step that fails there is a defect of the draft. No part is judged on it, and the plan warns with `draft-defect`. For example, a draft that expects the edit form's own address after "Save", where the old application goes on to the client's page, fails there. See [`codelead rebuild journeys`](../cli/codelead-rebuild-journeys.md#with---prove-the-journeys-walked-on-the-old-application).
 
-Not every step that fails there is a defect of the draft. A journey that needs a signed-in user is walked signed out, so its steps that fail are not proven. The old page can also answer a step itself: a control that it disables, or a form that it stops. See [What the proof keeps besides pass and fail](../cli/codelead-rebuild-journeys.md#what-the-proof-keeps-besides-pass-and-fail).
+Not every step that fails there is a defect of the draft. A journey can need a signed-in user. With your Yes, the proof [registers a throw-away account](../cli/codelead-rebuild-journeys.md#when-a-journey-needs-a-signed-in-user) for it. Without one, the journey is walked signed out, and its steps that fail are not proven. The old page can also answer a step itself: a control that it disables, or a form that it stops. See [What the proof keeps besides pass and fail](../cli/codelead-rebuild-journeys.md#what-the-proof-keeps-besides-pass-and-fail).
 
 Such a step is never held against the rebuild. Wherever a failing step is said, it is said apart:
 

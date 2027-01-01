@@ -177,6 +177,8 @@ When a reset fails, the words say how: it could not start, it exited with a code
 
 When you record the run profile again, CodeLead keeps the reset and says so. A reset that is not valid is left out, and one line says that too.
 
+At the same address, the proof can also ask to [register throw-away accounts](../cli/codelead-rebuild-journeys.md#when-a-journey-needs-a-signed-in-user), for journeys that need a signed-in user. That is a question of its own, after this one.
+
 Permission to start the application covers startup alone. An unattended proof, a different address (even `localhost` instead of `127.0.0.1`) or a No leaves the reset off. When the settings file cannot be read, CodeLead says that it does not know whether a reset is set. Correct the file first. An invalid reset prevents CodeLead from starting the application from that profile. Check it with `codelead modernize source --show`. Without a reset, restore the copy yourself before the proof. Independent reads run first. Failures after a request that can write wait for proof on clean data. The last journey can leave changes in the copy even with resets enabled.
 
 ## Take the profile out

@@ -134,7 +134,7 @@ A step that does not pass on the old application is not always a defect of the d
 
 - **Not proven after a request that can write.** Without a reset, the proof tries independent reads first and keeps prerequisites in order. If an earlier journey sent a request that can write, a later failure or blocked step gets `notProven` set to `after-write`. It waits for proof on clean data. The plan and the walk leave it out of judgement. Restore the copy and [set or approve a reset before each journey](../modernization/source-run-profile.md#restore-a-disposable-copy-before-each-journey) before proving it again.
 
-- **Not proven, because the proof walked signed out.** Some journeys need a signed-in user. CodeLead finds them with the rule that gives the rebuild's walk its own accounts. A step of the journey expects a page that the old application shows only to a signed-in person. The journey itself does not sign in. The proof walks the old application as a new visitor, so these journeys are walked signed out. Their steps that do not pass get `"notProven": "signed-out"`. The proof notes nothing else of such a journey. No part is judged on the steps that fail there, as before. No way exists yet to prove them signed in: CodeLead does not sign in or register on the old application by itself. A person decides how.
+- **Not proven, because the proof walked signed out.** Some journeys need a signed-in user. CodeLead finds them with the rule that gives the rebuild's walk its own accounts. A step of the journey expects a page that the old application shows only to a signed-in person. The journey itself does not sign in. With your Yes, the proof [registers a throw-away account](#when-a-journey-needs-a-signed-in-user) and walks the journey signed in. Without it, the journey is walked signed out. Its steps that do not pass then get `"notProven": "signed-out"`. The proof notes nothing else of such a journey. No part is judged on the steps that fail there.
 - **A control that the old page disables.** The step's last action clicks a control, and the old page shows that control disabled. For example, the Basic Store sample disables **Delete client** for a client that has orders. The step gets `"observed": "disabled"`. The walk of the rebuild then looks at the rebuilt control, and never clicks it. The step passes when the rebuilt control is disabled too. It fails when the control can be clicked, or is not there.
 - **A form that the old page stops.** This answer is only for a form step that expects the request alone. The draft could not tell the old answer of such a form. The old page's own script stops the untouched form. Nothing is sent, and the page stays. The step gets `"observed": "not-sent"`. The rebuilt page passes when it also sends nothing and stays. It fails when it sends the form.
 
@@ -147,8 +147,60 @@ The first lines then say each kind apart. For example, on the Basic Store sample
 Walked docs/codelead/rebuild/journeys.json on the old application at http://localhost:5080/: 96 steps pass, 2 answered by the page (2 disabled, 0 not sent), 12 not proven (signed out), 7 fail, 6 blocked. Written: docs/codelead/rebuild/journeys-proof.json.
 …
 Answered by the old page: clients.delete-confirmed-5 finds "Delete client" disabled there. The rebuilt page is judged by that answer: its control must be disabled too, and the walk clicks nothing.
-Not proven on the old application: the proof walked signed out, and these journeys need a signed-in user: manage.change-password-post (manage.change-password-post-3, manage.change-password-post-4, manage.change-password-post-5); … No part is judged on the 4 steps that fail there. The way out: no way exists yet to prove it signed in: the proof walks the old application as a new visitor, and CodeLead does not sign in or register there by itself; a person decides how.
+Not proven on the old application: the proof walked signed out, and these journeys need a signed-in user: manage.change-password-post (manage.change-password-post-3, manage.change-password-post-4, manage.change-password-post-5); … No part is judged on the 4 steps that fail there. The way out: restore the copy of the old application's data and run `codelead rebuild journeys --prove` in a terminal. It asks to register a throw-away account there, and says why when it cannot. Otherwise a person checks these steps.
 ```
+
+#### When a journey needs a signed-in user
+
+Some pages of the old application answer only a signed-in user. For example, the Basic Store sample shows its account page, `/Manage`, only after you sign in. CodeLead can register a throw-away account on the old application, sign in with it, and walk such a journey as that user. It asks you first, at each proof, after the question about the reset:
+
+> 4 journeys need a signed-in user. Register throw-away accounts, one for each signed-in user of each journey (4 at least), through the Register page of http://localhost:5080? Say Yes only for a copy that you can lose: without a reset the accounts stay in its data, named walk...@example.invalid. The password is never shown or saved. With No, the steps that need the session stay not proven.
+
+Say Yes only when the data is a copy that you can lose. CodeLead does not keep your answer. An unattended run registers nothing.
+
+CodeLead uses only the application's own Register page and sign-in page. It never reads or changes the tables of users in the database. Each journey gets an account of its own for each user who must be signed in, registered after that journey's reset. A journey that is walked again registers again. Without a reset, these journeys go last, and the accounts stay in the data. CodeLead does not delete them. Restore the copy to take them out.
+
+CodeLead then checks that the account is signed in. It asks for a protected page as a visitor, and the application must refuse. It asks again with the account, and the page must answer. The lines of the proof say it:
+
+<!-- described, not captured -->
+```output
+Registering a throw-away account on the old application for manage.change-password-post, named walk...@example.invalid.
+…
+Signed in with an account registered for this proof: manage.change-password-post, manage.link-login, manage.remove-login, manage.set-password-post. GET /Manage/Index refuses a visitor and answers the account.
+```
+
+A signed-in journey can still stop at a step. For example, the sample shows the **Create** link for a password only to a user who has none. The throw-away account has one, so that step fails.
+
+CodeLead tries once. When the first account does not work, it registers no other one in that proof. The journeys are then walked signed out, and one line says why:
+
+<!-- described, not captured -->
+```output
+No session on the old application for manage.change-password-post: the old application answered the register form with the form again (HTTP 200). Its rules may refuse the password, or ask for more. CodeLead tried once and did not try again.
+```
+
+CodeLead does not ask, and registers nothing, in these cases:
+
+- The proof does not run at the exact local address of the old application's [run profile](../modernization/source-run-profile.md).
+- The System Model does not show one register form and one sign-in form with an account field and password fields only.
+- No protected page can be asked for by its address.
+- The environment variable `PWDEBUG` is set, or `DEBUG` holds `pw` or a `*`, or `DEBUG_FILE` is set with `DEBUG`. The browser could then print what is typed.
+
+The password is made in memory and is never written. When CodeLead started the old application, it also checks the output file it keeps of it, `.codelead/acceptance/servers/source.log`, after the application stops. If the application printed the password there, CodeLead removes it and says so. When the application could not be stopped, it can print there again. One line then tells you to look at that file. CodeLead does not check the application's other logs. If you stop CodeLead by force, that check does not run.
+
+The proof file keeps how each of these journeys was walked, and never the account's name:
+
+```json
+{
+  "sessions": {
+    "manage.change-password-post": { "session": "registered", "checked": "GET /Manage/Index", "account": true },
+    "manage.set-password-post": { "session": "none", "why": "not-tried" }
+  }
+}
+```
+
+`account` says that an account can be in the old application's data. It is there whenever the register form was sent, unless the application only showed the form again. `why` is a fixed word, such as `declined`, `form-again` or `no-session`.
+
+#### Older proofs
 
 A proof written before these answers reads as before: every step that fails there is a defect of the draft. Run `--prove` again to record the answers. An older CodeLead reads a new proof as before too, so it judges no part on these steps.
 
@@ -321,7 +373,7 @@ A journey that the refresh keeps is listed with its reason, in the form `Kept as
 | `docs/codelead/rebuild/rebuild.json` | Reads the manifest: the old application's folder (`source.repository`), and the copy's file when `run.journeys` names another one. |
 | `docs/codelead/rebuild/journeys.json` | Reads the copy. `--refresh` writes it. |
 | `docs/codelead/rebuild/journeys.draft.json` in the old application | Reads the draft. Never writes it. |
-| `docs/codelead/rebuild/journeys-proof.json` | `--prove` writes it: each step's result on the old application, by the step's hash. A step can also carry `observed` (`stayed`, `went-on`, `disabled` or `not-sent`) and `notProven` (`signed-out` or `after-write`). The file's `isolation` says whether resets ran (`reset` or `none`). |
+| `docs/codelead/rebuild/journeys-proof.json` | `--prove` writes it: each step's result on the old application, by the step's hash. A step can also carry `observed` (`stayed`, `went-on`, `disabled` or `not-sent`) and `notProven` (`signed-out` or `after-write`). The file's `isolation` says whether resets ran (`reset` or `none`). Its `sessions` says how each journey that needs a signed-in user was walked. |
 
 ## See also
 
