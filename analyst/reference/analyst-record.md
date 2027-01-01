@@ -34,7 +34,7 @@ The command needs a person and a screen. It opens Playwright's Chromium, so Code
 
 The **control window** is a small window of its own, beside the browser. It drives the whole session. It is served on `127.0.0.1` only, under a random key in its address, and nothing done in it is recorded.
 
-With no options, the control window opens on its **setup**: the application's address, its name, and how it signs its users in. The session starts when you select **Start session**. The options fill the setup in advance. When they say everything, the session starts at once: an address, a sign-in mode, and under Windows sign-in an account.
+With no options, the control window opens on its **setup**: the application's address, its name, and how you will sign in. The session starts when you select **Start session**. The options fill the setup in advance. When they say everything, the session starts at once: an address, a sign-in mode, and under Windows sign-in an account.
 
 With `--no-window`, the terminal asks what is missing instead: the address, then `form` or `windows`, then the account under Windows sign-in.
 

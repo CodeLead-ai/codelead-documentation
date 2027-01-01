@@ -90,8 +90,11 @@ When no person recorded a journey, **Continue** asks first: `No journey was reco
 
 When a recording is not drafted, **Continue** asks one question before it goes on. For example: `2 of 3 recordings are not drafted. What should Continue do?` The answers are **Draft them now and continue** (recommended), **Continue without them** and **Do not continue**. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted).
 
+When a recording signs in another way than CodeLead's journeys, **Continue** asks too: `Journeys are left out, because a recording signs in another way. What should Continue do?` The step says how many, and what to do. CodeLead compares the sign-ins again before it makes the rebuild, and can ask there. **Go back to the Recordings step** on that card opens this step again. The stages done since are not run again. See [A recording that signs in another way](../cli/codelead-modernize-continue.md#a-recording-that-signs-in-another-way).
+
 What the step shows depends on the version of the extension:
 
+- **0.7.49 or later**: the step and the card before the rebuild say how the journeys sign in and what would be left out. **Go back to the Recordings step** opens this step, and the later step reads **after Recordings**. The recorder's question says how the code's journeys sign in.
 - **0.7.48 or later**: also, a recording with nothing in it is ignored, and the step says so. A step that you open again with **Run this stage again…** stays open.
 - **0.7.47 or later**: the step names the recordings that are not drafted, as the folder is now. The question of **Continue** is inside the step. When the step is done, it says how many recordings the rebuild reads, and names each one that it does not read.
 - **Earlier**: the question is at the top of the page. After **Do not continue**, the step names the recordings as they were when Continue last ran, with that time. The list does not change when you draft one. Select **Continue** again, and CodeLead reads the folder again.

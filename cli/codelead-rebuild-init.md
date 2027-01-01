@@ -158,6 +158,8 @@ A template name is looked up in this order: `greenfield.templates` in the config
 
 The rebuild walks its own copy of the journeys. `init` makes it once, from the sources as they are then. After that, the copy belongs to the rebuild repository: you commit it, and you can edit it. No stage of the program copies the journeys again.
 
+`codelead rebuild init` run by itself, and `/modernize --rebuild-init` in the chat, do not ask about recordings. They print each journey that they leave out. A recording with no draft has no journeys yet, so they do not name it. The wizard and [`codelead modernize continue`](codelead-modernize-continue.md#a-recording-that-signs-in-another-way) ask first.
+
 The System Model's draft can change later. For example, `codelead model` runs again with a newer CodeLead, whose draft signs a site's users in. The plan then warns with `journeys-draft-moved`: the copy stands otherwise than the draft. The warning names the journeys that moved, and the start of each run prints it. To bring the new draft in, run [`codelead rebuild journeys --refresh`](codelead-rebuild-journeys.md) in the rebuild. It keeps the Analyst's and the Explorer's journeys, the journeys written by hand, and a drafted journey that a person marked.
 
 ### A second run

@@ -19,7 +19,7 @@ date: 2026-11-20
 ## Synopsis
 
 ```console
-codelead modernize status [--json]
+codelead modernize status [--json] [--sign-in]
 codelead modernize status -h|--help
 ```
 
@@ -114,6 +114,10 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 - **`--json`**
 
   Prints the state file as it is. The default is the summary in words. With no program in the folder, it prints what the installed CodeLead can do. See the last example.
+
+- **`--sign-in`**
+
+  With `--json`: also compares how the recordings and the journeys sign in now, whatever the state of the Recordings step. The stage `recordings` then has [`signIn`](../reference/modernization-state-file.md#the-problem) as the folder is now. Without this option, `signIn` is read now only while a stage waits on the recordings. Otherwise it is what `continue` stored. The option writes nothing, and changes nothing in the summary in words.
 
 ## Examples
 
@@ -285,7 +289,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
     "words": "No modernization program has been started in this folder yet …",
     "codelead": {
       "version": "0.1.0",
-      "features": ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile"]
+      "features": ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile", "status-sign-in"]
     }
   }
   ```

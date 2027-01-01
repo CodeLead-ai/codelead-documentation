@@ -42,7 +42,7 @@ This guide records the journeys that matter in a running application. You use th
 3. Fill the setup:
    - **Application address**: `http://localhost:5080/`.
    - **Application name**: what you call it, for example `Basic Store`. It is optional.
-   - **How it signs its users in**: choose **Its own sign-in form** for most applications. Also tick **Its users exist already** when the accounts are made elsewhere, for example in a directory. Choose **Windows sign-in** for Windows authentication. See [Choose the sign-in mode](#choose-the-sign-in-mode).
+   - **How will you sign in while you record?**: choose **Its own sign-in form** for most applications. Also tick **I sign in with an account that exists already** when you do not register in the application. Choose **Windows sign-in** for Windows authentication. See [Choose the sign-in mode](#choose-the-sign-in-mode).
 4. Select **Start session**. It checks your answers and says the first one that is wrong. It refuses an address that does not answer within 5 seconds.
 
 Nothing is recorded, and no window of the application opens, before **Start session**.
@@ -66,7 +66,7 @@ From VS Code, select **+** (**Record a journey**) in the [Analyst view](../exten
 
 A **role** is a kind of user, such as a clerk. Each role acts in a browser window of its own, with its own cookies.
 
-1. Type the role's key in **Role**, for example `clerk`. A key starts with a letter (A to Z, a to z), then letters, digits or underscores.
+1. In **Role**, write who you are in one word, for example `clerk`. The word starts with a letter (A to Z, a to z), then letters, digits or underscores.
 2. Select **Start role**. A Chromium window opens at the application's address. Its title begins with the role's name, so that you can tell the windows apart.
 3. If the role has an account, sign in in that window.
 
@@ -118,7 +118,7 @@ The control window is the quickest way. You can also drive the session from thes
 | Mode | Setup choice | Option | Roles |
 |---|---|---|---|
 | The application's own sign-in pages | **Its own sign-in form** | `--sign-in form` | Many, each in its own window |
-| The same, with accounts that exist | **Its own sign-in form** and **Its users exist already** | `--given-accounts` | Many |
+| The same, with accounts that exist | **Its own sign-in form** and **I sign in with an account that exists already** | `--given-accounts` | Many |
 | Windows authentication | **Windows sign-in** | `--sign-in windows` or `--integrated <ACCOUNT>` | One |
 
 With the application's own sign-in pages, you type the password in the role's window as usual. The recorder masks it. You do not need a password variable.

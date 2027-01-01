@@ -226,7 +226,8 @@ Every stage that failed or waits carries a problem with four texts and its ways 
 | `parts` | Only on a card of Build and verify: the parts that wait on you, one row each. See [The parts that wait on you](#the-parts-that-wait-on-you). |
 | `gateEntry` | Only when the problem is a gate entry that could not be started, or that failed before any change: the entry's label. |
 | `detail` | Only when the problem keeps the machine's own words: an error as it was thrown, or where a setting is. It may name a file's path. The page shows it folded, under Details. The reason then says what happened in plain words, and names no path. |
-| `needs` | Only when the old application did not answer. `source-profile`: say how CodeLead starts it ([`codelead modernize source`](../cli/codelead-modernize-source.md)). Nothing is recorded, the record does not have your yes, it serves another address, or it cannot be read. `source-start`: CodeLead tried to start it from the record, and it did not come up. The record can be right: look at the application. The problem **Start the old application** has one of the two. **Record the journeys** has `source-profile` when nothing answered as the step opened and CodeLead may not start the application. |
+| `needs` | What the problem asks you for, when a page has a block of its own for it. When the old application did not answer: `source-profile`: say how CodeLead starts it ([`codelead modernize source`](../cli/codelead-modernize-source.md)). Nothing is recorded, the record does not have your yes, it serves another address, or it cannot be read. `source-start`: CodeLead tried to start it from the record, and it did not come up. The record can be right: look at the application. The problem **Start the old application** has one of the two. **Record the journeys** has `source-profile` when nothing answered as the step opened and CodeLead may not start the application. On **Record the journeys**, and on **Initialize the rebuild** while it waits on the recordings, three more: `sign-in` (journeys would be left out, because a recording signs in another way), `recordings` (the rebuild would not read every recording) and `sign-in-not-compared` (a file could not be used to compare the sign-ins). |
+| `steps` | What you do, in order, when it is a sequence. Each item is one thing to do. **Initialize the rebuild** has it while it waits on the recordings. A page draws the list from it. The items have no commands. `fix` says the same in one text, with the command of each. Absent when one of the `ways` is the whole answer. |
 | `log` | Only with `source-start`, and only when CodeLead started the application: the file that holds the application's own output, from this folder, such as `.codelead/acceptance/servers/source.log`. A path outside the folder is not read. |
 | `advice` | Only for a failure of the machine whose fix CodeLead's own words cannot name: the model's advice. See [The model's advice](#the-models-advice). |
 | `by` | The build of the CodeLead that wrote the problem, as its `BUILD` stamp says it, for example `0.1.0+5285223a 2026-12-10T01:00:00.000Z`. Written whenever a stage ends with a problem and the build is known. Last in the problem. See [Which CodeLead wrote a problem](#which-codelead-wrote-a-problem). |
@@ -255,23 +256,53 @@ The problem of the Observe stage, which waits for your recordings:
 
 This problem is written when the step opens, and again when `continue` does not go on. While no journey is recorded, the reason ends with `No journey is recorded yet. Continue asks before it goes on without any.` When a recording is not drafted, the reason then ends with the recordings and the time. For example: `When Continue last ran (2026-11-20 10:20 UTC): 2 recordings, 1 drafted. Not drafted, so the rebuild does not read it: analyst-recordings/2026-11-20T09-30-00Z.` The fix says how to draft it.
 
-While this stage waits, `codelead modernize status` reads the folder again. With `--json`, the stage whose `id` is `recordings` in `stages` then has these three keys as the folder is now, not as the file holds them:
+While this stage waits, `codelead modernize status` reads the folder again. With `--json`, the stage whose `id` is `recordings` in `stages` then has these keys as the folder is now, not as the file holds them:
 
 | Key | What it says |
 |---|---|
 | `problem` | The same problem. The recordings follow `In the folder now:` in the reason. When every recording is drafted, no recording is named. |
 | `summary` | The step's one line, with the same counts. It is there only when the file has it. |
 | `recordings` | Plain counts: `{ "made": 3, "drafted": 1, "notDrafted": 1, "refused": 1, "empty": 0 }`. `made` is the number of recordings of a person. `drafted` is what the rebuild reads. `refused` have a draft that the walk's check refuses. `empty` is the number of recordings with no step: nothing was recorded, so they are not in `made`. An exploration is not counted. |
+| `signIn` | How the drafted recordings sign in, beside the journeys that CodeLead has. See below. |
 
 `status` does not write the file.
 
-When `continue` marks the stage done, it writes `recordings` in the file: the counts at that moment. They are gone when the stage is opened again.
+When `continue` marks the stage done, it writes `recordings` and `signIn` in the file, as they are at that moment. They are gone when the stage is opened again.
+
+The rebuild's journeys are one file, and one file signs its users in one way. So a recording of another kind leaves journeys out. `signIn` says it before that happens:
+
+```json
+"signIn": {
+  "known": true,
+  "fits": "registered",
+  "from": "model",
+  "recordings": [{ "folder": "analyst-recordings/2026-11-20T09-30-00Z", "kind": "integrated" }],
+  "leftOut": [{ "from": "model", "kind": "registered", "journeys": 20 }]
+}
+```
+
+| Key | What it says |
+|---|---|
+| `known` | `false` until CodeLead has drafted its journeys from the code. Then `fits` and `from` are absent, and `leftOut` holds only recordings. |
+| `fits` | The choice that fits CodeLead's journeys: `registered` (New users), `given` (Given accounts) or `integrated` (Integrated). `null` when no choice fits, as for an application with Windows authentication. |
+| `from` | Whose journeys say so: `rebuild`, `model` (drafted from the code) or `explorer`. Absent, with `fits`, while there are none or they are not known. |
+| `recordings` | Each drafted recording, the oldest first, with its kind. |
+| `leftOut` | What the merge leaves out now, for the way it signs in. `from` is `recording`, `model` or `explorer`. `kind` can also be `windows`. A recording has its `folder`. |
+
+`signIn` is absent when there is nothing to say, and when the sign-ins could not be compared. The problem's reason then names the file and why.
+
+Two stages can have `signIn`:
+
+- `recordings`: in `--json` while it waits, and in the file when `continue` marks it done. At that time `known` is often `false`: CodeLead drafts its journeys in a later stage.
+- `rebuild-init`: while it waits on the recordings, before it makes the rebuild. `known` is then always `true`. The stage also has `recordings`, the plain counts. In `--json` both are as the folder is now, and so are `problem` and `summary`. When nothing is left out any more, the problem says so, and **Retry** makes the rebuild. When you made the rebuild yourself with `codelead rebuild init`, it says that, and **Retry** goes on. An answer is offered only while the folder is as it was when the stage stopped.
 
 Beside `recordings`, the stage has `"rebuildMade": true` in `--json` once the rebuild is made. A recording that you make from then on must be [imported](../cli/codelead-rebuild-journeys.md). The file does not hold this key.
 
 ### Installed capabilities
 
-`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile"]`. These describe the installed program, not the version that wrote the state file. A folder with no program gives the same object, beside `"started": false` and `words`, with exit code 1. A missing features list means none of these capabilities is advertised.
+`codelead modernize status --json` adds a top-level `codelead` object with `version`, optional `build`, and `features: ["answers-page", "run-go-on", "rebuild-progress", "run-limits", "stronger-model", "source-profile", "status-sign-in"]`. These describe the installed program, not the version that wrote the state file. A folder with no program gives the same object, beside `"started": false` and `words`, with exit code 1. A missing features list means none of these capabilities is advertised.
+
+`status-sign-in` says that `codelead modernize status --json` takes [`--sign-in`](../cli/codelead-modernize-status.md#options).
 
 `run-limits` says that the program writes Build and verify's [limits](#build-and-verifys-limits), and takes the answers `rebuildParts`, `rebuildHours` and `rebuildCost`. A page without it shows no limits panel.
 
@@ -771,8 +802,9 @@ When a limit stops a run, the stage waits with a card that names the limit. See 
 | `rebuildStronger` | setting | `source`, `none` or `<provider>:<model>` | Build and verify's stronger model. Before the rebuild exists, it is kept here, and Initialize the rebuild writes it. After that, it goes into the rebuild's settings and is not kept, except `none`: kept so that CodeLead does not ask again. See [The stronger model](../extension/modernize-wizard.md#the-stronger-model). |
 | `rebuildApproveUnattended` | setting | `on` or `off` | Whether a run that nobody attends approves the rebuild's dependency list by itself. Before the rebuild exists, it is kept here, and Initialize the rebuild writes it. After that, it goes into the rebuild's manifest (`run.dependencies.approveUnattended`) and is not kept. |
 | `rebuildDependencies` | stored, taken once | `approve:<hash>` | A person's approval of the dependency list that Build and verify's card showed, named by its hash. The next start of Build and verify takes it, and removes it. A list that changed since is asked again. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). |
-| `undraftedRecordings` | stored, taken once | `draft` or `leave-out` | What the next `codelead modernize continue` does with the recordings that the rebuild does not read: draft them, or go on without them. Kept with a short code of those recordings, for example `draft:3f0c9a1b2d4e`: the answer is not used for other recordings. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted). |
+| `undraftedRecordings` | stored; `leave-out` until the rebuild is made | `draft` or `leave-out` | What the program does with the recordings that the rebuild does not read, at the Recordings step and when it makes the rebuild: draft them, or go on without them. `continue` also writes `leave-out` when you choose it. Kept with a short code of those recordings, for example `draft:3f0c9a1b2d4e`: the answer is not used for other recordings. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted). |
 | `noRecordings` | stored, taken once | `go-on` | The next `codelead modernize continue` goes on though no journey was recorded by a person. It is not used when a journey was recorded since. See [No recording at all](../cli/codelead-modernize-continue.md#no-recording-at-all). |
+| `mixedSignIn` | stored until the rebuild is made | `go-on` | The program goes on though journeys are left out for the way they sign in, at the Recordings step and when it makes the rebuild. `continue` also writes it when you choose to go on. Kept with a short code of what is left out: the answer is not used when that changed. See [A recording that signs in another way](../cli/codelead-modernize-continue.md#a-recording-that-signs-in-another-way). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
 | `rebuildChanges` | act | `commit` or `leave` | The answer to the rebuild run's ask of kind `changes`. It is written for the run, which takes it at its next part (or for the next run, before its first part). The answer keeps the files that the ask showed: `commit` commits only those. The ask leaves the card at once. |

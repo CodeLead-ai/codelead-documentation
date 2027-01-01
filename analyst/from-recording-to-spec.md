@@ -213,7 +213,7 @@ The [eight stages](../modernization/the-eight-stages.md) use the journeys in two
 - **Observe**: the stage waits for your recordings. It counts each folder `analyst-recordings/<time>/` whose `journeys.json` the walk's check accepts. So draft each recording beside it, which is the default. When one is not drafted, [`codelead modernize continue`](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted) names it and offers to draft it.
 - **Rebuild**: [`codelead rebuild init`](../cli/codelead-rebuild-init.md) merges the rebuild's journeys, `docs/codelead/rebuild/journeys.json`, from three sources: your recordings first, then the System Model's draft, then the Explorer's stories. When two journeys end in the same place and expect the same thing, it keeps the first.
 
-A recording's journeys count only when the walk's check accepts the whole file. A file that it refuses is left out whole, with the walk's words. So run `codelead analyst check` until it says `no problems`.
+A recording's journeys count only when the walk's check accepts the whole file. A file that it refuses is left out whole. CodeLead names the recording, not the check's words, because those can hold an account's name. So run `codelead analyst check` until it says `no problems`.
 
 Then the walk measures the rebuild against the same journeys. See [The walk and parity](../modernization/walk-and-parity.md) and [The rebuild](../modernization/rebuild.md).
 

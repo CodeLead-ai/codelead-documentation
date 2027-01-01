@@ -101,9 +101,76 @@ codelead modernize answer undraftedRecordings=draft
 codelead modernize continue
 ```
 
-`undraftedRecordings=leave-out` goes on without them. The next `continue` takes the answer once.
+`undraftedRecordings=leave-out` goes on without them. That choice is kept for these recordings until the rebuild is made.
 
 The answer is only for the recordings that the step's card names together with the two answers. `continue` writes that card when it stops. In unattended mode, a step that you open again also writes it, when recordings are not read. Without such a card, the answer is refused, and CodeLead says to run `continue`. When the recordings in the folder change after your answer, the answer is not used. `continue` says so, and asks again or waits again.
+
+### A recording that signs in another way
+
+When you record, you choose how you sign in: **New users**, **Given accounts** or **Integrated**. The rebuild's journeys all sign in one way. Before the rebuild is made, the oldest recording decides which way. CodeLead's own journeys of another way are then left out. After it is made, the rebuild's way stays, and the recording is left out.
+
+The recorder's own window uses other names for the same choices:
+
+| On the page | In the recorder's own window |
+|---|---|
+| **New users** | **Its own sign-in form**. The box **I sign in with an account that exists already** is not ticked. |
+| **Given accounts** | **Its own sign-in form**. The box **I sign in with an account that exists already** is ticked. |
+| **Integrated** | **Windows sign-in** |
+
+`continue` does not do this in silence. It asks one question:
+
+<!-- described, not captured -->
+```output
+  The rebuild's journeys all sign in one way, and the oldest recording decides it: analyst-recordings/2026-11-20T09-30-00Z uses Integrated.
+  Left out because of this: 20 journeys that CodeLead drafted from the code (New users).
+  Record again and choose New users to match CodeLead's journeys. In the recorder's own window, that is "Its own sign-in form", with "I sign in with an account that exists already" not ticked. Then draft the new recording. To keep CodeLead's journeys, also move analyst-recordings/2026-11-20T09-30-00Z out of the folder analyst-recordings.
+Journeys are left out, because a recording signs in another way. What should Continue do?
+  1. Do not continue (recommended)
+     …
+  2. Continue all the same
+     …
+[1-2]
+```
+
+The step's card says the same before you continue. When a recording is also not drafted, the question about that recording holds these lines, and you are asked once.
+
+When nobody can answer, the step waits. Give the answer, then continue:
+
+```console
+codelead modernize answer mixedSignIn=go-on
+codelead modernize continue
+```
+
+When a recording is also not drafted, the step takes both answers. You can give them together.
+
+**The sign-ins are compared twice.** CodeLead drafts its own journeys from the code after this step. Until then, nobody knows which choice fits them, and the card and the question say so. They do not advise a choice then:
+
+<!-- described, not captured -->
+```output
+The journeys that CodeLead drafts from the code are not known yet. The sign-ins are compared again before the rebuild is made.
+```
+
+The second time is at the start of [Initialize the rebuild](codelead-rebuild-init.md), before it writes anything. It asks the same question. What you answered here counts there, when the same journeys are left out. On **Do not continue**, no rebuild is made, and that stage waits. When nobody can answer, it waits too.
+
+That stage also looks for recordings that are not drafted. So when you record again and forget the draft, the rebuild is not made without your recording. It asks [the question about the draft](#a-recording-that-is-not-drafted). When you choose to draft, it then compares the sign-ins again. What you chose to leave out at this step is not asked about again.
+
+The stage's card has the way **Go back to the Recordings step**. It runs `codelead modernize run recordings`. It opens that step only: the stages that are done stay done, and are not run again. There you record with the named choice, and draft. Then `continue` goes on to Initialize the rebuild.
+
+When nobody can answer, give the answer and run the stage:
+
+```console
+codelead modernize answer mixedSignIn=go-on
+codelead modernize run rebuild-init
+```
+
+CodeLead reads the folder again after your answer. When something else is left out by then, it asks again. When nothing is left out any more, it goes on.
+
+When a file cannot be read, CodeLead cannot compare the sign-ins. It names the file and the reason, and asks whether to go on. The journeys drafted from the code are in a file that CodeLead makes. When the program is past Extract the model, the card offers **Extract the model again**: `codelead modernize run model`, with no model call. What you changed by hand in that file is lost. Before that stage, nothing is asked: the stage writes the file new later.
+
+When a recording that fits is there already, and only an older one decides, nothing has to be recorded again. Move the older recording's folder out of `analyst-recordings`.
+
+> [!IMPORTANT]
+> For an application with Windows authentication, CodeLead does not join recordings with the journeys that it drafts from the code yet. This is so also for a recording made with Windows sign-in. It is a known limit, and CodeLead says so. You can choose one of two ways. Keep the recording, and CodeLead's drafted journeys are left out. Or move the recording's folder out of `analyst-recordings`, and they are kept. After the rebuild is made, you can continue: the recording stays out of the rebuild.
 
 ### When the step is done already
 

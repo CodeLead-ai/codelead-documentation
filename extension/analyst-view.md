@@ -47,7 +47,7 @@ You need the application running, and its address. For the Basic Store sample, t
 2. **Record (1 of 3)**: type the application's base address. The box keeps the last address that you gave.
 3. **Record (2 of 3)**: type what you call the application, or leave it empty.
 4. **Record (3 of 3)**: choose how the application's users sign in:
-   - **New users**: the walk registers its own users through the screens.
+   - **New users**: you register in the application while you record, or it needs no sign-in. The check of the rebuild later registers new users of its own in the same way.
    - **Given accounts**: the users exist already. Each sign-in name is kept as its account.
    - **Integrated**: Windows authentication. The browser signs in as one account by itself.
 5. With **Integrated**, confirm the account, `DOMAIN\name`. The box holds this computer's account.
