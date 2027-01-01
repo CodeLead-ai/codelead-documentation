@@ -172,10 +172,10 @@ These are the project's documents. CodeLead writes them so that people read them
 | `.codelead/landings-settled.json` | `codelead.landings-settled/1` | Yes, with a landing | Earlier landings committed by other means. |
 | `docs/codelead/rebuild/dependencies.json` | `codelead.dependencies/1` | Yes, with a landing | The approved list of dependencies. |
 | `docs/codelead/rebuild/dependencies.approval.json` | `codelead.dependency-approval/1` | Yes, with a landing | The approval that another clone needs before starting the build. |
-| `docs/codelead/rebuild/dependencies.person.jsonl` | `codelead.dependency-change/1` | Yes, commit yourself | Your changes to the list. |
-| `.codelead/evidence-rewrites/*.json` | | No, ignored | A path and hash for each record CodeLead rewrites. Only this folder needs them to recognize completed records after a restart. |
+| `docs/codelead/rebuild/dependencies.person.jsonl` | `codelead.dependency-change/1` | Yes, commit it yourself with the approval | Your changes to the list. If another clone gets the approval without those changes, CodeLead asks for approval again. |
+| `.codelead/evidence-rewrites/*.json` | | No, ignored | One local note per rewritten record holds its path and hash. The note stays after the commit so CodeLead can recognize the completed record after a restart. |
 | `.codelead/round-recovery/*.json` | `codelead.round-recovery/1` | No, ignored | The exact bytes saved before restoring a failed round in this folder. |
-| `docs/codelead/rebuild/layout-proposal.json` | `codelead.layout-proposal/1` | Yes, with a landing | The split of the C# controllers that the model proposed. |
+| `docs/codelead/rebuild/layout-proposal.json` | `codelead.layout-proposal/1` | Yes, with a landing | The proposed split of the C# controllers and your approval or edits. |
 | `scripts/reset-sample-seed.mjs` | | Yes | The day reset of a sample database, with `--database sample-seed`. |
 | `.codelead/config.json`, `.codelead/validation.json`, `.codelead/CONVENTIONS.md` | | Yes, commit yourself | Settings and rules for the rebuild. |
 
