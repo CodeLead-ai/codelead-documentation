@@ -27,7 +27,43 @@ codelead modernize continue -h|--help
 
 The second stage, **Record the journeys**, is a person's work. Someone who knows the application walks its journeys while the [Analyst](../analyst/record-a-journey.md) records them. CodeLead cannot know when that work is finished, so the stage waits. Run `continue` when you have made the recordings.
 
-`continue` counts the recordings that were drafted into journeys. It also continues with zero recordings. The rebuild then has only the journeys that the model drafted from the code.
+`continue` counts the recordings that were drafted into journeys. When it finds none, it asks you first.
+
+### No recording at all
+
+The exploration that the `read` stage makes is not a recording of a person. When no person recorded a journey, `continue` does not go on by itself. It asks one question:
+
+<!-- described, not captured -->
+```output
+  A journey is one thing a person does in the old application, from start to end, such as creating an order. You walk through it once, and CodeLead records each step.
+  The rebuild is judged on journeys. Without yours, it is judged only on the ones CodeLead makes itself, from the code and from any screen it explored.
+  To record: in the Analyst view, choose "Record a journey". Or run codelead analyst record --base http://localhost:5080/. Then choose Continue again.
+No journey was recorded by a person. What should Continue do?
+  1. Do not continue (recommended)
+     …
+  2. Go on without recordings
+     …
+[1-2]
+```
+
+- **Do not continue**: no stage runs. The step stays open. Record a journey, then run `continue` again.
+- **Go on without recordings**: the step is done, and the next stages run. They can call models. The step then says that you chose it, and how to record later.
+
+When nobody can answer, the step waits and prints the command of the answer. Give it, then continue:
+
+```console
+codelead modernize answer noRecordings=go-on
+codelead modernize continue
+```
+
+The next `continue` takes the answer once. When a journey was recorded after your answer, the answer is not used, and `continue` says so. This is also true when you record while the question is open. CodeLead reads the folder again before it goes on.
+
+A recording with no step does not count: nothing was recorded in it. CodeLead names its folder and ignores it. Once its recorder is closed, you can delete the folder.
+
+To record later, look at whether the rebuild is made:
+
+- **The rebuild is not made yet**: `codelead modernize run recordings` opens the step again.
+- **The rebuild is made already**: record and draft the journey. Then run [`codelead rebuild journeys --refresh --include-recordings`](codelead-rebuild-journeys.md) in the rebuild, and `codelead rebuild journeys --prove` there.
 
 ### A recording that is not drafted
 
@@ -108,8 +144,9 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   codelead modernize continue --no-install
   ```
 
+  <!-- described, not captured -->
   ```output
-  Record the journeys: done (0 recordings drafted).
+  Record the journeys: done (5 recordings drafted: …).
   ▸ Pin the contracts (codelead modernize run pins)
     Failed: The pins of webapp need Visual Studio's MSBuild, and it is not on this machine.
     The pins of webapp need Visual Studio's MSBuild, and it is not on this machine: webapp is a .NET Framework web project that the .NET SDK cannot build (webapp: non-SDK, v4.5, imports Microsoft.WebApplication.targets). MSBuild was not found (looked: msbuild on the PATH (Mono's; Visual Studio's MSBuild runs on Windows only): not found). No built assembly of webapp to reference in its place (looked for WebApplication1/bin/WebApplication1.dll). Nothing was asked of the model: the gate's dotnet build of the pins could only fail with MSB4019.
@@ -154,7 +191,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 | Code | Meaning |
 |---|---|
-| `0` | The run ended at a stage that waits for you, or every stage is done. Also when a recording is not drafted and the program did not go on. |
+| `0` | The run ended at a stage that waits for you, or every stage is done. Also when there is no recording, or one is not drafted, and the program did not go on. |
 | `1` | A stage failed. |
 | `2` | The command was refused: a folder without the Pro plan, another process runs a program here, or the state file cannot be read. |
 

@@ -65,7 +65,7 @@ In approve mode, the first Build and verify asks one question, **Start Build and
 
   ```output
   Record the journeys: waiting for you.
-    Record the journeys: The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them.
+    Record the journeys: The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them. No journey is recorded yet. Continue asks before it goes on without any.
     The way out: Record each journey with the Analyst view's "Record a journey", or run codelead analyst record --base <the application's address>; then continue.
     Then: codelead modernize continue
   ```

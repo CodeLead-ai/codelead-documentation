@@ -76,7 +76,7 @@ The extension runs two commands in the folder, one after the other: [`codelead i
 
 ```output
 ✔ Created <your project>/.codelead/config.json
-<your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+<your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
 Repository map written: 2 modules, 2 files; docs/codelead/repository-map.md
 Encyclopedia: 6 entries from the map (6 new, 0 updated, 0 downgraded); evidence record ev-20261120061313-skh45o.
 Board created in docs/codelead/board: board.json, AGENTS.md, events.jsonl, .gitignore, items/, cursors/.
@@ -88,7 +88,7 @@ CodeLead joined the board as the participant codelead: tag a card for:codelead t
 The two commands do these things:
 
 - `codelead init` writes `.codelead/config.json` with the default settings.
-- It adds `.env`, `.env.local` and `.env.*.local` to `.gitignore`, so that your keys stay out of git.
+- It adds `.env`, `.env.local`, `.env.*.local` and `.codeleadsessions/` to `.gitignore`, so that your keys and the session logs stay out of git.
 - It reads the repository into its [repository map](../concepts/repository-map.md), seeds the [knowledge base](../concepts/knowledge-base.md), and writes one [evidence record](../concepts/evidence-records.md) of the read.
 - `codelead board init` sets up the project's board in `docs/codelead/board`. See [Pinboard](../pinboard/index.md).
 

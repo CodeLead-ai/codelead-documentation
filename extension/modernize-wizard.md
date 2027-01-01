@@ -70,15 +70,29 @@ The step says `Read the code and explore the application's screens. The dossier 
 
 The program waits for you here. The step shows the program's own instructions, for example the title "Record the journeys" with what to record and how.
 
-1. In the [Analyst view](analyst-view.md), select **+**, **Record a journey**, and walk through the application. With a run profile, `codelead analyst record --base <address>` starts the application first and stops it after.
-2. The recordings appear in the step's list as you make them. A click opens the recording page.
-3. Draft each recording: in the Analyst view, right-click the recording's row and select **Draft from a recording**. With an extension before 0.7.47, open the row and right-click its `recording.json`. The rebuild reads only drafted recordings. A draft calls no model.
-4. When the journeys that you need are recorded, select **Continue**. It runs `codelead modernize continue`.
+With the extension 0.7.48 or later, the step's main button is **Record a journey**. **Continue** is the second button until a recording of yours is drafted.
+
+1. Select **Record a journey**. The page asks what you call the application, and how its users sign in. A terminal opens and shows what the recorder does. Leave it open.
+2. The recorder's control window opens. In **Role**, write who you are in one word, for example `manager`. Select **Start role**.
+3. The application opens in a browser window of its own. With a run profile, CodeLead starts the application first.
+4. In the control window, in **Journey**, write what you will do, for example `create an order`. Select **Start journey**.
+5. Do it in the application's window, as people do. Then select **End journey**. For another journey, do steps 4 and 5 again.
+6. Select **Finish session**, then **Yes, finish the session**. Do this before you close the control window: closing it first does not end the session.
+7. Select **Draft journeys** in the control window, under **Actions on the recording**. The rebuild reads only drafted recordings. A draft calls no model.
+8. Select **Close this window**. CodeLead then stops the application that it started.
+9. When the journeys that you need are recorded and drafted, select **Continue**. It runs `codelead modernize continue`.
+
+The recordings appear in the step's list as you make them. A click opens the recording page. To draft a recording later, right-click its row in the [Analyst view](analyst-view.md) and select **Draft from a recording**. With an extension before 0.7.47, open the row and right-click its `recording.json`.
+
+With an extension before 0.7.48, the step has one button, **Continue**. Start the recorder from the Analyst view: select **+**, then **Record a journey**.
+
+When no person recorded a journey, **Continue** asks first: `No journey was recorded by a person. What should Continue do?` The answers are **Do not continue** (recommended) and **Go on without recordings**. See [No recording at all](../cli/codelead-modernize-continue.md#no-recording-at-all).
 
 When a recording is not drafted, **Continue** asks one question before it goes on. For example: `2 of 3 recordings are not drafted. What should Continue do?` The answers are **Draft them now and continue** (recommended), **Continue without them** and **Do not continue**. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted).
 
 What the step shows depends on the version of the extension:
 
+- **0.7.48 or later**: also, a recording with nothing in it is ignored, and the step says so. A step that you open again with **Run this stage again…** stays open.
 - **0.7.47 or later**: the step names the recordings that are not drafted, as the folder is now. The question of **Continue** is inside the step. When the step is done, it says how many recordings the rebuild reads, and names each one that it does not read.
 - **Earlier**: the question is at the top of the page. After **Do not continue**, the step names the recordings as they were when Continue last ran, with that time. The list does not change when you draft one. Select **Continue** again, and CodeLead reads the folder again.
 
@@ -261,7 +275,14 @@ The page needs extension 0.7.19 or later, and a CodeLead that knows `--answers`.
 
 ## When a stage was interrupted
 
-A restart of the machine, a power loss or a closed window can end a stage's process before the stage ends. The page then shows the stage as **interrupted**, not running. Nothing is running.
+A restart of the machine or a power loss can end a stage's process before the stage ends. The page then shows the stage as **interrupted**, not running. Nothing is running.
+
+A closed VS Code window does not end a run that the page started. The run goes on:
+
+- In **Approve each landing**, it waits at its next question. Waiting costs nothing.
+- In **Run unattended**, it works on, within its limits. It can make paid calls.
+
+Open the window again to see the run and to answer it. To stop it, select **Stop** on the page, or run [`codelead modernize stop`](../cli/codelead-modernize-stop.md) in the folder.
 
 The stage's card has two buttons:
 
@@ -315,7 +336,7 @@ An unattended run that needs your answer has a way that changes the mode: **Answ
 Before a stage starts, the program checks its ground and puts right what it can. It says one line for each thing that it did. Each line starts with `Before the stage:`.
 
 - **A landing that is not committed.** An earlier run can leave a landing applied, validated and not committed. It gets the question "Commit the landing of T1 on webapp.Data (landed 2026-12-07) now?", once in a run. Only the landing's own files and CodeLead's records of it are committed.
-- **Changes that belong to no landing.** The program names them. Before Pin and Transform in place, it also asks once in a run: go on, or stop. **Go on** is recommended when they are all new files that git does not track. When a tracked file is changed, no answer is recommended: the stage's patches and gate run over that change. An unattended run is never held by them: it names them in one line and goes on. Before any other stage, they are only named.
+- **Changes that belong to no landing.** The program names them. Before Pin and Transform in place, it also asks once in a run: go on, or stop. **Go on** is recommended when they are all new files that git does not track. When a tracked file is changed, no answer is recommended: the stage's patches and gate run over that change. An unattended run is never held by them: it names them in one line and goes on. Before any other stage, they are only named. CodeLead does not ask about its own lines in `.gitignore`: one line names them. When a line of yours changed in that file too, it asks.
 - **The gate.** Before Pin and Transform in place, and before any model call, the gate runs once on the tree as it is. An entry that cannot start gets the three answers above, with "Nothing was changed.". An entry that fails before any change is said so, and you set it aside with a reason, or stop. No repair is offered for it. When the failure is the machine's, such as a tool of the wrong version, CodeLead says what it knows. When it knows no fix, the card carries the model's advice too. When the gate passed on this same tree before, it does not run again.
 - **The program's own files.** A stop file of the rebuild that an earlier `codelead modernize stop` left is taken away, when no rebuild run is alive.
 - **The rebuild's models.** Before Initialize the rebuild and Build and verify, see [The check before the rebuild's stages](#the-check-before-the-rebuilds-stages).

@@ -253,16 +253,21 @@ The problem of the Observe stage, which waits for your recordings:
 }
 ```
 
-This problem is written when the step opens, and again when `continue` does not go on. When a recording is not drafted, the reason then ends with the recordings and the time. For example: `When Continue last ran (2026-11-20 10:20 UTC): 2 recordings, 1 drafted. Not drafted, so the rebuild does not read it: analyst-recordings/2026-11-20T09-30-00Z.` The fix says how to draft it.
+This problem is written when the step opens, and again when `continue` does not go on. While no journey is recorded, the reason ends with `No journey is recorded yet. Continue asks before it goes on without any.` When a recording is not drafted, the reason then ends with the recordings and the time. For example: `When Continue last ran (2026-11-20 10:20 UTC): 2 recordings, 1 drafted. Not drafted, so the rebuild does not read it: analyst-recordings/2026-11-20T09-30-00Z.` The fix says how to draft it.
 
-While this stage waits, `codelead modernize status` reads the folder again. With `--json`, the stage whose `id` is `recordings` in `stages` then has these two keys as the folder is now, not as the file holds them:
+While this stage waits, `codelead modernize status` reads the folder again. With `--json`, the stage whose `id` is `recordings` in `stages` then has these three keys as the folder is now, not as the file holds them:
 
 | Key | What it says |
 |---|---|
 | `problem` | The same problem. The recordings follow `In the folder now:` in the reason. When every recording is drafted, no recording is named. |
 | `summary` | The step's one line, with the same counts. It is there only when the file has it. |
+| `recordings` | Plain counts: `{ "made": 3, "drafted": 1, "notDrafted": 1, "refused": 1, "empty": 0 }`. `made` is the number of recordings of a person. `drafted` is what the rebuild reads. `refused` have a draft that the walk's check refuses. `empty` is the number of recordings with no step: nothing was recorded, so they are not in `made`. An exploration is not counted. |
 
 `status` does not write the file.
+
+When `continue` marks the stage done, it writes `recordings` in the file: the counts at that moment. They are gone when the stage is opened again.
+
+Beside `recordings`, the stage has `"rebuildMade": true` in `--json` once the rebuild is made. A recording that you make from then on must be [imported](../cli/codelead-rebuild-journeys.md). The file does not hold this key.
 
 ### Installed capabilities
 
@@ -765,6 +770,7 @@ When a limit stops a run, the stage waits with a card that names the limit. See 
 | `rebuildApproveUnattended` | setting | `on` or `off` | Whether a run that nobody attends approves the rebuild's dependency list by itself. Before the rebuild exists, it is kept here, and Initialize the rebuild writes it. After that, it goes into the rebuild's manifest (`run.dependencies.approveUnattended`) and is not kept. |
 | `rebuildDependencies` | stored, taken once | `approve:<hash>` | A person's approval of the dependency list that Build and verify's card showed, named by its hash. The next start of Build and verify takes it, and removes it. A list that changed since is asked again. See [The rebuild's own ground](../extension/modernize-wizard.md#the-rebuilds-own-ground). |
 | `undraftedRecordings` | stored, taken once | `draft` or `leave-out` | What the next `codelead modernize continue` does with the recordings that the rebuild does not read: draft them, or go on without them. Kept with a short code of those recordings, for example `draft:3f0c9a1b2d4e`: the answer is not used for other recordings. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted). |
+| `noRecordings` | stored, taken once | `go-on` | The next `codelead modernize continue` goes on though no journey was recorded by a person. It is not used when a journey was recorded since. See [No recording at all](../cli/codelead-modernize-continue.md#no-recording-at-all). |
 | `pins` | act | `enough` | Marks the Pin stage done as it stands, and you go on. |
 | `rebuild` | act | `enough` | Marks the Rebuild stage done with what is built, and you go on to the audit pack. |
 | `rebuildChanges` | act | `commit` or `leave` | The answer to the rebuild run's ask of kind `changes`. It is written for the run, which takes it at its next part (or for the next run, before its first part). The answer keeps the files that the ask showed: `commit` commits only those. The ask leaves the card at once. |

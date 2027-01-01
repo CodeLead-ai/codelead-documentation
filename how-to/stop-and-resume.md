@@ -134,7 +134,7 @@ When the next stage starts, the program first checks what an earlier run left. E
 
 - A stop file of the rebuild that an earlier `codelead modernize stop` left, with no rebuild run alive, is taken away. The line names the last sign of life of the run it was for.
 - A landing that is not committed gets the commit question, once in the run. Only its own files are committed.
-- Changes that belong to no landing are named. Before the Pin and Transform in place stages, you are asked once in a run: go on, or stop. An unattended run names them and goes on.
+- Changes that belong to no landing are named. Before the Pin and Transform in place stages, you are asked once in a run: go on, or stop. An unattended run names them and goes on. Lines that CodeLead itself added to `.gitignore` are named, and never asked about.
 - A patch that a stopped transform left applied is named: the stage goes on from it, and runs its gate first.
 
 Nothing is restored, stashed, cleaned or reset. See [Before each stage](../extension/modernize-wizard.md#before-each-stage).

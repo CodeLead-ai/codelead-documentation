@@ -110,8 +110,8 @@ When a run profile is recorded with [`codelead modernize source`](codelead-moder
   …
     Done: The dossier: 34 files; the options' sequence T5 → T1 → T2 → T8; no address, so no crawl (start with --base <url> for the Explorer).
   ▸ Record the journeys (codelead modernize run recordings)
-    Waiting for you: The recordings are a person's: 0 recordings drafted so far; continue when they are made.
-    Record the journeys: The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them.
+    Waiting for you: No journey is recorded yet. Continue does not go on without one unless you say so.
+    Record the journeys: The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them. No journey is recorded yet. Continue asks before it goes on without any.
     The way out: Record each journey with the Analyst view's "Record a journey", or run codelead analyst record --base <the application's address>; then continue.
     Then: codelead modernize continue
   ```

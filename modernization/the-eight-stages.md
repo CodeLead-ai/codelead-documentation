@@ -71,13 +71,13 @@ The eight names above are the names of the stages. The program's files and comma
 
 - **Why it exists**: the code says what the application can do. A person knows what its users actually do. A journey is a path that a user takes through the application, step by step. The journeys that a person records become the checks of the rebuild.
 - **What CodeLead does**: the Explorer already listed the screens in Read. In this stage, CodeLead waits for you and counts the recordings. It names each recording that is not drafted, because the rebuild does not read it.
-- **What you do**: you record each important journey with the [Analyst](../analyst/record-a-journey.md), a CodeLead tool that records what a person does in the application. You draft each recording into journeys and confirm them. Then you select **Continue**. When a recording is not drafted, CodeLead asks: draft it now, continue without it, or do not continue. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted).
+- **What you do**: you record each important journey with the [Analyst](../analyst/record-a-journey.md), a CodeLead tool that records what a person does in the application. You draft each recording into journeys and confirm them. Then you select **Continue**. When there is no recording at all, CodeLead asks whether to go on without any. When a recording is not drafted, CodeLead asks: draft it now, continue without it, or do not continue. See [A recording that is not drafted](../cli/codelead-modernize-continue.md#a-recording-that-is-not-drafted).
 - **What it produces**: for each recording, a folder `analyst-recordings/<time>/` with `recording.json`, `journeys.json` and `journeys.md`.
-- **How you know it worked**: a line such as `Record the journeys: done (0 recordings drafted).` The number is the count of drafted recordings that CodeLead found.
+- **How you know it worked**: a line such as `Record the journeys: done (5 recordings drafted: …).` The number is the count of drafted recordings that CodeLead found.
 - **The command and the chat line**: `codelead modernize continue`, or `/modernize --continue`. The program never runs this stage by itself: the recordings are a person's work.
 
 > [!NOTE]
-> **New to this?** You can continue with no recording. The rebuild then has only the journeys that CodeLead drafts from the code. Your recordings are the strongest checks, because they show what real users do.
+> **New to this?** You can continue with no recording, once you say so. The rebuild then has only the journeys that CodeLead drafts from the code. Your recordings are the strongest checks, because they show what real users do.
 
 ## 3. Pin
 

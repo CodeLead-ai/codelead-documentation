@@ -146,7 +146,7 @@ CodeLead brings a template into an empty folder. CodeLead's own setup may be the
 
    ```output
    ✔ Created <your project>/.codelead/config.json
-   <your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+   <your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
    Repository map: nothing to read yet (no source files); it is written when the first build finishes.
    ```
 

@@ -183,7 +183,7 @@ These are the project's documents. CodeLead writes them so that people read them
 
 | Path | Written by | In git | What it holds |
 |---|---|---|---|
-| `.gitignore` | `codelead init` (the `.env` lines), the first session (`.codeleadsessions/`) | Yes | CodeLead only adds lines. It never removes one. |
+| `.gitignore` | `codelead init`. In a folder without the line `.codeleadsessions/`, the first session adds it. | Yes | CodeLead only adds lines. It never removes one. |
 | `.env` | you | **No** | Your keys and passwords, such as `ANTHROPIC_API_KEY`. CodeLead reads it when it starts. |
 | `.env.example` | [`codelead setup`](../cli/codelead-setup.md) | Yes | A starter, with every line commented. It holds no key. |
 
@@ -194,6 +194,8 @@ The lines that `init` adds to `.gitignore`:
 .env
 .env.local
 .env.*.local
+# CodeLead: the logs of its sessions stay on this machine
+.codeleadsessions/
 ```
 
 ## Your home folder

@@ -67,7 +67,7 @@ CodeLead builds a new app in an empty folder. It keeps its own settings in a fol
 
    ```output
    ✔ Created <your project>/.codelead/config.json
-   <your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+   <your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
    Repository map: nothing to read yet (no source files); it is written when the first build finishes.
    ```
 

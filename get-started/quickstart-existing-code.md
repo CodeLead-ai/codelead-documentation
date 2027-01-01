@@ -48,7 +48,7 @@ CodeLead keeps its settings and its records inside the repository, so each proje
 
    ```output
    ✔ Created <your project>/.codelead/config.json
-   <your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+   <your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
    Repository map written: 1 module, 89 files; docs/codelead/repository-map.md
    Encyclopedia: 4 entries from the map (4 new, 0 updated, 0 downgraded); evidence record ev-20261120045758-skyvwz.
    ```

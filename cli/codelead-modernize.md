@@ -108,7 +108,7 @@ Every subcommand except `stop` needs the Pro plan in the folder. On the free pla
   …
     Done: The dossier: 34 files; the options' sequence T5 → T1 → T2 → T8; no address, so no crawl (start with --base <url> for the Explorer).
   ▸ Record the journeys (codelead modernize run recordings)
-    Waiting for you: The recordings are a person's: 0 recordings drafted so far; continue when they are made.
+    Waiting for you: No journey is recorded yet. Continue does not go on without one unless you say so.
   …
     Then: codelead modernize continue
   ```
@@ -135,8 +135,9 @@ Every subcommand except `stop` needs the Pro plan in the folder. On the free pla
   codelead modernize continue
   ```
 
+  <!-- described, not captured -->
   ```output
-  Record the journeys: done (0 recordings drafted).
+  Record the journeys: done (5 recordings drafted: …).
   ▸ Pin the contracts (codelead modernize run pins)
     Failed: The pins of webapp need Visual Studio's MSBuild, and it is not on this machine.
   …

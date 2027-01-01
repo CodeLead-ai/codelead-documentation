@@ -28,7 +28,7 @@ codelead init -h|--help
 `codelead init` does three things in the current folder:
 
 1. It writes the configuration file `.codelead/config.json` with the default settings. See [Configuration file](../reference/configuration.md).
-2. It makes sure that git ignores `.env`, `.env.local` and `.env.*.local`. CodeLead reads your keys from `.env`, and the keys must never be committed. When there is no `.gitignore`, CodeLead creates one.
+2. It makes sure that git ignores `.env`, `.env.local`, `.env.*.local` and `.codeleadsessions/`. CodeLead reads your keys from `.env`, and the keys must never be committed. `.codeleadsessions/` holds the logs of your sessions on this machine. When there is no `.gitignore`, CodeLead creates one. These are all the lines that CodeLead needs there, so commit the file after `init`.
 3. It reads the repository into its [repository map](../concepts/repository-map.md) (`docs/codelead/repository-map.md` and `.json`), the same way as [`codelead map`](codelead-map.md). Then it seeds the [knowledge base](../concepts/knowledge-base.md) from the map and writes one [evidence record](../concepts/evidence-records.md) of the read.
 
 `codelead init` calls no model and uses no network.
@@ -73,7 +73,7 @@ A map that cannot be made never stops `init`. CodeLead prints one warning line, 
 
   ```output
   ✔ Created <your project>/.codelead/config.json
-  <your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+  <your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
   Repository map: nothing to read yet (no source files); it is written when the first build finishes.
   ```
 
@@ -85,7 +85,7 @@ A map that cannot be made never stops `init`. CodeLead prints one warning line, 
 
   ```output
   ✔ Created <your project>/.codelead/config.json
-  <your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+  <your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
   Repository map written: 1 module, 89 files; docs/codelead/repository-map.md
   Encyclopedia: 4 entries from the map (4 new, 0 updated, 0 downgraded); evidence record ev-20261120041050-b1slza.
   ```
@@ -124,7 +124,7 @@ A map that cannot be made never stops `init`. CodeLead prints one warning line, 
 | File | What `init` does with it |
 |---|---|
 | `.codelead/config.json` | Writes it. With `--force`, writes it again. |
-| `.gitignore` | Adds `.env`, `.env.local` and `.env.*.local` when they are not there. Creates the file when there is none. |
+| `.gitignore` | Adds `.env`, `.env.local`, `.env.*.local` and `.codeleadsessions/` when they are not there. Creates the file when there is none. |
 | `docs/codelead/repository-map.md`, `docs/codelead/repository-map.json` | Writes the map, unless `--no-map` is given or the folder is empty. |
 | `docs/codelead/CATALOG.md`, `docs/codelead/catalog.json` | Registers the map in the project's catalog of documents. |
 | `.codelead/knowledge.json` | Adds the entries that the map seeds. |

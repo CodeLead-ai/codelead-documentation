@@ -69,6 +69,24 @@ A running stage can stop and wait for an answer, for example on `Apply this patc
 
 A question whose process on this machine has ended is not shown. Nobody waits for its answer, and the stage reads `left running by a process that ended`. See [The open question](../reference/modernization-state-file.md#the-open-question).
 
+### Who runs
+
+While a run holds the folder, `--json` has `run` at the top level:
+
+```json
+"run": { "pid": 4242, "host": "my-machine", "since": "2026-12-30T22:39:38.000Z", "command": "codelead modernize continue", "answers": "page", "outputLost": true }
+```
+
+| Key | What it says |
+|---|---|
+| `pid`, `host` | The process, and its machine. |
+| `since` | When the run took the folder. |
+| `command` | The run's command. |
+| `answers` | How its questions are answered: `page`, `channel` or `terminal`. Absent for a run that is not a command of the program. |
+| `outputLost` | `true` when nobody reads the run's output any more, for example after the window closed. CodeLead learns this when the run prints its next line. A run that only waits does not know it yet. Absent otherwise. |
+
+With `outputLost`, `status` without `--json` says: `This run's window is gone. It goes on; stop it with codelead modernize stop.`
+
 ### Words from an earlier CodeLead
 
 A stage that waits or failed keeps the words of the CodeLead that wrote them. After you update CodeLead, those words can be old: they can ask for a file that the new CodeLead writes by itself. Each problem keeps the build that wrote it (`problem.by`). When it is not the installed build, `status` says one line under the problem:
@@ -109,7 +127,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
   The modernization program of webapp (aspnet-mvc), approve mode; updated 2026-11-20T04:20:59.164Z.
     1. Read the application: done (04:20Z–04:20Z)
     2. Record the journeys: waiting (04:20Z–04:20Z)  ← the program is here
-         Record the journeys: The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them.
+         Record the journeys: The Analyst's recordings are a person's: someone who knows the application walks its journeys while the Analyst records them. No journey is recorded yet. Continue asks before it goes on without any.
          The way out: Record each journey with the Analyst view's "Record a journey", or run codelead analyst record --base <the application's address>; then continue. Then: codelead modernize continue
     3. Pin the contracts: pending
     4. Transform in place: pending
@@ -282,7 +300,7 @@ The command is part of the modernization program, which is in CodeLead's Pro pla
 
 ## Files
 
-`status` reads `.codelead/modernization.json` and, when a stage is `running`, `.codelead/run.lock`. It reads `.codelead/question.json` when a run waits on a question. While the recordings wait, it reads `analyst-recordings/`. It writes nothing.
+`status` reads `.codelead/modernization.json` and `.codelead/run.lock`. It reads `.codelead/question.json` when a run waits on a question. While the recordings wait, it reads `analyst-recordings/`. It writes nothing.
 
 ## See also
 

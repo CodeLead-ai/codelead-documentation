@@ -78,7 +78,7 @@ CodeLead's changes, and your way back, both need git. CodeLead also reads the bu
 
    ```output
    ✔ Created <your project>/.codelead/config.json
-   <your project>/.gitignore: .env, .env.local, .env.*.local ignored (the key in .env stays out of git).
+   <your project>/.gitignore: .env, .env.local, .env.*.local, .codeleadsessions/ ignored (the key in .env and CodeLead's session logs stay out of git).
    Repository map written: 1 module, 89 files; docs/codelead/repository-map.md
    Encyclopedia: 4 entries from the map (4 new, 0 updated, 0 downgraded); evidence record ev-20261120050520-ydk0pi.
    ```
@@ -136,7 +136,7 @@ Stage 1 of 8, **Read**, surveys the code and changes nothing. Then the Explorer,
    …
      Done: The dossier: 34 files; the options' sequence T5 → T1 → T2 → T8; the Explorer crawled http://localhost:5080/ into analyst-recordings/<time> (the old application started from its run profile, and stopped after).
    ▸ Record the journeys (codelead modernize run recordings)
-     Waiting for you: The recordings are a person's: 0 recordings drafted so far; continue when they are made.
+     Waiting for you: No journey is recorded yet. Continue does not go on without one unless you say so.
    ```
 
 2. Open `docs/codelead/dossier/DOSSIER.md`, then `options.md`. In `options.md`, find the T5 row: `webapp holds the EF data context StoreContext (4 entities) and no class library does`. That row decides the first change of stage 4.
